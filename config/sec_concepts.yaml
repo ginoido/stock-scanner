@@ -1,0 +1,135 @@
+# XBRL concepts kept from SEC company facts.
+# Grouped by purpose; stage 2 builds metrics from these.
+# Several tags per item because companies use different tags for the same thing.
+
+dei:
+  - EntityCommonStockSharesOutstanding
+  - EntityPublicFloat
+
+us-gaap:
+  # Income statement
+  - Revenues
+  - RevenueFromContractWithCustomerExcludingAssessedTax
+  - RevenueFromContractWithCustomerIncludingAssessedTax
+  - SalesRevenueNet
+  - SalesRevenueGoodsNet
+  - SalesRevenueServicesNet
+  - CostOfRevenue
+  - CostOfGoodsAndServicesSold
+  - CostOfGoodsSold
+  - GrossProfit
+  - SellingGeneralAndAdministrativeExpense
+  - ResearchAndDevelopmentExpense
+  - OperatingExpenses
+  - OperatingIncomeLoss
+  - InterestExpense
+  - InterestExpenseNonoperating
+  - InterestIncomeExpenseNet
+  - IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest
+  - IncomeTaxExpenseBenefit
+  - NetIncomeLoss
+  - NetIncomeLossAvailableToCommonStockholdersBasic
+  - EarningsPerShareBasic
+  - EarningsPerShareDiluted
+  - WeightedAverageNumberOfSharesOutstandingBasic
+  - WeightedAverageNumberOfDilutedSharesOutstanding
+  - GoodwillImpairmentLoss
+  - AssetImpairmentCharges
+  # Cash flow
+  - NetCashProvidedByUsedInOperatingActivities
+  - NetCashProvidedByUsedInInvestingActivities
+  - NetCashProvidedByUsedInFinancingActivities
+  - PaymentsToAcquirePropertyPlantAndEquipment
+  - PaymentsToAcquireProductiveAssets
+  - DepreciationDepletionAndAmortization
+  - DepreciationAndAmortization
+  - Depreciation
+  - AmortizationOfIntangibleAssets
+  - ShareBasedCompensation
+  - AllocatedShareBasedCompensationExpense
+  - PaymentsForRepurchaseOfCommonStock
+  - PaymentsOfDividends
+  - PaymentsOfDividendsCommonStock
+  - ProceedsFromIssuanceOfCommonStock
+  - PaymentsToAcquireBusinessesNetOfCashAcquired
+  # Balance sheet
+  - Assets
+  - AssetsCurrent
+  - Liabilities
+  - LiabilitiesCurrent
+  - LiabilitiesAndStockholdersEquity
+  - StockholdersEquity
+  - StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest
+  - MinorityInterest
+  - CashAndCashEquivalentsAtCarryingValue
+  - CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents
+  - ShortTermInvestments
+  - MarketableSecuritiesCurrent
+  - AccountsReceivableNetCurrent
+  - InventoryNet
+  - PropertyPlantAndEquipmentNet
+  - PropertyPlantAndEquipmentGross
+  - Goodwill
+  - IntangibleAssetsNetExcludingGoodwill
+  - AccountsPayableCurrent
+  - DeferredRevenueCurrent
+  - ContractWithCustomerLiabilityCurrent
+  - LongTermDebt
+  - LongTermDebtNoncurrent
+  - LongTermDebtCurrent
+  - DebtCurrent
+  - ShortTermBorrowings
+  - CommercialPaper
+  - OperatingLeaseLiability
+  - OperatingLeaseLiabilityNoncurrent
+  - FinanceLeaseLiability
+  - DefinedBenefitPlanFundedStatusOfPlan
+  - RetainedEarningsAccumulatedDeficit
+  - CommonStockSharesOutstanding
+  - TreasuryStockValue
+  # Banks
+  - InterestAndDividendIncomeOperating
+  - InterestExpenseDeposits
+  - InterestIncomeExpenseAfterProvisionForLoanLoss
+  - ProvisionForLoanLeaseAndOtherLosses
+  - ProvisionForLoanAndLeaseLosses
+  - ProvisionForCreditLosses
+  - FinancingReceivableAllowanceForCreditLosses
+  - LoansAndLeasesReceivableNetReportedAmount
+  - FinancingReceivableExcludingAccruedInterestAfterAllowanceForCreditLoss
+  - Deposits
+  - NoninterestIncome
+  - NoninterestExpense
+  # Insurance
+  - PremiumsEarnedNet
+  - PolicyholderBenefitsAndClaimsIncurredNet
+  - LiabilityForClaimsAndClaimsAdjustmentExpense
+  - DeferredPolicyAcquisitionCosts
+  # Real estate (REITs)
+  - RealEstateInvestmentPropertyNet
+  - RealEstateInvestmentPropertyAccumulatedDepreciation
+  - GainLossOnSaleOfPropertiesNetOfApplicableIncomeTaxes
+  - GainsLossesOnSalesOfInvestmentRealEstate
+  - OperatingLeasesIncomeStatementLeaseRevenue
+  # Oil and gas
+  - StandardizedMeasureOfDiscountedFutureNetCashFlowsRelatingToProvedOilAndGasReserves
+  - ProvedDevelopedAndUndevelopedReservesNet
+  - ProvedDevelopedReservesNet
+  - ResultsOfOperationsExpenseExplorationAbandonmentsDryHolesAndOtherAmortization
+  - ExplorationExpense
+  - OilAndGasPropertyFullCostMethodNet
+  - OilAndGasPropertySuccessfulEffortMethodNet
+
+ifrs-full:
+  # Foreign filers reporting in IFRS (20-F)
+  - Revenue
+  - ProfitLoss
+  - ProfitLossAttributableToOwnersOfParent
+  - Assets
+  - Liabilities
+  - Equity
+  - CashFlowsFromUsedInOperatingActivities
+  - PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities
+  - CashAndCashEquivalents
+  - BasicEarningsLossPerShare
+  - DilutedEarningsLossPerShare

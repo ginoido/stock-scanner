@@ -1,0 +1,132 @@
+"""Command line entry point.
+
+    python -m scanner universe        # build the stock list
+    python -m scanner sec             # filings + financial facts for the list
+    python -m scanner prices          # full daily price history
+    python -m scanner yahoo [--limit N]
+    python -m scanner insider
+    python -m scanner 13f
+    python -m scanner short-interest
+    python -m scanner macro           # FRED + EIA + Damodaran
+    python -m scanner fdic
+    python -m scanner trials
+    python -m scanner all             # everything above, in order
+    python -m scanner status          # what has been collected
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import time
+
+import pandas as pd
+
+from . import store
+from .sources import macro, other, sec, yahoo
+from .universe import build_universe
+
+log = logging.getLogger("scanner")
+
+
+def _universe() -> pd.DataFrame:
+    if not store.has_table("universe"):
+        return build_universe()
+    return store.load_table("universe")
+
+
+def cmd_universe(args):
+    build_universe()
+
+
+def cmd_sec(args):
+    u = _universe()
+    ciks = u["cik"].tolist()[: args.limit] if args.limit else u["cik"].tolist()
+    sec.collect_companies(ciks)
+
+
+def cmd_prices(args):
+    u = _universe()
+    tickers = u["ticker"].tolist()[: args.limit] if args.limit else u["ticker"].tolist()
+    df = yahoo.download_prices(tickers, period="max")
+    store.save_table(df, "prices_daily")
+    log.info("Prices: %d rows, %d tickers", len(df), df["ticker"].nunique())
+
+
+def cmd_yahoo(args):
+    u = _universe()
+    tickers = u["ticker"].tolist()[: args.limit] if args.limit else u["ticker"].tolist()
+    yahoo.collect_details(tickers)
+
+
+def cmd_insider(args):
+    sec.collect_insider_transactions(set(_universe()["cik"]))
+
+
+def cmd_13f(args):
+    sec.collect_13f()
+
+
+def cmd_short_interest(args):
+    u = _universe()
+    symbols = set(",".join(u["all_tickers"]).split(","))
+    other.collect_short_interest(symbols)
+
+
+def cmd_macro(args):
+    macro.collect_fred()
+    macro.collect_eia()
+    macro.collect_damodaran()
+
+
+def cmd_fdic(args):
+    other.collect_fdic()
+
+
+def cmd_trials(args):
+    u = _universe()
+    hc = u[u["sub_industry"].isin(["pharma_biotech", "medtech", "life_science_tools"])]
+    if args.limit:
+        hc = hc.head(args.limit)
+    other.collect_clinical_trials(hc[["cik", "ticker", "name"]])
+
+
+def cmd_status(args):
+    from .settings import CLEAN_DIR
+    for path in sorted(CLEAN_DIR.glob("*.parquet")):
+        df = pd.read_parquet(path)
+        size = path.stat().st_size / 1e6
+        print(f"{path.stem:45s} {len(df):>12,d} rows  {size:8.1f} MB")
+
+
+STEPS = ["universe", "sec", "prices", "macro", "fdic", "short-interest",
+         "insider", "13f", "trials", "yahoo"]
+COMMANDS = {
+    "universe": cmd_universe, "sec": cmd_sec, "prices": cmd_prices, "yahoo": cmd_yahoo,
+    "insider": cmd_insider, "13f": cmd_13f, "short-interest": cmd_short_interest,
+    "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="scanner")
+    parser.add_argument("command", choices=list(COMMANDS) + ["all"])
+    parser.add_argument("--limit", type=int, default=None, help="only the first N stocks")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.getLogger("yfinance").setLevel(logging.CRITICAL)
+
+    names = STEPS if args.command == "all" else [args.command]
+    for name in names:
+        t0 = time.time()
+        log.info("=== %s ===", name)
+        try:
+            COMMANDS[name](args)
+        except Exception:
+            log.exception("Step %s failed", name)
+            if args.command != "all":
+                raise
+        log.info("=== %s done in %.0fs ===", name, time.time() - t0)
+
+
+if __name__ == "__main__":
+    main()

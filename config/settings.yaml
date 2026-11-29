@@ -1,0 +1,97 @@
+# Stock Scanner settings. Everything the collectors need lives here.
+
+universe:
+  min_market_cap_usd: 300_000_000      # filter out micro-caps
+  min_avg_dollar_volume_usd: 1_000_000 # must be tradable
+  dollar_volume_window_days: 63        # ~3 months of trading days
+  exchanges: [Nasdaq, NYSE, CBOE]
+  # SIC codes that are not operating companies (SPACs, funds, trusts)
+  excluded_sic: ["6770", "6722", "6726", "6792"]
+
+http:
+  # SEC asks every client to identify itself with a contact address.
+  # Set the SEC_USER_AGENT environment variable, e.g. "stock-scanner your@email".
+  default_user_agent: "stock-scanner research-bot"
+  sec_requests_per_second: 8           # SEC limit is 10/s
+  default_requests_per_second: 4
+  timeout_seconds: 60
+  retries: 4
+
+sec:
+  # Forms whose numbers we keep (original + amendments, US and foreign filers)
+  forms: [10-K, 10-K/A, 10-Q, 10-Q/A, 20-F, 20-F/A, 40-F, 40-F/A, 10-KT]
+  insider_since: 2009q1
+  thirteenf_periods: 4                 # latest N 13F data sets
+
+prices:
+  history_period: max
+  chunk_size: 100
+
+finra:
+  short_interest_since: "2018-01-01"
+
+fdic:
+  since: "2009-03-31"
+  fields: [CERT, REPDTE, NAMEFULL, NAMEHCR, RSSDHCR, ASSET, DEP, LNLSNET, EQ,
+           NIMY, ROA, ROE, EEFFR, NCLNLSR, NTLNLSR, IDT1CER, RBC1AAJ]
+
+fred:
+  series:
+    # Rates and curve
+    DGS3MO: 3-month Treasury
+    DGS2: 2-year Treasury
+    DGS10: 10-year Treasury (risk-free rate)
+    DGS30: 30-year Treasury
+    T10Y2Y: 10y-2y spread
+    T10Y3M: 10y-3m spread
+    FEDFUNDS: Fed funds rate
+    T5YIE: 5-year breakeven inflation
+    MORTGAGE30US: 30-year mortgage rate
+    # Inflation
+    CPIAUCSL: CPI
+    CPILFESL: Core CPI
+    PCEPILFE: Core PCE
+    PPIACO: PPI all commodities
+    # Labor and activity
+    UNRATE: Unemployment rate
+    PAYEMS: Nonfarm payrolls
+    ICSA: Initial jobless claims
+    GDPC1: Real GDP
+    INDPRO: Industrial production
+    RSAFS: Retail sales
+    HOUST: Housing starts
+    UMCSENT: Consumer sentiment
+    # Risk and credit
+    VIXCLS: VIX
+    BAMLH0A0HYM2: High-yield credit spread
+    BAMLC0A0CM: Investment-grade credit spread
+    NFCI: Financial conditions index
+    DTWEXBGS: Trade-weighted dollar
+    # Energy and commodities
+    DCOILWTICO: WTI crude
+    DCOILBRENTEU: Brent crude
+    DHHNGSP: Henry Hub natural gas
+    GASREGW: US regular gasoline
+    WCESTUS1: US crude oil stocks (EIA weekly)
+    WCRFPUS2: US crude oil production (EIA weekly)
+
+damodaran:
+  base_url: https://pages.stern.nyu.edu/~adamodar/pc/datasets/
+  files:
+    histimpl.xls: Implied equity risk premium history
+    betas.xls: Industry betas (US)
+    wacc.xls: Industry cost of capital (US)
+    margin.xls: Industry margins (US)
+    pedata.xls: Industry P/E (US)
+    vebitda.xls: Industry EV/EBITDA (US)
+    psdata.xls: Industry price/sales (US)
+    pbvdata.xls: Industry price/book (US)
+    roe.xls: Industry ROE (US)
+    capex.xls: Industry capex and reinvestment (US)
+
+eia:
+  # Requires a free key from https://www.eia.gov/opendata/ in EIA_API_KEY.
+  series:
+    PET.WCESTUS1.W: Weekly US crude oil ending stocks
+    PET.WCRFPUS2.W: Weekly US crude oil field production
+    PET.WPULEUS3.W: Weekly refinery utilization
