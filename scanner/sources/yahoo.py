@@ -54,6 +54,18 @@ def download_prices(tickers: list[str], period: str = "3mo",
     return df
 
 
+def market_caps(tickers: list[str]) -> dict[str, float]:
+    """Market cap per ticker from Yahoo (used for ADRs)."""
+    out = {}
+    for tk in tickers:
+        try:
+            out[tk] = float(yf.Ticker(yahoo_symbol(tk)).fast_info["marketCap"])
+        except Exception as e:
+            log.debug("market cap %s failed: %s", tk, e)
+        time.sleep(0.2)
+    return out
+
+
 def _safe(fn, default=None):
     try:
         return fn()

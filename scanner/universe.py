@@ -115,6 +115,16 @@ def build_universe() -> pd.DataFrame:
     prof = pd.DataFrame(profiles)[["cik", "sic", "sic_description", "entity_type",
                                    "filer_category", "fiscal_year_end"]]
     cand = cand.merge(prof, on="cik", how="inner")
+    # ADRs: SEC share counts are home-market ordinary shares, not US
+    # depositary shares, so the cap above is wrong. Use Yahoo's figure.
+    adr = cand["is_adr"].fillna(False)
+    if adr.any():
+        caps = yahoo.market_caps(cand.loc[adr, "ticker"].tolist())
+        cand.loc[adr, "market_cap"] = cand.loc[adr, "ticker"].map(caps)
+    cand["market_cap_source"] = adr.map({True: "yahoo", False: "sec_shares_x_price"})
+
+    # Business development companies (credit funds) file without a SIC code
+    cand.loc[cand["sic"].fillna("") == "", "sic"] = "BDC"
     cls = cand["sic"].map(classify)
     cand["sector"] = [c.sector for c in cls]
     cand["sub_industry"] = [c.sub_industry for c in cls]

@@ -22,6 +22,7 @@ def test_classify_special_sectors():
     assert classify("6331").sub_industry == "insurance_property_casualty"
     assert classify("5331").sector == "Consumer Staples"
     assert classify("5961").sector == "Consumer Discretionary"
+    assert classify("BDC").sub_industry == "bdc"
     assert classify(None).sector == "Unknown"
     assert classify("abc").sector == "Unknown"
 

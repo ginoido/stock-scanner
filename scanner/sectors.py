@@ -114,6 +114,8 @@ RULES: list[tuple[int, int, str, str]] = [
 
 
 def classify(sic: str | int | None) -> Classification:
+    if sic == "BDC":  # business development company: valued on NAV, like a fund
+        return Classification("Financials", "bdc")
     try:
         code = int(sic)  # type: ignore[arg-type]
     except (TypeError, ValueError):
