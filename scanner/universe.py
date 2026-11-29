@@ -105,6 +105,18 @@ def build_universe() -> pd.DataFrame:
                                          price_date=("date", "last")).reset_index()
     cand = cand.merge(stats, on="ticker", how="inner")
     cand["market_cap"] = cand["price"] * cand["shares_outstanding"]
+    cand["market_cap_source"] = "sec_shares_x_price"
+
+    # Companies with several share classes (Alphabet, Meta, Berkshire, Visa)
+    # report shares per class, so SEC gives no single total, or only one class.
+    # Use Yahoo's market cap for them (liquid ones only, to limit requests).
+    multi = cand["cik"].duplicated(keep=False)
+    need = (cand["shares_outstanding"].isna() | multi) & \
+           (cand["avg_dollar_volume"] >= cfg["min_avg_dollar_volume_usd"])
+    if need.any():
+        caps = yahoo.market_caps(cand.loc[need, "ticker"].tolist())
+        cand.loc[need, "market_cap"] = cand.loc[need, "ticker"].map(caps)
+        cand.loc[need, "market_cap_source"] = "yahoo"
 
     # Pre-filter on size before fetching SEC profiles (saves requests)
     pre = cand[(cand["market_cap"] >= cfg["min_market_cap_usd"]) &
@@ -122,7 +134,7 @@ def build_universe() -> pd.DataFrame:
     if adr.any():
         caps = yahoo.market_caps(cand.loc[adr, "ticker"].tolist())
         cand.loc[adr, "market_cap"] = cand.loc[adr, "ticker"].map(caps)
-    cand["market_cap_source"] = adr.map({True: "yahoo", False: "sec_shares_x_price"})
+        cand.loc[adr, "market_cap_source"] = "yahoo"
 
     # Business development companies (credit funds) file without a SIC code
     cand.loc[cand["sic"].fillna("") == "", "sic"] = "BDC"
