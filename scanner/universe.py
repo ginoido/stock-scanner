@@ -113,11 +113,12 @@ def build_universe() -> pd.DataFrame:
     with ThreadPoolExecutor(6) as pool:
         profiles = list(pool.map(lambda c: sec.company_profile(sec.submissions(c)), ciks))
     prof = pd.DataFrame(profiles)[["cik", "sic", "sic_description", "entity_type",
-                                   "filer_category", "fiscal_year_end"]]
+                                   "filer_category", "fiscal_year_end", "foreign_filer"]]
     cand = cand.merge(prof, on="cik", how="inner")
-    # ADRs: SEC share counts are home-market ordinary shares, not US
-    # depositary shares, so the cap above is wrong. Use Yahoo's figure.
-    adr = cand["is_adr"].fillna(False)
+    # Foreign companies / ADRs: SEC share counts are home-market ordinary
+    # shares, not US depositary shares, so the cap above can be far off.
+    # Use Yahoo's figure for them.
+    adr = cand["is_adr"].fillna(False) | cand["foreign_filer"].fillna(False)
     if adr.any():
         caps = yahoo.market_caps(cand.loc[adr, "ticker"].tolist())
         cand.loc[adr, "market_cap"] = cand.loc[adr, "ticker"].map(caps)

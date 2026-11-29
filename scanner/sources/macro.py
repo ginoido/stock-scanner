@@ -81,7 +81,11 @@ def collect_damodaran() -> None:
             if h is None:
                 continue
             df = sheet.iloc[h + 1:].copy()
-            df.columns = [str(c).strip() for c in sheet.iloc[h]]
+            cols, seen = [], {}
+            for c in (str(c).strip() for c in sheet.iloc[h]):
+                seen[c] = seen.get(c, 0) + 1
+                cols.append(c if seen[c] == 1 else f"{c}_{seen[c]}")
+            df.columns = cols
             df = df.loc[:, [c for c in df.columns if c and c != "nan"]].dropna(how="all")
             df = df.astype(str)
             name = f"damodaran_{fname.split('.')[0]}_{sheet_name}".lower().replace(" ", "_")

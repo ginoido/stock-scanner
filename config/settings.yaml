@@ -72,8 +72,7 @@ fred:
     DCOILBRENTEU: Brent crude
     DHHNGSP: Henry Hub natural gas
     GASREGW: US regular gasoline
-    WCESTUS1: US crude oil stocks (EIA weekly)
-    WCRFPUS2: US crude oil production (EIA weekly)
+    # Weekly crude stocks and production come from EIA (not on FRED)
 
 damodaran:
   base_url: https://pages.stern.nyu.edu/~adamodar/pc/datasets/

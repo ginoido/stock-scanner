@@ -59,6 +59,9 @@ def company_profile(sub: dict) -> dict:
         "state_of_incorporation": sub.get("stateOfIncorporation"),
         "tickers": ",".join(sub.get("tickers") or []),
         "exchanges": ",".join(e or "" for e in (sub.get("exchanges") or [])),
+        # Foreign private issuers file 20-F / 40-F annual reports
+        "foreign_filer": bool(set(sub["filings"]["recent"].get("form", []))
+                              & {"20-F", "20-F/A", "40-F", "40-F/A"}),
     }
 
 
