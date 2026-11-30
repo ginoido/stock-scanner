@@ -16,6 +16,7 @@
     python -m scanner all             # everything above, in order
     python -m scanner status          # what has been collected
     python -m scanner extract-test prepare|submit|collect   # Claude API test
+    python -m scanner extract-debt prepare|submit|collect   # debt for debt-unknown companies
 """
 from __future__ import annotations
 
@@ -142,6 +143,21 @@ def cmd_extract_test(args):
         print(summary.to_string(index=False))
 
 
+def cmd_extract_debt(args):
+    """Claude API: debt of all not_valued_debt_unknown companies."""
+    from . import extract
+    action = args.action or "prepare"
+    if action == "prepare":
+        extract.prepare_debt_missing()
+    elif action == "submit":
+        extract.submit("debt_missing", run="v1")
+    elif action == "collect":
+        extract.collect("debt_missing", run="v1")
+        extract.apply_debt()
+    elif action == "apply":
+        extract.apply_debt()
+
+
 def cmd_status(args):
     from .settings import CLEAN_DIR
     for path in sorted(CLEAN_DIR.glob("*.parquet")):
@@ -158,7 +174,7 @@ COMMANDS = {
     "insider": cmd_insider, "13f": cmd_13f, "short-interest": cmd_short_interest,
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
     "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
-    "extract-test": cmd_extract_test,
+    "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
 }
 
 
@@ -166,7 +182,7 @@ def main():
     parser = argparse.ArgumentParser(prog="scanner")
     parser.add_argument("command", choices=list(COMMANDS) + ["all"])
     parser.add_argument("action", nargs="?", default=None,
-                        help="extract-test: prepare | submit | collect | report")
+                        help="extract-test / extract-debt: prepare | submit | collect | report | apply")
     parser.add_argument("--limit", type=int, default=None, help="only the first N stocks")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")

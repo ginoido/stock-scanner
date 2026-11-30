@@ -144,6 +144,8 @@ deposits or contingent consideration. Do not list a subtotal together with \
 the lines it adds up. If the balance sheet shows no debt line but a note \
 gives the debt balance, use the note and say so in evidence. If the company \
 has no debt, return an empty list.
+- If the consolidated balance sheet of the period is not in the text, set \
+balance_sheet_found to false and return an empty debt_lines list.
 - If a number is not in the text, return null. Never estimate or calculate.
 - In "evidence" quote the exact lines you used for debt, revenue and net income."""
 
@@ -169,9 +171,10 @@ SCHEMA = {
         "revenue_year_to_date": {**FIELD, "description": "total revenues / net sales, year-to-date or full-year column"},
         "net_income_three_months": {**FIELD, "description": "net income attributable to the parent, three-month column"},
         "net_income_year_to_date": {**FIELD, "description": "net income attributable to the parent, year-to-date or full-year column"},
+        "balance_sheet_found": {"type": "boolean", "description": "the consolidated balance sheet of the period is in the text"},
         "evidence": {"type": "string"},
     },
-    "required": ["period_end", "currency", "scale", "debt_lines", "cash",
+    "required": ["period_end", "currency", "scale", "balance_sheet_found", "debt_lines", "cash",
                  "revenue_three_months", "revenue_year_to_date",
                  "net_income_three_months", "net_income_year_to_date", "evidence"],
     "additionalProperties": False,
@@ -380,7 +383,8 @@ def scaled(res: pd.DataFrame, forms: pd.Series | None = None) -> pd.DataFrame:
               "got_other_obligations", "got_debt", "got_debt_fl"):
         out.loc[~ok, c] = np.nan
     out["got_cash"] = pd.to_numeric(res.get("cash"), errors="coerce") * s
-    annual = (forms.reindex(res.index) == "10-K") if forms is not None else pd.Series(False, index=res.index)
+    annual = (forms.reindex(res.index).isin(["10-K", "20-F"]) if forms is not None
+              else pd.Series(False, index=res.index))
     for c in ("revenue", "net_income"):
         q = pd.to_numeric(res.get(f"{c}_three_months"), errors="coerce") * s
         y = pd.to_numeric(res.get(f"{c}_year_to_date"), errors="coerce") * s
@@ -413,3 +417,86 @@ def accuracy(name: str = "extract_test", run: str = "v3") -> tuple[pd.DataFrame,
     summary = pd.DataFrame(rows)
     summary["accuracy"] = summary["correct"] / summary["of"].replace(0, np.nan)
     return summary, d
+
+
+# ---------------------------------------------------------------- all debt-unknown companies
+
+FORMS = ("10-Q", "10-K", "20-F")
+
+
+def prepare_debt_missing(name: str = "debt_missing") -> pd.DataFrame:
+    """Latest 10-Q / 10-K / 20-F of every company left out of the valuation
+    because its debt is unknown (model not_valued_debt_unknown)."""
+    v = store.load_table("valuation_latest", columns=["cik", "ticker", "sector", "model"])
+    v = v[v["model"] == "not_valued_debt_unknown"]
+    f = store.load_table("sec_filings", columns=[
+        "cik", "accessionNumber", "form", "filingDate", "reportDate", "primaryDocument"])
+    f = f[f["form"].isin(FORMS) & f["primaryDocument"].str.lower().str.endswith((".htm", ".html"), na=False)]
+    f = f.assign(filingDate=pd.to_datetime(f["filingDate"]), reportDate=pd.to_datetime(f["reportDate"]))
+    latest = f.sort_values("filingDate").groupby("cik").tail(1)
+    out = v.merge(latest, on="cik", how="left")
+    no_filing = out[out["accessionNumber"].isna()]
+    if len(no_filing):
+        log.warning("No 10-Q/10-K/20-F for %d companies: %s", len(no_filing),
+                    ", ".join(no_filing["ticker"].head(20)))
+    out = out.dropna(subset=["accessionNumber"])
+    chars = []
+    for r in out.itertuples():
+        try:
+            chars.append(len(statements_part(filing_text(r.cik, r.accessionNumber, r.primaryDocument))))
+        except Exception as e:
+            log.error("%s: %s", r.ticker, e)
+            chars.append(0)
+    out["chars"] = chars
+    out = out[out["chars"] > 5000]
+    store.save_table(out, f"{name}_set")
+    est = out["chars"].sum() / 3.2 / 1e6
+    log.info("%s: %d filings, ~%.1fM input tokens, estimated cost ~$%.2f",
+             name, len(out), est, est * 0.05 + len(out) * 1500 / 1e6 * 0.25)
+    return out
+
+
+NO_BALANCE_SHEET = re.compile(
+    r"not includ|does not include|doesn't include|no consolidated balance sheet|"
+    r"balance sheet[^.]{0,40}not (in|provided|available)|not (in|part of) the provided|"
+    r"only totals|selected financial data", re.I)
+
+
+def balance_sheet_seen(d: pd.DataFrame) -> pd.Series:
+    """False when Claude says the balance sheet was not in the text. Uses the
+    balance_sheet_found field when present; for older runs without it, the
+    evidence text (checked only when no debt line was found). An empty debt
+    list then means "unknown", not zero."""
+    ev = d["evidence"].fillna("").astype(str)
+    has_lines = d["debt_lines"].fillna("[]").astype(str).str.strip() != "[]"
+    seen = has_lines | ~ev.str.contains(NO_BALANCE_SHEET)
+    if "balance_sheet_found" in d:
+        flag = d["balance_sheet_found"]
+        seen = seen & flag.where(flag.notna(), True).astype(bool)
+    return seen.reindex(d.index).fillna(False)
+
+
+def apply_debt(name: str = "debt_missing", run: str = "v1") -> pd.DataFrame:
+    """Saves extracted debt as table debt_extracted (cik, period_end, debt...).
+    Kept only when the filing's balance sheet date matches the report date.
+    debt = borrowings and notes; finance leases and other obligations are
+    kept in their own columns (the XBRL debt used elsewhere excludes them)."""
+    test = store.load_table(f"{name}_set")
+    res = store.load_table(f"{name}_{run}_results")
+    forms = res["accessionNumber"].map(test.set_index("accessionNumber")["form"])
+    d = test.merge(scaled(res, forms), on="accessionNumber", how="left")
+    d = d.merge(res[["accessionNumber", "currency", "evidence"]], on="accessionNumber", how="left")
+    ok = d["got_period_end"].eq(d["reportDate"]) & d["got_debt"].notna() & balance_sheet_seen(
+        d.merge(res, on="accessionNumber", how="left", suffixes=("", "_r")))
+    ok &= d["reportDate"] >= pd.Timestamp.today() - pd.DateOffset(months=15)  # stale filings
+    bad = d[~ok]
+    if len(bad):
+        log.warning("Not used (failed or date mismatch): %s", ", ".join(bad["ticker"]))
+    out = d[ok].rename(columns={"reportDate": "period_end", "got_debt": "debt_extracted",
+                                "got_finance_leases": "finance_leases_extracted",
+                                "got_other_obligations": "other_obligations_extracted"})
+    out = out[["cik", "ticker", "period_end", "form", "accessionNumber", "currency",
+               "debt_extracted", "finance_leases_extracted", "other_obligations_extracted", "evidence"]]
+    store.save_table(out, "debt_extracted")
+    log.info("Debt from filing text saved for %d of %d companies", len(out), len(d))
+    return out

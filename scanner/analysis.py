@@ -35,9 +35,28 @@ def equity_risk_premium(as_of: pd.Timestamp) -> float:
     return float(pd.to_numeric(d["Implied ERP (FCFE)"], errors="coerce").dropna().iloc[-1])
 
 
+def add_extracted_debt(fund: pd.DataFrame) -> pd.DataFrame:
+    """Debt read from the filing text by Claude (table debt_extracted), for
+    companies whose XBRL has no usable debt tag. Joined on company and period
+    end, and only when the currency matches; used only where XBRL debt is
+    missing (see metrics.accounting_metrics)."""
+    if not store.has_table("debt_extracted"):
+        return fund
+    ext = store.load_table("debt_extracted", columns=[
+        "cik", "period_end", "currency", "debt_extracted"])
+    ext["period_end"] = pd.to_datetime(ext["period_end"])
+    fund = fund.merge(ext.rename(columns={"currency": "_ext_currency"}),
+                      on=["cik", "period_end"], how="left")
+    wrong = fund["_ext_currency"].notna() & (fund["_ext_currency"] != fund["currency"])
+    fund.loc[wrong, "debt_extracted"] = np.nan
+    log.info("Debt from filing text joined for %d companies (%d dropped: currency differs)",
+             fund["debt_extracted"].notna().sum(), wrong.sum())
+    return fund.drop(columns="_ext_currency")
+
+
 def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFrame:
     as_of = as_of or pd.Timestamp.today().normalize()
-    fund = store.load_table("fundamentals_latest")
+    fund = add_extracted_debt(store.load_table("fundamentals_latest"))
     fund = fx.to_usd(fund, money_columns(fund))
     acc = M.accounting_metrics(fund)
     full = fund.merge(acc.drop(columns=["available_date", "currency"]), on=["cik", "period_end"])

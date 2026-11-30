@@ -107,6 +107,10 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     assets, assets_p = col(f, "total_assets"), col(p, "total_assets")
     equity = first_of(f, "equity", "equity_incl_nci")
     debt = total_debt(f)
+    # Debt read from the filing text (Claude) where XBRL has none
+    from_text = debt.isna() & col(f, "debt_extracted").notna()
+    debt = debt.fillna(col(f, "debt_extracted"))
+    m["debt_from_text"] = from_text
     cash = col(f, "cash").fillna(0) + col(f, "short_term_investments").fillna(0)
     ebit = ebit_of(f)
 

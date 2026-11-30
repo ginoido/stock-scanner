@@ -56,9 +56,10 @@ A system that scans US stocks, finds stocks trading below or above fair value
 - Data lives in `data/` (git-ignored, ~1.5 GB) and is lost when the session's
   machine is reclaimed. Rebuild it with `python -m scanner all` (about 3 hours, see below).
   Stage 7 will give data a permanent home.
-- Full rebuild takes more than 2 hours (Yahoo step alone ~2h10m, saves only
-  at the end). A background command is killed at 2 hours, so run long steps
-  detached: `setsid nohup python -m scanner yahoo > log 2>&1 &`. Last full
+- Full rebuild takes more than 2 hours (Yahoo step alone ~2h10m). A
+  background command is killed at 2 hours, so run long steps detached:
+  `setsid nohup python -m scanner yahoo > log 2>&1 &`. Since 2026-11-30 the
+  Yahoo step saves every 250 tickers and a re-run within 24h resumes. Last full
   rebuild: 2026-11-30, all steps OK.
 
 ## Stages and status
@@ -92,9 +93,21 @@ A system that scans US stocks, finds stocks trading below or above fair value
      American Superconductor lease called finance lease, Cadiz related-party
      debt (debatable). Debt found for 8/10 debt-unknown companies (other 2,
      UTHR and Pandora, truly have no debt).
-   - **next**: user decides whether to run extraction on all ~129
-     `not_valued_debt_unknown` companies (estimated ~$0.40), then feed the
-     debt into valuation. Then b) PV-10 and c) text KPIs.
+   - a) DONE 2026-11-30: `python -m scanner extract-debt prepare|submit|collect`
+     ran on all 129 `not_valued_debt_unknown` companies (121 with a recent
+     10-Q/10-K/20-F; 8 Canadian 40-F filers skipped: DNN, BTE, WPM, SVM, FSM,
+     BLDP, SKE, HSLV). Cost $0.41. Saved as table `debt_extracted`; used by
+     `analyze` only where XBRL debt is missing, same period end and currency
+     (`debt_from_text` flag). Result: debt-unknown 129 -> 37, valued
+     2,592 -> 2,652. Rules: empty debt list = zero debt only if Claude saw the
+     balance sheet (`balance_sheet_found`; 6 foreign filers had no balance
+     sheet in the text and stay unknown: EC, CHKP, ENIC, EDN, BVN + stale
+     filings). 15 foreign filers not joined: our XBRL fundamentals end a year
+     earlier than their latest 20-F (separate issue, not fixed).
+   - Open question for the user: captive-finance companies (Ford, PACCAR,
+     Textron; GM already via XBRL) now carry their finance-arm debt in the
+     DCF, which pushes fair value down; a finance-arm adjustment may be needed.
+   - **next**: b) oil & gas PV-10 and proved reserves; c) text KPIs.
    - `prices_benchmarks` (SPY, QQQ, sector ETFs) is now built by the
      `prices` step (was missing from code; analyze failed on rebuild).
    - known issues kept out of rankings via `needs_review`: Tanger (REIT FFO),
