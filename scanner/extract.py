@@ -122,16 +122,30 @@ subsidiaries such as Ford Credit or GM Financial).
 - Copy numbers as printed in the table, without converting units, and report \
 the scale stated in the table header (units, thousands, millions or billions). \
 Numbers in parentheses are negative.
-- For a 10-Q use the column for the three months ended on the balance sheet \
-date; for a 10-K use the full fiscal year.
-- Debt: borrowings, notes, bonds, loans, commercial paper, term loans, \
-securitization / asset-backed debt, and finance lease liabilities. Never \
-operating lease liabilities. If a debt line combines debt with finance leases, \
-put it in the debt field.
-- If a number is not in the text, return null. Never estimate or calculate a \
-number that is not printed, except adding lines of the same kind \
-(e.g. two debt lines in the current section).
-- In "evidence" quote the exact balance sheet lines you used for debt."""
+- Income statement columns: a 10-Q usually shows "Three Months Ended" AND \
+"Nine (or Six) Months Ended" columns side by side. Fill the *_three_months \
+fields ONLY from the three-month column and the *_year_to_date fields ONLY \
+from the year-to-date column, both for the current year (not the prior-year \
+columns). A 10-K has only full-year columns: put them in *_year_to_date and \
+leave *_three_months null.
+- debt_lines: list EVERY balance sheet line (current and non-current) that \
+holds debt: borrowings, notes payable, senior notes, bonds, loans, term \
+loans, commercial paper, lines of credit, mortgages, convertible or \
+exchangeable notes, securitization / asset-backed debt, debt owed to related \
+parties, current portion / current maturities of long-term debt, and finance \
+lease liabilities. Set kind: "debt" for borrowings and notes; \
+"finance_lease" only for lines that say finance (or capital) lease; \
+"other_obligation" for debt-like items that are not borrowings (film or \
+programming obligations, royalty or revenue-interest obligations, \
+sale-leaseback financing obligations, embedded derivatives, deferred \
+purchase payments). Never list operating lease liabilities (a lease line \
+that does not say finance or capital is operating), accounts payable, \
+deposits or contingent consideration. Do not list a subtotal together with \
+the lines it adds up. If the balance sheet shows no debt line but a note \
+gives the debt balance, use the note and say so in evidence. If the company \
+has no debt, return an empty list.
+- If a number is not in the text, return null. Never estimate or calculate.
+- In "evidence" quote the exact lines you used for debt, revenue and net income."""
 
 FIELD = {"type": ["number", "null"]}
 SCHEMA = {
@@ -140,16 +154,26 @@ SCHEMA = {
         "period_end": {"type": ["string", "null"], "description": "balance sheet date, YYYY-MM-DD"},
         "currency": {"type": ["string", "null"], "description": "ISO code, e.g. USD"},
         "scale": {"type": "string", "enum": list(SCALES)},
-        "short_term_debt": {**FIELD, "description": "current debt incl. current portion of long-term debt"},
-        "long_term_debt": {**FIELD, "description": "non-current debt, excluding operating leases"},
-        "finance_leases": {**FIELD, "description": "finance lease liabilities shown on separate lines"},
+        "debt_lines": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "label": {"type": "string", "description": "line label as printed"},
+                "amount": {"type": "number", "description": "current period column"},
+                "section": {"type": "string", "enum": ["current", "non_current"]},
+                "kind": {"type": "string", "enum": ["debt", "finance_lease", "other_obligation"]},
+            },
+            "required": ["label", "amount", "section", "kind"],
+            "additionalProperties": False}},
         "cash": {**FIELD, "description": "cash and cash equivalents (not restricted cash or investments)"},
-        "revenue": {**FIELD, "description": "total revenues / net sales for the period"},
-        "net_income": {**FIELD, "description": "net income attributable to the company (parent)"},
+        "revenue_three_months": {**FIELD, "description": "total revenues / net sales, three-month column"},
+        "revenue_year_to_date": {**FIELD, "description": "total revenues / net sales, year-to-date or full-year column"},
+        "net_income_three_months": {**FIELD, "description": "net income attributable to the parent, three-month column"},
+        "net_income_year_to_date": {**FIELD, "description": "net income attributable to the parent, year-to-date or full-year column"},
         "evidence": {"type": "string"},
     },
-    "required": ["period_end", "currency", "scale", "short_term_debt", "long_term_debt",
-                 "finance_leases", "cash", "revenue", "net_income", "evidence"],
+    "required": ["period_end", "currency", "scale", "debt_lines", "cash",
+                 "revenue_three_months", "revenue_year_to_date",
+                 "net_income_three_months", "net_income_year_to_date", "evidence"],
     "additionalProperties": False,
 }
 
@@ -157,7 +181,7 @@ SCHEMA = {
 def request_params(text: str, form: str) -> dict:
     return {
         "model": MODEL,
-        "max_tokens": 4000,
+        "max_tokens": 6000,
         "output_config": {"effort": "low",
                           "format": {"type": "json_schema", "schema": SCHEMA}},
         "system": SYSTEM,
@@ -261,7 +285,7 @@ def _anthropic():
     return anthropic.Anthropic(api_key=key, base_url="https://api.anthropic.com")
 
 
-def submit(name: str = "extract_test") -> str:
+def submit(name: str = "extract_test", run: str = "v3") -> str:
     from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
     from anthropic.types.messages.batch_create_params import Request
 
@@ -272,14 +296,15 @@ def submit(name: str = "extract_test") -> str:
         reqs.append(Request(custom_id=r.accessionNumber,
                             params=MessageCreateParamsNonStreaming(**request_params(text, r.form))))
     batch = _anthropic().messages.batches.create(requests=reqs)
-    store.save_json({"batch_id": batch.id, "submitted": time.time()}, "claude", f"{name}_batch.json")
+    store.save_json({"batch_id": batch.id, "submitted": time.time()}, "claude",
+                    f"{name}_{run}_batch.json")
     log.info("Batch %s submitted with %d requests", batch.id, len(reqs))
     return batch.id
 
 
-def collect(name: str = "extract_test", wait: bool = True) -> pd.DataFrame:
+def collect(name: str = "extract_test", run: str = "v3", wait: bool = True) -> pd.DataFrame:
     c = _anthropic()
-    batch_id = json.loads(store.raw_path("claude", f"{name}_batch.json").read_text())["batch_id"]
+    batch_id = json.loads(store.raw_path("claude", f"{name}_{run}_batch.json").read_text())["batch_id"]
     while True:
         b = c.messages.batches.retrieve(batch_id)
         if b.processing_status == "ended" or not wait:
@@ -296,28 +321,71 @@ def collect(name: str = "extract_test", wait: bool = True) -> pd.DataFrame:
             row["stop_reason"] = msg.stop_reason
             text = next((b.text for b in msg.content if b.type == "text"), "")
             try:
-                row.update(json.loads(text))
+                data = json.loads(text)
+                data["debt_lines"] = json.dumps(data.get("debt_lines") or [])
+                row.update(data)
             except json.JSONDecodeError:
                 row["status"] = "bad_json"
         rows.append(row)
     out = pd.DataFrame(rows)
     cost = usage["input"] / 1e6 * 0.05 + usage["output"] / 1e6 * 0.25  # batch = half price
     log.info("Tokens: %d in, %d out, cost ~$%.3f", usage["input"], usage["output"], cost)
-    store.save_table(out, f"{name}_results")
-    store.save_json({**usage, "cost_usd": cost}, "claude", f"{name}_usage.json")
+    store.save_table(out, f"{name}_{run}_results")
+    store.save_json({**usage, "cost_usd": cost}, "claude", f"{name}_{run}_usage.json")
     return out
 
 
 # ---------------------------------------------------------------- accuracy
 
-def scaled(res: pd.DataFrame) -> pd.DataFrame:
-    """Extracted numbers in full units, columns prefixed got_."""
+def debt_totals(debt_lines_json) -> dict:
+    """Sums the listed debt lines (as printed, before scale)."""
+    try:
+        lines = json.loads(debt_lines_json) if isinstance(debt_lines_json, str) else []
+    except json.JSONDecodeError:
+        lines = []
+    if not isinstance(lines, list):
+        lines = []
+    tot = {"short_term_debt": 0.0, "long_term_debt": 0.0, "finance_leases": 0.0,
+           "other_obligations": 0.0}
+    for ln in lines:
+        amt = ln.get("amount")
+        if not isinstance(amt, (int, float)):
+            continue
+        if ln.get("kind") == "other_obligation":
+            tot["other_obligations"] += amt
+        elif ln.get("kind") == "finance_lease":
+            tot["finance_leases"] += amt
+        elif ln.get("section") == "current":
+            tot["short_term_debt"] += amt
+        else:
+            tot["long_term_debt"] += amt
+    tot["n_lines"] = len(lines)
+    return tot
+
+
+def scaled(res: pd.DataFrame, forms: pd.Series | None = None) -> pd.DataFrame:
+    """Extracted numbers in full units, columns prefixed got_. For a 10-Q the
+    quarter figures come from the three-month column, for a 10-K from the
+    full-year column. A filing with an empty debt list has zero debt."""
     s = res["scale"].map(SCALES).fillna(1) if "scale" in res else 1
     out = res[["accessionNumber"]].copy()
-    for c in ("short_term_debt", "long_term_debt", "finance_leases", "cash", "revenue", "net_income"):
-        out[f"got_{c}"] = pd.to_numeric(res.get(c), errors="coerce") * s
-    out["got_debt"] = out[["got_short_term_debt", "got_long_term_debt"]].sum(axis=1, min_count=1)
-    out["got_debt_fl"] = out["got_debt"] + out["got_finance_leases"].fillna(0)
+    debt = pd.DataFrame([debt_totals(x) for x in res.get("debt_lines", pd.Series([None] * len(res)))],
+                        index=res.index)
+    for c in ("short_term_debt", "long_term_debt", "finance_leases", "other_obligations"):
+        out[f"got_{c}"] = debt[c] * s
+    out["got_debt"] = out["got_short_term_debt"] + out["got_long_term_debt"]
+    out["got_debt_fl"] = out["got_debt"] + out["got_finance_leases"]
+    ok = res.get("status", pd.Series("succeeded", index=res.index)) == "succeeded"
+    for c in ("got_short_term_debt", "got_long_term_debt", "got_finance_leases",
+              "got_other_obligations", "got_debt", "got_debt_fl"):
+        out.loc[~ok, c] = np.nan
+    out["got_cash"] = pd.to_numeric(res.get("cash"), errors="coerce") * s
+    annual = (forms.reindex(res.index) == "10-K") if forms is not None else pd.Series(False, index=res.index)
+    for c in ("revenue", "net_income"):
+        q = pd.to_numeric(res.get(f"{c}_three_months"), errors="coerce") * s
+        y = pd.to_numeric(res.get(f"{c}_year_to_date"), errors="coerce") * s
+        out[f"got_{c}"] = np.where(annual, y, q)
+        out[f"got_{c}_ytd"] = y
     out["got_period_end"] = pd.to_datetime(res.get("period_end"), errors="coerce")
     return out
 
@@ -326,9 +394,11 @@ def _close(got, truth, tol=TOLERANCE):
     return ((got - truth).abs() <= tol * truth.abs().clip(lower=1)).fillna(False)
 
 
-def accuracy(name: str = "extract_test") -> tuple[pd.DataFrame, pd.DataFrame]:
+def accuracy(name: str = "extract_test", run: str = "v3") -> tuple[pd.DataFrame, pd.DataFrame]:
     test = store.load_table(f"{name}_set")
-    d = test.merge(scaled(store.load_table(f"{name}_results")), on="accessionNumber", how="left")
+    res = store.load_table(f"{name}_{run}_results")
+    forms = res["accessionNumber"].map(test.set_index("accessionNumber")["form"])
+    d = test.merge(scaled(res, forms), on="accessionNumber", how="left")
     d["period_ok"] = d["got_period_end"] == pd.to_datetime(d["reportDate"])
     # The XBRL debt total may or may not include finance leases; either counts
     d["debt_ok"] = _close(d["got_debt"], d["debt"]) | _close(d["got_debt_fl"], d["debt"])
@@ -338,7 +408,7 @@ def accuracy(name: str = "extract_test") -> tuple[pd.DataFrame, pd.DataFrame]:
     rows = [{"field": c, "correct": int(known[f"{c}_ok"].sum()), "of": len(known)}
             for c in ("period", "debt", "cash", "revenue", "net_income")]
     miss = d[d["group"] == "debt_missing"]
-    rows.append({"field": "debt found (debt_missing)", "correct": int(miss["got_debt"].notna().sum()),
+    rows.append({"field": "debt found (debt_missing)", "correct": int((miss["got_debt"] > 0).sum()),
                  "of": len(miss)})
     summary = pd.DataFrame(rows)
     summary["accuracy"] = summary["correct"] / summary["of"].replace(0, np.nan)

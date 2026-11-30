@@ -74,15 +74,23 @@ A system that scans US stocks, finds stocks trading below or above fair value
         retention;
      d) also re-collect SEC facts once (new IFRS revenue tag was added) —
         done 2026-11-30 (full rebuild).
-   - Extraction test v1 (2026-11-30, 50 latest 10-Qs, Haiku 5.5 batch, cost
-     $0.16): period 40/40, cash 39/40, debt 32/40, net income 32/40,
-     revenue 30/40; debt found for 8/10 `debt_missing` (other 2 truly have no
-     debt). Main error: took the nine-month column instead of three months
-     (~9 filings). Debt misses: skipped a notes-payable or related-party line,
-     or forgot current portion; some misses are bad XBRL "truth" (Tanger,
-     Camden revenue). Proposed fix (waiting for user OK): ask for both
-     3-month and year-to-date columns, and a list of debt lines summed in
-     code; then re-test on the same 50 (~$0.16). Do not run on all yet.
+   - Extraction test (2026-11-30, same 50 latest 10-Qs: 40 with known XBRL
+     values, 10 `not_valued_debt_unknown`; Haiku 5.5 batch, ~$0.16 a run):
+     | run | period | cash | debt | revenue | net income |
+     | v1 | 40/40 | 39/40 | 32/40 | 30/40 | 32/40 |
+     | v3 | 40/40 | 39/40 | 33/40 | 38/40 | 40/40 |
+     v1 errors: took the nine-month column. Fixed in v2/v3: separate
+     three-month and year-to-date fields; Claude lists every debt line
+     (`debt_lines` with kind debt / finance_lease / other_obligation) and the
+     code sums them. Of the 7 v3 debt "misses", 4 (Camden, Keurig Dr Pepper,
+     Tanger, Core Scientific) match the balance sheet and the XBRL truth
+     differs; real model errors: Lionsgate film obligations counted as debt,
+     American Superconductor lease called finance lease, Cadiz related-party
+     debt (debatable). Debt found for 8/10 debt-unknown companies (other 2,
+     UTHR and Pandora, truly have no debt).
+   - **next**: user decides whether to run extraction on all ~129
+     `not_valued_debt_unknown` companies (estimated ~$0.40), then feed the
+     debt into valuation. Then b) PV-10 and c) text KPIs.
    - `prices_benchmarks` (SPY, QQQ, sector ETFs) is now built by the
      `prices` step (was missing from code; analyze failed on rebuild).
    - known issues kept out of rankings via `needs_review`: Tanger (REIT FFO),
