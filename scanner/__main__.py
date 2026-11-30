@@ -19,6 +19,7 @@
     python -m scanner extract-test prepare|submit|collect   # Claude API test
     python -m scanner extract-debt prepare|submit|collect   # debt for debt-unknown companies
     python -m scanner captive prepare|run|build              # finance arms (Ford Credit...)
+    python -m scanner oil xbrl|run|build                     # oil & gas reserves
 """
 from __future__ import annotations
 
@@ -174,6 +175,20 @@ def cmd_captive(args):
     {"prepare": captive.prepare, "run": captive.run_all, "build": captive.build}[action]()
 
 
+def cmd_oil(args):
+    """Oil reserves: XBRL standardized measure (free), then Claude."""
+    from . import oil
+    action = args.action or "xbrl"
+    if action == "xbrl":
+        oil.collect_xbrl()
+    elif action == "run":
+        oil.submit("oil_all")
+        oil.collect("oil_all")
+        oil.build(["oil_test", "oil_all"])
+    elif action == "build":
+        oil.build(["oil_test", "oil_all"])
+
+
 def cmd_status(args):
     from .settings import CLEAN_DIR
     for path in sorted(CLEAN_DIR.glob("*.parquet")):
@@ -192,7 +207,7 @@ COMMANDS = {
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
     "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
-    "captive": cmd_captive,
+    "captive": cmd_captive, "oil": cmd_oil,
 }
 
 

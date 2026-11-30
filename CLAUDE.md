@@ -170,7 +170,23 @@ A system that scans US stocks, finds stocks trading below or above fair value
        review (website "why this could be wrong").
      - Known model view, not a data error: DCF sees GM (+90%) and Toyota
        (+89%) as cheap because of high real FCF; stage 3 to judge.
-   - **next**: b) oil & gas PV-10 and proved reserves; c) text KPIs.
+   - b) oil & gas reserves — IN PROGRESS (`oil.py`, `python -m scanner oil
+     xbrl|run|build`). Found: companyfacts has almost no standardized measure
+     (SM) after 2018 although filings tag it; renamed tags too. `oil xbrl`
+     reads the latest 10-K/20-F/40-F XBRL instance: SM for 31 of 77
+     producers (E&P + integrated). Reserve volumes in XBRL use inconsistent
+     units -> taken from Claude instead. Claude (Haiku 5.5, effort high,
+     passages around reserve keywords; 40-F exhibits added) returns SM,
+     PV-10, proved / developed reserves, oil / NGL / gas, production, SEC
+     prices, future development costs; volumes copied with their printed
+     unit and converted in code (`to_million_boe`); sanity check SM per boe
+     $0.1-$200 else x1000 unit fix (`check_units`). Test on 20 producers
+     with XBRL SM: SM 19/20 exact (CNQ: Canadian pre-tax value taken),
+     reserves / production plausible for all (R/P 5-28 years), YPF unit
+     fixed. Cost so far ~$0.12.
+   - **next**: user OK to run on all ~57 other producers (~$0.20), then put
+     reserves into valuation (E&P NAV = SM - net debt, next to DCF /
+     multiples). Then c) text KPIs.
    - `prices_benchmarks` (SPY, QQQ, sector ETFs) is now built by the
      `prices` step (was missing from code; analyze failed on rebuild).
    - known issues kept out of rankings via `needs_review`: Tanger (REIT FFO),
