@@ -73,6 +73,25 @@ def test_apply_filters_dedupes_share_classes():
     assert out.loc[0, "all_tickers"] == "GOOGL,GOOG"
 
 
+def test_missing_sic_code():
+    from types import SimpleNamespace as R
+    from scanner.universe import missing_sic_code
+    assert missing_sic_code(R(sic="3571", name="X", files_10k=True, files_fund_reports=False)) == "3571"
+    assert missing_sic_code(R(sic="", name="Gabelli Equity Trust", files_10k=False, files_fund_reports=True)) == "FUND"
+    assert missing_sic_code(R(sic="", name="Bank OZK", files_10k=False, files_fund_reports=False)) == "6022"
+    assert missing_sic_code(R(sic="", name="Main Street Capital", files_10k=True, files_fund_reports=True)) == "BDC"
+    assert missing_sic_code(R(sic=None, name="Mystery", files_10k=False, files_fund_reports=False)) == ""
+
+
+def test_closed_end_funds_excluded():
+    cfg = {"exchanges": ["NYSE"], "excluded_sic": [], "min_market_cap_usd": 1, "min_avg_dollar_volume_usd": 1}
+    df = pd.DataFrame([
+        {"cik": 1, "ticker": "GAB", "exchange": "NYSE", "sic": "FUND", "market_cap": 2e9, "avg_dollar_volume": 5e6},
+        {"cik": 2, "ticker": "MAIN", "exchange": "NYSE", "sic": "BDC", "market_cap": 5e9, "avg_dollar_volume": 5e7},
+    ])
+    assert apply_filters(df, cfg)["ticker"].tolist() == ["MAIN"]
+
+
 def test_sponsor_query():
     assert sponsor_query("Vertex Pharmaceuticals Inc.") == "vertex pharmaceuticals"
     assert sponsor_query("ELI LILLY & Co") == "eli lilly"

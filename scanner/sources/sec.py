@@ -60,9 +60,15 @@ def company_profile(sub: dict) -> dict:
         "tickers": ",".join(sub.get("tickers") or []),
         "exchanges": ",".join(e or "" for e in (sub.get("exchanges") or [])),
         # Foreign private issuers file 20-F / 40-F annual reports
-        "foreign_filer": bool(set(sub["filings"]["recent"].get("form", []))
-                              & {"20-F", "20-F/A", "40-F", "40-F/A"}),
+        "foreign_filer": bool(_forms(sub) & {"20-F", "20-F/A", "40-F", "40-F/A"}),
+        "files_10k": bool(_forms(sub) & {"10-K", "10-K/A", "10-KT"}),
+        # Closed-end funds file shareholder reports (N-CSR), not 10-Ks
+        "files_fund_reports": bool(_forms(sub) & {"N-CSR", "N-CSRS", "NPORT-P", "N-2"}),
     }
+
+
+def _forms(sub: dict) -> set[str]:
+    return set(sub["filings"]["recent"].get("form", []))
 
 
 def filings_table(sub: dict) -> pd.DataFrame:

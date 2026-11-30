@@ -70,10 +70,26 @@ def latest_shares_outstanding(quarters_back: int = 6) -> pd.DataFrame:
     return df.rename(columns={"val": "shares_outstanding", "end": "shares_as_of"})
 
 
+def missing_sic_code(row) -> str:
+    """Some filers have no SIC code. Work out what they are from their filings:
+    closed-end funds (N-CSR reports) are excluded, banks that report only to
+    the FDIC are banks, and the rest that file 10-Ks are BDCs (credit funds)."""
+    sic = row.sic if isinstance(row.sic, str) else ""
+    if sic:
+        return sic
+    if getattr(row, "files_fund_reports", False) and not getattr(row, "files_10k", False):
+        return "FUND"
+    if re.search(r"\bbank\b|bancorp|bancshares", str(row.name), re.IGNORECASE):
+        return "6022"
+    if getattr(row, "files_10k", False):
+        return "BDC"
+    return ""
+
+
 def apply_filters(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     """Pure filtering step (unit tested)."""
     out = df[df["exchange"].isin(cfg["exchanges"])]
-    out = out[~out["sic"].isin(cfg["excluded_sic"])]
+    out = out[~out["sic"].isin(cfg["excluded_sic"] + ["FUND"])]
     out = out[out["market_cap"] >= cfg["min_market_cap_usd"]]
     out = out[out["avg_dollar_volume"] >= cfg["min_avg_dollar_volume_usd"]]
     # one row per company: keep its most traded share class
@@ -125,7 +141,8 @@ def build_universe() -> pd.DataFrame:
     with ThreadPoolExecutor(6) as pool:
         profiles = list(pool.map(lambda c: sec.company_profile(sec.submissions(c)), ciks))
     prof = pd.DataFrame(profiles)[["cik", "sic", "sic_description", "entity_type",
-                                   "filer_category", "fiscal_year_end", "foreign_filer"]]
+                                   "filer_category", "fiscal_year_end", "foreign_filer",
+                                   "files_10k", "files_fund_reports"]]
     cand = cand.merge(prof, on="cik", how="inner")
     # Foreign companies / ADRs: SEC share counts are home-market ordinary
     # shares, not US depositary shares, so the cap above can be far off.
@@ -136,8 +153,7 @@ def build_universe() -> pd.DataFrame:
         cand.loc[adr, "market_cap"] = cand.loc[adr, "ticker"].map(caps)
         cand.loc[adr, "market_cap_source"] = "yahoo"
 
-    # Business development companies (credit funds) file without a SIC code
-    cand.loc[cand["sic"].fillna("") == "", "sic"] = "BDC"
+    cand["sic"] = [missing_sic_code(r) for r in cand.itertuples()]
     cls = cand["sic"].map(classify)
     cand["sector"] = [c.sector for c in cls]
     cand["sub_industry"] = [c.sub_industry for c in cls]
