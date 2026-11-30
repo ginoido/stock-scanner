@@ -97,6 +97,16 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     cash = col(f, "cash").fillna(0) + col(f, "short_term_investments").fillna(0)
     ebit = ebit_of(f)
 
+    # No debt tag at all and (almost) no interest expense: the company most
+    # likely has no debt. Material interest but no debt tag means the debt is
+    # under a company-specific tag; it stays missing (filled later from the
+    # report text) and is flagged.
+    interest_share = safe_div(col(f, "ttm_interest_expense").abs(), rev).fillna(0)
+    no_debt = debt.isna() & (interest_share <= 0.002)
+    m["debt_assumed_zero"] = no_debt
+    m["debt_missing"] = debt.isna() & ~no_debt
+    debt = debt.where(~no_debt, 0.0)
+
     m["ebit"] = ebit
     m["total_debt"] = debt
     m["cash_and_investments"] = cash

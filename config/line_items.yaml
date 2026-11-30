@@ -196,15 +196,15 @@ deferred_revenue:
 long_term_debt_noncurrent:
   kind: stock
   unit: money
-  concepts: [us-gaap:LongTermDebtNoncurrent, ifrs-full:LongtermBorrowings, ifrs-full:NoncurrentPortionOfNoncurrentBorrowings, us-gaap:LongTermDebtAndCapitalLeaseObligations, us-gaap:LongTermNotesPayable, us-gaap:SeniorNotes, us-gaap:ConvertibleNotesPayable, us-gaap:OtherLongTermDebtNoncurrent]
+  concepts: [us-gaap:LongTermDebtNoncurrent, ifrs-full:LongtermBorrowings, ifrs-full:NoncurrentPortionOfNoncurrentBorrowings, us-gaap:LongTermDebtAndCapitalLeaseObligations, us-gaap:LongTermNotesPayable, us-gaap:SeniorNotes, us-gaap:ConvertibleNotesPayable, us-gaap:OtherLongTermDebtNoncurrent, us-gaap:ConvertibleDebtNoncurrent, us-gaap:LongTermLineOfCredit]
 long_term_debt_total:
   kind: stock
   unit: money
-  concepts: [us-gaap:LongTermDebt, us-gaap:DebtLongtermAndShorttermCombinedAmount, us-gaap:LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities, us-gaap:SecuredDebt]
+  concepts: [us-gaap:LongTermDebt, us-gaap:DebtLongtermAndShorttermCombinedAmount, us-gaap:LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities, us-gaap:SecuredDebt, us-gaap:DebtAndCapitalLeaseObligations, us-gaap:ConvertibleDebt, us-gaap:NotesPayable, us-gaap:DebtInstrumentCarryingAmount]
 debt_current:
   kind: stock
   unit: money
-  concepts: [us-gaap:LongTermDebtCurrent, us-gaap:DebtCurrent, ifrs-full:CurrentPortionOfLongtermBorrowings, us-gaap:LongTermDebtAndCapitalLeaseObligationsCurrent, us-gaap:LongTermNotesPayableCurrent, us-gaap:NotesPayableCurrent]
+  concepts: [us-gaap:LongTermDebtCurrent, us-gaap:DebtCurrent, ifrs-full:CurrentPortionOfLongtermBorrowings, us-gaap:LongTermDebtAndCapitalLeaseObligationsCurrent, us-gaap:LongTermNotesPayableCurrent, us-gaap:NotesPayableCurrent, us-gaap:ConvertibleDebtCurrent, us-gaap:LineOfCredit]
 short_term_borrowings:
   kind: stock
   unit: money

@@ -166,10 +166,17 @@ def assemble(quarters: pd.DataFrame, ttm: pd.DataFrame, stocks: pd.DataFrame,
         w = w.reindex(w.index.union(ends.set_index(["cik", "end"]).index))
         return w.groupby(level=0).ffill(limit=3)
 
+    def stock_wide(df, value):
+        # Some balance sheet items (debt detail, reserves) appear only in the
+        # annual report: carry the last value forward up to 3 quarters.
+        w = _wide(df, value, "")
+        w = w.reindex(w.index.union(ends.set_index(["cik", "end"]).index))
+        return w.groupby(level=0).ffill(limit=3)
+
     pit = pd.concat([_wide(masked(quarters), "val", "q_"), ttm_wide(masked(ttm), "val"),
-                     _wide(masked(stocks), "val", "")], axis=1)
+                     stock_wide(masked(stocks), "val")], axis=1)
     latest = pd.concat([_wide(quarters, "val_latest", "q_"), ttm_wide(ttm, "val_latest"),
-                        _wide(stocks, "val_latest", "")], axis=1)
+                        stock_wide(stocks, "val_latest")], axis=1)
     fp = quarters.groupby(["cik", "end"])["fp"].first()
 
     out = []
