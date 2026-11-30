@@ -72,6 +72,26 @@ fred:
     DCOILBRENTEU: Brent crude
     DHHNGSP: Henry Hub natural gas
     GASREGW: US regular gasoline
+    # Exchange rates (to convert foreign companies' statements to USD)
+    DEXCAUS: CAD per USD
+    DEXCHUS: CNY per USD
+    DEXUSEU: USD per EUR
+    DEXBZUS: BRL per USD
+    DEXUSUK: USD per GBP
+    DEXJPUS: JPY per USD
+    DEXKOUS: KRW per USD
+    DEXMXUS: MXN per USD
+    DEXSFUS: ZAR per USD
+    DEXTAUS: TWD per USD
+    DEXINUS: INR per USD
+    DEXHKUS: HKD per USD
+    DEXSZUS: CHF per USD
+    DEXDNUS: DKK per USD
+    DEXSDUS: SEK per USD
+    DEXUSAL: USD per AUD
+    DEXTHUS: THB per USD
+    DEXSIUS: SGD per USD
+    DEXNOUS: NOK per USD
     # Weekly crude stocks and production come from EIA (not on FRED)
 
 damodaran:

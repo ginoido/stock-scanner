@@ -91,6 +91,8 @@ financing_cash_flow:
 capex:
   kind: flow
   unit: money
+  # companies split capex across several tags: take the largest one, not the first
+  pick: largest
   concepts: [us-gaap:PaymentsToAcquirePropertyPlantAndEquipment, us-gaap:PaymentsToAcquireProductiveAssets,
              ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities, us-gaap:PaymentsToAcquireOtherPropertyPlantAndEquipment, us-gaap:PaymentsToAcquireOilAndGasPropertyAndEquipment, us-gaap:PaymentsToAcquireOilAndGasProperty, us-gaap:PaymentsForCapitalImprovements, us-gaap:PaymentsForConstructionInProcess]
 depreciation_amortization:

@@ -1,0 +1,367 @@
+"""Fair value range per company, with a different model per sector.
+
+  general companies   DCF on normalized free cash flow + peer multiples
+  banks, insurers     excess-return model (book value and normalized ROE) + peer P/TBV, P/E
+  REITs               peer P/FFO and P/B
+  BDCs                peer price to book (NAV)
+  oil & gas, mining   DCF on cycle-normalized cash flow (up to 10 years) + peer multiples
+  pre-revenue biotech not valued on financials (needs pipeline model, later)
+
+Each model gives low / base / high equity values. They are blended into one
+range and compared with the market cap. The probability that a "cheap" or
+"expensive" call is right comes from the backtest in stage 3, not from here.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from .metrics import col, safe_div
+
+# ---------------------------------------------------------------- model choice
+
+FINANCIAL_EXCESS_RETURN = {"bank", "insurance_life", "insurance_property_casualty"}
+RELATIVE_ONLY = {"reit": ["p_ffo", "pb"], "bdc": ["pb"], "real_estate_operator": ["pb", "ev_ebitda"],
+                 "asset_manager_broker": ["pe", "pb"], "consumer_finance": ["pe", "pb"],
+                 "financial_other": ["pe", "pb"], "insurance_broker": ["pe", "ev_ebitda"]}
+CYCLICAL = {"oil_gas_exploration_production", "oil_integrated_or_refining", "oil_gas_services",
+            "coal", "metals_mining", "chemicals", "semiconductors", "semiconductor_equipment",
+            "automotive", "marine_transport", "homebuilder", "construction_materials",
+            "paper_packaging", "forest_products"}
+GROWTH_MULTIPLES = {"software", "internet", "it_services"}
+
+MULTIPLES = {
+    "default": ["ev_ebitda", "ev_ebit", "pe", "p_fcf"],
+    "growth": ["ev_sales", "ev_gross_profit", "p_fcf", "ev_ebit"],
+    "bank": ["ptbv", "pe"],
+    "insurance": ["pb", "pe"],
+    "oil": ["ev_ebitda", "p_fcf", "ev_to_oil_reserves_value"],
+    "utility": ["pe", "ev_ebitda"],
+}
+
+# Approximate Damodaran synthetic rating table (large firms):
+# interest coverage lower bound -> default spread over the risk-free rate
+RATING_SPREADS = [(8.5, 0.0040), (6.5, 0.0055), (5.5, 0.0070), (4.25, 0.0078), (3.0, 0.0089),
+                  (2.5, 0.0111), (2.25, 0.0138), (2.0, 0.0184), (1.75, 0.0275), (1.5, 0.0321),
+                  (1.25, 0.0414), (0.8, 0.0600), (0.65, 0.0800), (0.2, 0.1000), (-1e9, 0.1200)]
+
+
+def model_family(sub: str) -> str:
+    if sub in FINANCIAL_EXCESS_RETURN:
+        return "excess_return"
+    if sub in RELATIVE_ONLY:
+        return "relative_only"
+    return "dcf"
+
+
+def multiple_set(sub: str) -> list[str]:
+    if sub == "bank":
+        return MULTIPLES["bank"]
+    if sub.startswith("insurance"):
+        return MULTIPLES["insurance"]
+    if sub in RELATIVE_ONLY:
+        return RELATIVE_ONLY[sub]
+    if sub.startswith("oil_gas") or sub.startswith("oil_"):
+        return MULTIPLES["oil"]
+    if sub == "utility":
+        return MULTIPLES["utility"]
+    if sub in GROWTH_MULTIPLES:
+        return MULTIPLES["growth"]
+    return MULTIPLES["default"]
+
+
+# ---------------------------------------------------------------- history features
+
+def history_features(acc: pd.DataFrame) -> pd.DataFrame:
+    """Normalized margins and returns from each company's own history."""
+    a = acc.sort_values(["cik", "period_end"]).copy()
+    g = a.groupby("cik", sort=False)
+    fcff = a["fcf_after_sbc"] + col(a, "ttm_interest_expense").abs().fillna(0) * 0.79
+    a["fcff"] = fcff
+    a["fcff_margin"] = safe_div(fcff, col(a, "ttm_revenue"))
+    for win, name in ((12, "fcff_margin_3y"), (40, "fcff_margin_10y")):
+        a[name] = g["fcff_margin"].transform(lambda s: s.rolling(win, min_periods=4).median())
+    rev_ = col(a, "ttm_revenue")
+    for name, num in (("net_margin", col(a, "ttm_net_income")), ("ebitda_margin", col(a, "ebitda")),
+                      ("ebit_margin", col(a, "ebit"))):
+        a[name + "_h"] = safe_div(num, rev_)
+        for win, suffix in ((12, "_3y"), (40, "_10y")):
+            a[name + suffix] = g[name + "_h"].transform(lambda x: x.rolling(win, min_periods=4).median())
+    a["roe_3y"] = g["roe"].transform(lambda s: s.rolling(12, min_periods=4).median())
+    rev = col(a, "ttm_revenue")
+    rev_3y = g["ttm_revenue"].shift(12) if "ttm_revenue" in a else rev * np.nan
+    a["revenue_cagr_3y"] = (safe_div(rev, rev_3y) ** (1 / 3) - 1).where(rev_3y > 0)
+    return a[["cik", "period_end", "fcff", "fcff_margin", "fcff_margin_3y", "fcff_margin_10y",
+              "roe_3y", "revenue_cagr_3y", "net_margin_3y", "net_margin_10y",
+              "ebitda_margin_3y", "ebitda_margin_10y", "ebit_margin_3y", "ebit_margin_10y"]]
+
+
+# ---------------------------------------------------------------- cost of capital
+
+def betas(prices: pd.DataFrame, bench: pd.DataFrame, as_of: pd.Timestamp,
+          years: int = 5) -> pd.Series:
+    start = as_of - pd.DateOffset(years=years)
+    px = prices[(prices["date"] > start) & (prices["date"] <= as_of)]
+    wk = px.pivot_table(index="date", columns="ticker", values="adj_close").resample("W-FRI").last()
+    spy = bench[bench["ticker"] == "SPY"].set_index("date")["adj_close"]
+    spy = spy[(spy.index > start) & (spy.index <= as_of)].resample("W-FRI").last()
+    r = wk.pct_change(fill_method=None)
+    m = spy.pct_change().reindex(r.index)
+    valid = r.notna() & m.notna().values[:, None]
+    n = valid.sum()
+    rm = r.where(valid)
+    mm = pd.DataFrame(np.repeat(m.values[:, None], r.shape[1], axis=1), index=r.index,
+                      columns=r.columns).where(valid)
+    cov = ((rm - rm.mean()) * (mm - mm.mean())).sum() / (n - 1)
+    var = ((mm - mm.mean()) ** 2).sum() / (n - 1)
+    beta = cov / var
+    return beta.where(n >= 104)  # at least two years of weekly data
+
+
+def size_premium(market_cap: pd.Series) -> pd.Series:
+    """Extra return investors demand from smaller, less liquid companies
+    (in the spirit of the Kroll/Duff & Phelps size premia; approximate)."""
+    bins = [0, 1e9, 2e9, 5e9, 10e9, 50e9, np.inf]
+    prem = [0.030, 0.020, 0.012, 0.007, 0.003, 0.0]
+    return pd.cut(market_cap, bins, labels=prem).astype(float).fillna(0.0)
+
+
+def cost_of_capital(snap: pd.DataFrame, rf: float, erp: float) -> pd.DataFrame:
+    s = snap.copy()
+    raw = s["beta_raw"]
+    blume = 0.67 * raw + 0.33
+    sector_med = blume.groupby(s["sub_industry"]).transform("median")
+    beta = (0.5 * blume + 0.5 * sector_med).fillna(sector_med).fillna(1.0).clip(0.6, 2.0)
+    s["beta"] = beta
+    s["size_premium"] = size_premium(s["market_cap"])
+    s["cost_of_equity"] = rf + beta * erp + s["size_premium"]
+    cov = s["interest_coverage"].fillna(100)
+    spread = pd.Series(RATING_SPREADS[-1][1], index=s.index)
+    for bound, sp in reversed(RATING_SPREADS):
+        spread = spread.where(cov < bound, sp)
+    s["cost_of_debt_pretax"] = rf + spread
+    debt = s["total_debt"].fillna(0).clip(lower=0)
+    weight_d = safe_div(debt, debt + s["market_cap"]).fillna(0)
+    s["wacc"] = (1 - weight_d) * s["cost_of_equity"] + weight_d * s["cost_of_debt_pretax"] * (1 - 0.21)
+    s["risk_free"] = rf
+    s["equity_risk_premium"] = erp
+    return s
+
+
+# ---------------------------------------------------------------- models
+
+def dcf(s: pd.DataFrame, rf: float, years: int = 10) -> pd.DataFrame:
+    """Two-stage DCF on normalized free cash flow to the firm (after stock
+    compensation). Growth fades linearly from the starting rate to the
+    terminal rate. Low/high cases move growth, margin and WACC together."""
+    cyc = s["sub_industry"].isin(CYCLICAL)
+    # Cyclicals: the median over a full cycle (up to 10 years), never above
+    # the 3-year median, so a boom does not look like the normal level
+    cyc_margin = pd.concat([s["fcff_margin_10y"], s["fcff_margin_3y"]], axis=1).min(axis=1)
+    margin = cyc_margin.where(cyc, s["fcff_margin_3y"]).fillna(s["fcff_margin"])
+    growth = s["revenue_cagr_3y"].fillna(s["revenue_growth"]).clip(-0.05, 0.25).fillna(0.03)
+    terminal = min(0.03, rf)
+    rev0 = s["ttm_revenue"]
+    out = {}
+    for case, dg, dm, dw in (("low", -0.04, 0.8, 0.01), ("base", 0, 1.0, 0), ("high", 0.04, 1.15, -0.01)):
+        w = (s["wacc"] + dw).clip(lower=terminal + 0.02)
+        g0 = growth + dg
+        rev, pv = rev0.copy(), 0.0
+        for t in range(1, years + 1):
+            g_t = g0 + (terminal - g0) * (t - 1) / (years - 1)
+            rev = rev * (1 + g_t)
+            pv = pv + rev * margin * dm / (1 + w) ** t
+        tv = rev * (1 + terminal) * margin * dm / (w - terminal)
+        ev = pv + tv / (1 + w) ** years
+        eq = ev - s["total_debt"].fillna(0) + s["cash_and_investments"].fillna(0) \
+            - col(s, "minority").fillna(0)
+        out[f"dcf_{case}"] = eq.where((margin > 0) & rev0.gt(0))
+    return pd.DataFrame(out, index=s.index)
+
+
+def excess_return(s: pd.DataFrame, rf: float) -> pd.DataFrame:
+    """Equity = book value x (ROE - g) / (cost of equity - g), with a
+    normalized (3-year median) ROE."""
+    g = min(0.03, rf)
+    roe = s["roe_3y"].fillna(s["roe"]).clip(0, 0.25)
+    bv = s["equity"]
+    out = {}
+    for case, droe, dke in (("low", 0.85, 0.01), ("base", 1.0, 0.0), ("high", 1.1, -0.01)):
+        ke = (s["cost_of_equity"] + dke).clip(lower=g + 0.02)
+        out[f"er_{case}"] = (bv * (roe * droe - g) / (ke - g)).where(bv > 0)
+    return pd.DataFrame(out, index=s.index)
+
+
+IMPLIED = {   # multiple -> (metric it multiplies, whether it gives EV (True) or equity)
+    "ev_ebitda": ("ebitda", True), "ev_ebit": ("ebit", True), "ev_sales": ("ttm_revenue", True),
+    "ev_gross_profit": ("gross_profit", True), "pe": ("ttm_net_income", False),
+    "p_fcf": ("fcf_after_sbc", False), "pb": ("equity", False), "ptbv": ("tangible_equity", False),
+    "p_ffo": ("reit_ffo", False), "ev_to_oil_reserves_value": ("oil_standardized_measure", True),
+}
+
+
+def peer_stats(s: pd.DataFrame, multiple: str, min_peers: int = 8) -> pd.DataFrame:
+    """25th/50th/75th percentile of a multiple among sub-industry peers
+    (sector if the sub-industry is too small). Outliers trimmed 5-95%."""
+    x = s[multiple].where(s[multiple] > 0)
+    lo, hi = x.quantile(0.02), x.quantile(0.98)
+    x = x.where((x >= lo) & (x <= hi))
+
+    def q(group):
+        return x.groupby(s[group]).transform(lambda v: v.quantile(0.25)), \
+            x.groupby(s[group]).transform("median"), \
+            x.groupby(s[group]).transform(lambda v: v.quantile(0.75)), \
+            x.groupby(s[group]).transform("count")
+
+    sub = q("sub_industry")
+    sec = q("sector")
+    use_sub = sub[3] >= min_peers
+    return pd.DataFrame({k: sub[i].where(use_sub, sec[i]) for i, k in enumerate(["p25", "p50", "p75"])})
+
+
+FAIR_MULTIPLE_FEATURES = {
+    "default": ["growth", "roic", "margin", "log_size", "beta"],
+    "financial": ["roe", "log_size", "beta", "growth"],
+}
+
+
+def _features(s: pd.DataFrame) -> pd.DataFrame:
+    return pd.DataFrame({
+        "growth": s["revenue_cagr_3y"].fillna(s["revenue_growth"]).clip(-0.2, 0.5),
+        "roic": s["roic"].clip(-0.5, 1.0),
+        "margin": s["operating_margin"].clip(-0.5, 0.8),
+        "roe": s["roe_3y"].fillna(s["roe"]).clip(-0.3, 0.4),
+        "log_size": np.log(s["market_cap"].clip(lower=1e8)),
+        "beta": s["beta"],
+    }, index=s.index)
+
+
+def fair_multiple(s: pd.DataFrame, multiple: str, min_obs: int = 150) -> pd.DataFrame | None:
+    """How the market prices this multiple given growth, profitability, size
+    and risk: log(multiple) regressed on those features plus sector dummies,
+    across all companies. Returns p25/p50/p75 of the fitted multiple
+    (prediction shifted by the 25th/75th residual percentile), or None if
+    there is too little data."""
+    y = np.log(s[multiple].where(s[multiple] > 0))
+    lo, hi = y.quantile(0.02), y.quantile(0.98)
+    y = y.where((y >= lo) & (y <= hi))
+    fin = s["sector"].isin(["Financials", "Real Estate"])
+    names = FAIR_MULTIPLE_FEATURES["financial" if fin.mean() > 0.5 else "default"]
+    X = _features(s)[names]
+    X = (X - X.mean()) / X.std()
+    X = pd.concat([X, pd.get_dummies(s["sector"], prefix="sec", dtype=float)], axis=1)
+    rows = y.notna() & X.notna().all(axis=1)
+    if rows.sum() < min_obs:
+        return None
+    coef, *_ = np.linalg.lstsq(X[rows].values, y[rows].values, rcond=None)
+    pred = pd.Series(X.fillna(0).values @ coef, index=s.index).where(X.notna().all(axis=1))
+    resid = y[rows] - pred[rows]
+    q25, q75 = resid.quantile(0.25), resid.quantile(0.75)
+    return pd.DataFrame({"p25": np.exp(pred + q25), "p50": np.exp(pred), "p75": np.exp(pred + q75)})
+
+
+NORMALIZE = {"ttm_net_income": "net_margin", "ebitda": "ebitda_margin", "ebit": "ebit_margin",
+             "fcf_after_sbc": "fcff_margin"}
+
+
+def cycle_normalized(s: pd.DataFrame, metric: str, base: pd.Series) -> pd.Series:
+    """For cyclical businesses, value on mid-cycle profit: revenue x the
+    lower of the 3- and 10-year median margins, never above today's profit."""
+    if metric not in NORMALIZE:
+        return base
+    name = NORMALIZE[metric]
+    m3 = col(s, f"{name}_3y")
+    m10 = col(s, f"{name}_10y") if name != "fcff_margin" else col(s, "fcff_margin_10y")
+    mid = pd.concat([m3, m10], axis=1).min(axis=1) * col(s, "ttm_revenue")
+    cyc = s["sub_industry"].isin(CYCLICAL) & mid.notna()
+    return base.where(~cyc, pd.concat([base, mid], axis=1).min(axis=1))
+
+
+def relative(s: pd.DataFrame) -> pd.DataFrame:
+    """Implied equity value from each applicable multiple. The multiple a
+    company deserves comes from the fair-multiple regression (adjusted for
+    its growth, profitability, size and risk); where that is not possible,
+    from the plain sub-industry peer percentiles. The median across
+    multiples gives low (p25), base (p50) and high (p75)."""
+    s = s.assign(p_fcf=safe_div(s["market_cap"], s["fcf_after_sbc"].where(s["fcf_after_sbc"] > 0)),
+                 ev_gross_profit=safe_div(s["enterprise_value"], s["gross_profit"].where(s["gross_profit"] > 0)))
+    net_debt = s["total_debt"].fillna(0) - s["cash_and_investments"].fillna(0) \
+        + col(s, "minority").fillna(0)
+    sets = s["sub_industry"].map(multiple_set)
+    implied = {case: [] for case in ("p25", "p50", "p75")}
+    for mult, (metric, is_ev) in IMPLIED.items():
+        applies = sets.map(lambda lst: mult in lst)
+        if not applies.any():
+            continue
+        stats = peer_stats(s[applies], mult)
+        fitted = fair_multiple(s[applies], mult)
+        if fitted is not None:
+            stats = fitted.fillna(stats)
+        base = col(s[applies], metric)
+        base = cycle_normalized(s[applies], metric, base)
+        ok = base > 0
+        for case in implied:
+            v = stats[case] * base
+            if is_ev:
+                v = v - net_debt[applies]
+            implied[case].append(v.where(ok).reindex(s.index).rename(mult))
+    out = {}
+    for case, label in (("p25", "rel_low"), ("p50", "rel_base"), ("p75", "rel_high")):
+        frame = pd.concat(implied[case], axis=1) if implied[case] else pd.DataFrame(index=s.index)
+        out[label] = frame.median(axis=1, skipna=True)
+        if case == "p50":
+            out["rel_multiples_used"] = frame.notna().sum(axis=1)
+    return pd.DataFrame(out, index=s.index)
+
+
+# ---------------------------------------------------------------- warnings
+
+def warnings(s: pd.DataFrame) -> pd.Series:
+    flags = {
+        "manipulation_risk": s["beneish_m"] > -1.78,
+        "distress_risk": (s["altman_z2"] < 1.1) & ~s["sector"].isin(["Financials", "Real Estate"]),
+        "weak_fundamentals": s["piotroski_f"] <= 3,
+        "negative_fcf": (s["fcf"] < 0) & ~s["sector"].isin(["Financials", "Real Estate"]),
+        "heavy_dilution": s["share_count_change"] > 0.05,
+        "high_stock_comp": s["sbc_to_revenue"] > 0.15,
+        "debt_unknown": s["debt_missing"].fillna(False).astype(bool),
+        "stale_report": (pd.Timestamp.today() - s["period_end"]).dt.days > 200,
+        "earnings_quality": s["accruals_ratio"] > 0.10,
+        # Intrinsic and relative values more than 3x apart: the estimate is shaky
+        "models_disagree": (np.maximum(s["dcf_base"].fillna(s["er_base"]), 1) /
+                            np.maximum(s["rel_base"], 1)).pipe(lambda r: (r > 3) | (r < 1 / 3))
+                           & s["rel_base"].notna() & s["dcf_base"].fillna(s["er_base"]).notna(),
+        "commodity_price_dependent": s["sub_industry"].isin(
+            ["oil_gas_exploration_production", "oil_integrated_or_refining", "oil_gas_services",
+             "coal", "metals_mining"]),
+    }
+    f = pd.DataFrame(flags).fillna(False)
+    return f.apply(lambda r: ",".join(k for k, v in r.items() if v), axis=1)
+
+
+def combine(s: pd.DataFrame) -> pd.DataFrame:
+    fam = s["sub_industry"].map(model_family)
+    pre_revenue = (s["sub_industry"] == "pharma_biotech") & (s["ttm_revenue"].fillna(0) < 50e6)
+    out = pd.DataFrame(index=s.index)
+    for case in ("low", "base", "high"):
+        intrinsic = s[f"dcf_{case}"].where(fam == "dcf", s[f"er_{case}"])
+        rel = s[f"rel_{case}"]
+        both = pd.concat([intrinsic, rel], axis=1)
+        blended = both.mean(axis=1, skipna=True)
+        blended = blended.where(fam != "relative_only", rel)
+        out[f"fair_value_{case}"] = blended.where(~pre_revenue & ~s["debt_missing"].fillna(False).astype(bool))
+    # Equity can't be worth less than zero (shareholders' loss is limited)
+    for case in ("low", "base", "high"):
+        out[f"fair_value_{case}"] = out[f"fair_value_{case}"].clip(lower=0)
+    lo = out[["fair_value_low", "fair_value_base", "fair_value_high"]].min(axis=1)
+    hi = out[["fair_value_low", "fair_value_base", "fair_value_high"]].max(axis=1)
+    out["fair_value_low"], out["fair_value_high"] = lo, hi
+    out["upside"] = safe_div(out["fair_value_base"], s["market_cap"]) - 1
+    # Width of the range relative to its middle: a wide range = uncertain value
+    out["range_width"] = safe_div(hi - lo, out["fair_value_base"].abs())
+    # Results this extreme are far more often data problems than real
+    # opportunities: keep them, but out of rankings until checked.
+    out["needs_review"] = (out["upside"] > 3) | (out["upside"] < -0.9)
+    out["model"] = np.where(pre_revenue, "not_valued_pre_revenue",
+                            np.where(s["debt_missing"].fillna(False).astype(bool), "not_valued_debt_unknown", fam))
+    return out

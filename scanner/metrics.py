@@ -90,7 +90,20 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     rev, rev_p = col(f, "ttm_revenue"), col(p, "ttm_revenue")
     ni, ni_p = col(f, "ttm_net_income"), col(p, "ttm_net_income")
     ocf = col(f, "ttm_operating_cash_flow")
-    capex = col(f, "ttm_capex").fillna(0).where(ocf.notna())
+    # Missing capex is only treated as zero for asset-light companies; for
+    # capital-intensive ones (fixed assets > 5% of assets) free cash flow
+    # stays unknown rather than overstated.
+    asset_light = (safe_div(col(f, "ppe_net"), col(f, "total_assets")).fillna(0) <= 0.05)
+    capex = col(f, "ttm_capex").where(col(f, "ttm_capex").notna(), np.where(asset_light, 0.0, np.nan))
+    capex = capex.where(ocf.notna())
+    # Capex far below depreciation in an asset-heavy business usually means
+    # the real capex is under a company-specific tag (e.g. rental fleets):
+    # use depreciation as a maintenance-capex estimate instead.
+    dep = col(f, "ttm_depreciation_amortization")
+    heavy = safe_div(col(f, "ppe_net"), col(f, "total_assets")).fillna(0) > 0.15
+    ppe = col(f, "ppe_net")
+    suspect = heavy & ((capex < 0.25 * dep) | (dep.isna() & (capex < 0.02 * ppe)))
+    capex = capex.where(~suspect, dep.fillna(0.06 * ppe))
     assets, assets_p = col(f, "total_assets"), col(p, "total_assets")
     equity = first_of(f, "equity", "equity_incl_nci")
     debt = total_debt(f)
@@ -108,6 +121,11 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     debt = debt.where(~no_debt, 0.0)
 
     m["ebit"] = ebit
+    m["capex_estimated"] = suspect
+    # Minority (non-controlling) interest: reported directly, or the gap
+    # between total equity and the parent's equity
+    m["minority"] = col(f, "minority_interest").fillna(
+        (col(f, "equity_incl_nci") - col(f, "equity")).clip(lower=0))
     m["total_debt"] = debt
     m["cash_and_investments"] = cash
     m["net_debt"] = debt.fillna(0) - cash
@@ -273,7 +291,7 @@ def valuation_multiples(snap: pd.DataFrame) -> pd.DataFrame:
     s = snap.copy()
     mcap = s["market_cap"]
     s["enterprise_value"] = mcap + s["total_debt"].fillna(0) \
-        + col(s, "minority_interest").fillna(0) - s["cash_and_investments"].fillna(0)
+        + col(s, "minority").fillna(0) - s["cash_and_investments"].fillna(0)
     ev = s["enterprise_value"]
     s["pe"] = safe_div(mcap, s["ttm_net_income"].where(s["ttm_net_income"] > 0))
     s["earnings_yield"] = safe_div(s["ttm_net_income"], mcap)

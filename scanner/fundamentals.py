@@ -38,6 +38,7 @@ def line_items() -> pd.DataFrame:
         for priority, full in enumerate(spec["concepts"]):
             taxonomy, concept = full.split(":", 1)
             rows.append({"item": item, "kind": spec["kind"], "unit_kind": spec["unit"],
+                         "pick": spec.get("pick", "first"),
                          "taxonomy": taxonomy, "concept": concept, "priority": priority})
     return pd.DataFrame(rows)
 
@@ -62,7 +63,14 @@ def _select_units(f: pd.DataFrame) -> pd.DataFrame:
 
 
 def _versions(df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
-    """Best concept per period, then its first-published and latest values."""
+    """Best concept per period, then its first-published and latest values.
+    Best = first in the configured order, or for `pick: largest` items the
+    concept with the largest value in that period."""
+    if "pick" in df and (df["pick"] == "largest").any():
+        largest = df["pick"] == "largest"
+        # rank concepts by their (first published) value, largest first
+        first_val = df.sort_values("filed").groupby(by + ["concept"])["val"].transform("first")
+        df = df.assign(priority=df["priority"].where(~largest, -first_val.abs()))
     df = df.sort_values(by + ["priority", "filed"])
     best = df.groupby(by)["priority"].transform("min")
     df = df[df["priority"] == best]

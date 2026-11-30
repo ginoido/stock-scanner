@@ -10,6 +10,8 @@
     python -m scanner macro           # FRED + EIA + Damodaran
     python -m scanner fdic
     python -m scanner trials
+    python -m scanner fundamentals    # clean financial statements (stage 2)
+    python -m scanner analyze         # metrics + fair value ranges (stage 2)
     python -m scanner all             # everything above, in order
     python -m scanner status          # what has been collected
 """
@@ -90,6 +92,16 @@ def cmd_trials(args):
     other.collect_clinical_trials(hc[["cik", "ticker", "name"]])
 
 
+def cmd_fundamentals(args):
+    from .fundamentals import build_fundamentals
+    build_fundamentals()
+
+
+def cmd_analyze(args):
+    from .analysis import analyze
+    analyze()
+
+
 def cmd_status(args):
     from .settings import CLEAN_DIR
     for path in sorted(CLEAN_DIR.glob("*.parquet")):
@@ -99,11 +111,12 @@ def cmd_status(args):
 
 
 STEPS = ["universe", "sec", "prices", "macro", "fdic", "short-interest",
-         "insider", "13f", "trials", "yahoo"]
+         "insider", "13f", "trials", "yahoo", "fundamentals", "analyze"]
 COMMANDS = {
     "universe": cmd_universe, "sec": cmd_sec, "prices": cmd_prices, "yahoo": cmd_yahoo,
     "insider": cmd_insider, "13f": cmd_13f, "short-interest": cmd_short_interest,
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
+    "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
 }
 
 
