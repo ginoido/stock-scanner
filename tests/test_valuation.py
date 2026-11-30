@@ -84,7 +84,7 @@ def test_captive_adjust_and_finance_value(monkeypatch):
     s = captive.adjust_snapshot(snap)
     assert s.loc[0, "captive_adjusted"]
     assert s.loc[0, "total_debt"] == 24e9 and s.loc[0, "cash_and_investments"] == 9e9
-    assert abs(s.loc[0, "fcff_margin_3y"] - min(0.06 - 3e9 / 187e9, 8e9 / 174e9)) < 1e-12
+    assert abs(s.loc[0, "fcff_margin_3y"] - 8e9 / 174e9) < 1e-12   # industrial FCF as printed
     v = captive.finance_arm_value(s, rf=0.045)
     roe = 3e9 / 14.5e9
     assert abs(v[0] - 14.5e9 * min(2.0, (roe - 0.03) / (0.10 - 0.03))) < 1   # P/B capped at 2x

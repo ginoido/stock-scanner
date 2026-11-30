@@ -26,7 +26,7 @@ RELATIVE_ONLY = {"reit": ["p_ffo", "pb"], "bdc": ["pb"], "real_estate_operator":
                  "financial_other": ["pe", "pb"], "insurance_broker": ["pe", "ev_ebitda"]}
 CYCLICAL = {"oil_gas_exploration_production", "oil_integrated_or_refining", "oil_gas_services",
             "coal", "metals_mining", "chemicals", "semiconductors", "semiconductor_equipment",
-            "automotive", "marine_transport", "homebuilder", "construction_materials",
+            "automotive", "auto_manufacturers", "marine_transport", "homebuilder", "construction_materials",
             "paper_packaging", "forest_products"}
 GROWTH_MULTIPLES = {"software", "internet", "it_services"}
 
@@ -37,6 +37,8 @@ MULTIPLES = {
     "insurance": ["pb", "pe"],
     "oil": ["ev_ebitda", "p_fcf", "ev_to_oil_reserves_value"],
     "utility": ["pe", "ev_ebitda"],
+    # vehicle makers: only P/B justified by their own ROE (see justified_pb)
+    "auto_manufacturers": ["pb"],
 }
 
 # Approximate Damodaran synthetic rating table (large firms):
@@ -65,6 +67,8 @@ def multiple_set(sub: str) -> list[str]:
         return MULTIPLES["oil"]
     if sub == "utility":
         return MULTIPLES["utility"]
+    if sub == "auto_manufacturers":
+        return MULTIPLES["auto_manufacturers"]
     if sub in GROWTH_MULTIPLES:
         return MULTIPLES["growth"]
     return MULTIPLES["default"]

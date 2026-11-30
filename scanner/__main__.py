@@ -18,7 +18,7 @@
     python -m scanner status          # what has been collected
     python -m scanner extract-test prepare|submit|collect   # Claude API test
     python -m scanner extract-debt prepare|submit|collect   # debt for debt-unknown companies
-    python -m scanner captive prepare|submit|collect        # finance arms (Ford Credit...)
+    python -m scanner captive prepare|run|build              # finance arms (Ford Credit...)
 """
 from __future__ import annotations
 
@@ -171,8 +171,7 @@ def cmd_captive(args):
     """Claude API: finance-arm numbers of captive-finance companies."""
     from . import captive
     action = args.action or "prepare"
-    {"prepare": captive.prepare, "submit": captive.submit,
-     "collect": captive.collect, "build": captive.build}[action]()
+    {"prepare": captive.prepare, "run": captive.run_all, "build": captive.build}[action]()
 
 
 def cmd_status(args):

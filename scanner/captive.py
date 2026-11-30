@@ -18,12 +18,13 @@ The numbers come from the parent's latest filing (Claude reads the balance
 sheet split, supplemental consolidating data, segment note and MD&A). Where Claude finds no equity or income,
 the finance arm's own SEC filing (several file 10-Qs) fills them in.
 
-    python -m scanner captive prepare|submit|collect
+    python -m scanner captive prepare|run|build
 """
 from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 
 import numpy as np
@@ -66,7 +67,11 @@ millions, billions). Negative numbers in parentheses.
 including asset-backed / securitization debt and intercompany borrowings from \
 the parent only if shown as finance-arm debt). Not deposits of customers unless \
 the arm is a bank that funds loans with them (then include and say so).
-- finance_equity: the finance arm's total equity, if printed.
+- finance_equity: the finance arm's total equity, if printed (e.g. in a \
+separate balance sheet of the "Financial Services Business" / "finance \
+subsidiaries"). Also finance_total_assets and finance_total_liabilities of \
+the arm if printed, and finance_receivables (net finance / auto loan \
+receivables held by the arm, e.g. CarMax "auto loans receivable, net").
 - finance_cash: the finance arm's cash and cash equivalents, if printed.
 - Also the industrial side = the rest of the company without the finance \
 arm, as printed (e.g. Ford "Company excluding Ford Credit", GM "Automotive", \
@@ -77,31 +82,35 @@ industrial_revenue, industrial_operating_cash_flow and industrial_capex \
 industrial side; positive number). Only if printed for the industrial side.
 - Income and cash flow items: for the full fiscal year of an annual report \
 (10-K / 20-F); for a 10-Q the year-to-date column, and give months_covered.
-- If a number is not printed, return null. Never estimate.
+- Put each number you find in "values" as {field, value}; leave out the ones \
+that are not printed. Never estimate.
 - found = false if the filing does not show the finance arm separately.
 - In evidence quote the lines you used."""
 
-NUM = {"type": ["number", "null"]}
+FIELDS = ["finance_debt", "finance_cash", "finance_equity", "finance_receivables",
+          "finance_total_assets", "finance_total_liabilities", "finance_revenue",
+          "finance_pretax_income", "finance_net_income", "industrial_debt", "industrial_cash",
+          "industrial_revenue", "industrial_operating_cash_flow", "industrial_capex"]
+# Numbers as a list of {field, value} (only those printed): the API allows at
+# most 16 nullable fields in a schema
 SCHEMA = {
     "type": "object",
     "properties": {
         "found": {"type": "boolean"},
-        "finance_arm_name": {"type": ["string", "null"]},
-        "period_end": {"type": ["string", "null"], "description": "YYYY-MM-DD"},
-        "currency": {"type": ["string", "null"]},
+        "finance_arm_name": {"type": "string"},
+        "period_end": {"type": "string", "description": "YYYY-MM-DD, or empty"},
+        "currency": {"type": "string", "description": "ISO code"},
         "scale": {"type": "string", "enum": list(SCALES)},
-        "finance_debt": NUM, "finance_cash": NUM, "finance_equity": NUM,
-        "finance_revenue": NUM, "finance_pretax_income": NUM, "finance_net_income": NUM,
-        "industrial_debt": NUM, "industrial_cash": NUM, "industrial_revenue": NUM,
-        "industrial_operating_cash_flow": NUM, "industrial_capex": NUM,
-        "months_covered": {"type": ["integer", "null"]},
+        "months_covered": {"type": "integer", "description": "months of the income / cash flow columns"},
+        "values": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"field": {"type": "string", "enum": FIELDS},
+                           "value": {"type": "number"}},
+            "required": ["field", "value"], "additionalProperties": False}},
         "evidence": {"type": "string"},
     },
     "required": ["found", "finance_arm_name", "period_end", "currency", "scale",
-                 "finance_debt", "finance_cash", "finance_equity", "finance_revenue",
-                 "finance_pretax_income", "finance_net_income", "industrial_debt", "industrial_cash",
-                 "industrial_revenue", "industrial_operating_cash_flow", "industrial_capex",
-                 "months_covered", "evidence"],
+                 "months_covered", "values", "evidence"],
     "additionalProperties": False,
 }
 
@@ -122,16 +131,48 @@ def prepare() -> pd.DataFrame:
     return out
 
 
+ARM_WORDS = re.compile(r"financial services business|finance subsidiar|financial services segment|"
+                       r"financial services operations|auto finance|\bCAF\b|captive finance|"
+                       r"financing segment|financial products segment", re.I)
+
+
+def _arm_windows(text: str, budget: int, width: int = 6000) -> str:
+    """Passages around mentions of the finance arm (segment tables and the
+    arm's own condensed balance sheet often sit outside the statements part)."""
+    spans = []
+    for m in ARM_WORDS.finditer(text):
+        a, b = max(0, m.start() - width // 3), m.start() + width
+        if spans and a <= spans[-1][1]:
+            spans[-1][1] = b
+        else:
+            spans.append([a, b])
+    # prefer passages with many numbers (tables)
+    spans.sort(key=lambda sp: -len(re.findall(r"\d{1,3}(,\d{3})+", text[sp[0]:sp[1]])))
+    out, used = [], 0
+    for a, b in spans:
+        if used >= budget:
+            break
+        out.append(text[a:b][: budget - used])
+        used += b - a
+    return "\n...\n".join(out)
+
+
 def _text(r) -> str:
     # wider window than debt extraction (MD&A follows the statements in a
     # 10-Q); ~95K tokens keeps Haiku 5.5 under its 100K-token price step
-    text = statements_part(filing_text(r.cik, r.accessionNumber, r.primaryDocument), max_chars=300_000)
+    full = filing_text(r.cik, r.accessionNumber, r.primaryDocument)
+    text = statements_part(full, max_chars=200_000)
     if r.form == "20-F" and len(text) < 20000:
         text = r_pages_text(r.cik, r.accessionNumber)
-    return text
+    extra = _arm_windows(full, budget=300_000 - len(text))
+    return text + ("\n\n=== Passages about the finance arm ===\n" + extra if extra else "")
 
 
-def submit() -> str:
+RUNS = 3          # independent runs; a number is kept only if 2 runs agree
+AGREE = 0.05      # within 5%
+
+
+def submit(run: int = 1) -> str:
     from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
     from anthropic.types.messages.batch_create_params import Request
     s = store.load_table("captive_set")
@@ -139,7 +180,7 @@ def submit() -> str:
     for r in s.itertuples():
         params = {
             "model": MODEL, "max_tokens": 6000,
-            "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+            "output_config": {"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
             "system": SYSTEM,
             "messages": [{"role": "user", "content":
                           f"Company {r.ticker}, form {r.form}. Filing text:\n\n{_text(r)}"}],
@@ -147,14 +188,14 @@ def submit() -> str:
         reqs.append(Request(custom_id=r.accessionNumber,
                             params=MessageCreateParamsNonStreaming(**params)))
     batch = _anthropic().messages.batches.create(requests=reqs)
-    store.save_json({"batch_id": batch.id}, "claude", "captive_batch.json")
+    store.save_json({"batch_id": batch.id}, "claude", f"captive_batch_{run}.json")
     log.info("Captive batch %s: %d requests", batch.id, len(reqs))
     return batch.id
 
 
-def collect() -> pd.DataFrame:
+def collect(run: int = 1, build_after: bool = True) -> pd.DataFrame:
     c = _anthropic()
-    batch_id = json.loads(store.raw_path("claude", "captive_batch.json").read_text())["batch_id"]
+    batch_id = json.loads(store.raw_path("claude", f"captive_batch_{run}.json").read_text())["batch_id"]
     while c.messages.batches.retrieve(batch_id).processing_status != "ended":
         time.sleep(30)
     rows, tok = [], [0, 0]
@@ -166,14 +207,55 @@ def collect() -> pd.DataFrame:
             tok[1] += m.usage.output_tokens
             txt = next((b.text for b in m.content if b.type == "text"), "")
             try:
-                row.update(json.loads(txt))
+                data = json.loads(txt)
+                for item in data.pop("values", []) or []:
+                    if item.get("field") in FIELDS:
+                        row[item["field"]] = item.get("value")
+                row.update(data)
             except json.JSONDecodeError:
                 row["status"] = "bad_json"
         rows.append(row)
     out = pd.DataFrame(rows)
     log.info("Captive tokens %d in / %d out, cost ~$%.3f", *tok, tok[0] / 1e6 * 0.05 + tok[1] / 1e6 * 0.25)
-    store.save_table(out, "captive_results")
+    store.save_table(out.assign(run=run), f"captive_results_{run}")
+    return build() if build_after else out
+
+
+def run_all() -> pd.DataFrame:
+    """Submit RUNS batches at once, collect them, build the consensus."""
+    for k in range(1, RUNS + 1):
+        submit(k)
+    for k in range(1, RUNS + 1):
+        collect(k, build_after=False)
     return build()
+
+
+def consensus(runs: pd.DataFrame) -> pd.DataFrame:
+    """One row per filing: for each number, the median of the runs that found
+    it, kept only if at least two runs agree within AGREE of that median
+    (with a single run available, its value). found = majority of runs."""
+    n_runs = runs["run"].nunique()
+    rows = []
+    for accn, g in runs.groupby("accessionNumber"):
+        ok = g[g["status"].eq("succeeded")]
+        found = ok["found"].fillna(False).astype(bool)
+        row = {"accessionNumber": accn, "status": "succeeded" if len(ok) else "failed",
+               "found": found.sum() * 2 > max(len(ok), 1)}
+        okf = ok[found] if found.any() else ok
+        for c in ("finance_arm_name", "period_end", "currency", "scale", "months_covered", "evidence"):
+            vals = okf[c].dropna() if c in okf else pd.Series(dtype=object)
+            row[c] = vals.mode().iloc[0] if len(vals) else None
+        scale = okf["scale"].map(SCALES).fillna(1) if "scale" in okf else 1
+        for c in FIELDS:
+            v = (pd.to_numeric(okf.get(c), errors="coerce") * scale).dropna()
+            if len(v) == 0:
+                row[c] = np.nan
+                continue
+            med = v.median()
+            agree = ((v - med).abs() <= AGREE * max(abs(med), 1)).sum()
+            row[c] = med / SCALES.get(row["scale"], 1) if (agree >= 2 or n_runs == 1) else np.nan
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
 def _sub_fundamentals() -> pd.DataFrame:
@@ -184,14 +266,18 @@ def _sub_fundamentals() -> pd.DataFrame:
     facts = pd.concat([company_facts(c) for c in ciks], ignore_index=True)
     _, latest = build_fundamentals(facts, save=False)
     latest = latest.sort_values("period_end").groupby("cik").tail(1)
-    sub = pd.DataFrame({"sub_cik": latest["cik"], "sub_equity": latest.get("equity"),
+    equity = latest.get("equity")
+    if "equity_incl_nci" in latest:   # e.g. Cat Financial tags only this one
+        equity = equity.fillna(latest["equity_incl_nci"]) if equity is not None else latest["equity_incl_nci"]
+    sub = pd.DataFrame({"sub_cik": latest["cik"], "sub_equity": equity,
                         "sub_net_income": latest.get("ttm_net_income")})
     parent = {v: k for k, v in CAPTIVES.items() if v}
     sub["ticker"] = sub["sub_cik"].map(parent)
     return sub
 
 
-MONEY = ["finance_debt", "finance_cash", "finance_equity", "finance_revenue",
+MONEY = ["finance_debt", "finance_cash", "finance_equity", "finance_receivables",
+         "finance_total_assets", "finance_total_liabilities", "finance_revenue",
          "finance_pretax_income", "finance_net_income", "industrial_debt", "industrial_cash",
          "industrial_revenue", "industrial_operating_cash_flow", "industrial_capex"]
 FLOWS = ["finance_revenue", "finance_pretax_income", "finance_net_income",
@@ -202,14 +288,17 @@ def build() -> pd.DataFrame:
     """Table captive_finance: one row per parent, full units of the filing
     currency, flows annualized (a 10-Q's year-to-date x 12 / months)."""
     s = store.load_table("captive_set")
-    r = store.load_table("captive_results")
+    runs = pd.concat([store.load_table(f"captive_results_{k}") for k in range(1, RUNS + 1)
+                      if store.has_table(f"captive_results_{k}")], ignore_index=True)
+    r = consensus(runs)
+    store.save_table(r, "captive_results")
     d = s.merge(r, on="accessionNumber", how="left")
     d = d[d["status"].eq("succeeded") & d["found"].fillna(False).astype(bool)].copy()
     scale = d["scale"].map(SCALES).fillna(1)
     for c in MONEY:
-        d[c] = pd.to_numeric(d[c], errors="coerce") * scale
+        d[c] = pd.to_numeric(d.get(c), errors="coerce") * scale
     months = pd.to_numeric(d["months_covered"], errors="coerce")
-    months = months.where(months.between(3, 12), np.where(d["form"] == "10-Q", np.nan, 12))
+    months = months.where(months.between(3, 15), np.where(d["form"] == "10-Q", np.nan, 12))
     for c in FLOWS:
         d[c] = d[c] * 12 / months
     d["industrial_capex"] = d["industrial_capex"].abs()
@@ -226,6 +315,12 @@ def build() -> pd.DataFrame:
         out = out.drop(columns=["sub_equity", "sub_net_income"])
     except Exception as e:
         log.warning("Finance-arm filings not used: %s", e)
+    # Equity missing: the arm's assets - liabilities if printed; else, as an
+    # estimate, its receivables - its debt (flagged finance_equity_estimated)
+    from_bs = out["finance_total_assets"] - out["finance_total_liabilities"]
+    est = (out["finance_receivables"] - out["finance_debt"]).where(lambda x: x > 0)
+    out["finance_equity_estimated"] = out["finance_equity"].isna() & from_bs.isna() & est.notna()
+    out["finance_equity"] = out["finance_equity"].fillna(from_bs).fillna(est)
     # Net income missing: pretax at a 25% tax rate
     out["finance_net_income"] = out["finance_net_income"].fillna(out["finance_pretax_income"] * 0.75)
     store.save_table(out, "captive_finance")
@@ -252,7 +347,7 @@ def adjust_snapshot(snap: pd.DataFrame) -> pd.DataFrame:
     # numbers already in USD when the finance arm reports USD
     rate = rate.where(s["cf_currency"] != "USD", 1.0)
     for c in MONEY:
-        s[c] = s[c] * rate
+        s[c] = (s[c] if c in s else np.nan) * rate
     ok = s["finance_equity"].gt(0) & s["finance_net_income"].notna() & (
         s["industrial_debt"].notna() | s["finance_debt"].notna())
     s["captive_adjusted"] = ok
@@ -265,8 +360,7 @@ def adjust_snapshot(snap: pd.DataFrame) -> pd.DataFrame:
     ind_cash = s["industrial_cash"].fillna(s["cash_and_investments"] - s["finance_cash"].fillna(0))
     s.loc[ok, "total_debt"] = ind_debt.clip(lower=0)
     s.loc[ok, "cash_and_investments"] = ind_cash.clip(lower=0)
-    # DCF margin: the industrial side's own free cash flow where printed (the
-    # lower of it and the normalized consolidated margin, to stay prudent);
+    # DCF margin: the industrial side's own free cash flow where printed;
     # else consolidated margins less the arm's profit
     rev = s["ttm_revenue"].where(s["ttm_revenue"] > 0)
     shift = (s["finance_net_income"] / rev).where(ok, 0).fillna(0)
@@ -275,7 +369,9 @@ def adjust_snapshot(snap: pd.DataFrame) -> pd.DataFrame:
     for c in ("fcff_margin", "fcff_margin_3y", "fcff_margin_10y"):
         if c in s:
             adj = s[c] - shift
-            s[c] = adj.where(ind_margin.isna(), pd.concat([adj, ind_margin], axis=1).min(axis=1))
+            # the industrial side's own printed FCF wins: consolidated cash
+            # flow can carry the arm's lending (Toyota: -1% vs +7%)
+            s[c] = adj.where(ind_margin.isna(), ind_margin)
     s["industrial_fcf_margin"] = ind_margin
     # A captive whose finance arm could not be separated: keep out of rankings,
     # unless the arm is small (debt known and under 20% of total debt)

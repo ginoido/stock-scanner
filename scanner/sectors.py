@@ -71,7 +71,9 @@ RULES: list[tuple[int, int, str, str]] = [
     (100, 999, "Consumer Staples", "agriculture"),
     # --- Consumer Discretionary ---
     (1531, 1531, "Consumer Discretionary", "homebuilder"),
-    (3711, 3711, "Consumer Discretionary", "automotive"),
+    # Vehicle makers apart from parts suppliers: their peer multiples mean
+    # little (Tesla / Ferrari / EV start-ups next to Toyota / GM)
+    (3711, 3711, "Consumer Discretionary", "auto_manufacturers"),
     (3713, 3716, "Consumer Discretionary", "automotive"),
     (3751, 3751, "Consumer Discretionary", "automotive"),
     (5500, 5599, "Consumer Discretionary", "automotive_retail"),
