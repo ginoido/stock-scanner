@@ -131,11 +131,25 @@ A system that scans US stocks, finds stocks trading below or above fair value
      separated (no arm equity) -> `needs_review`; IBM, TXT arm small or
      incomplete -> unchanged. Warnings: captive_finance_sum_of_parts /
      captive_finance_not_separated.
-   - Known model issues (not fixed, for the user to decide): automotive
-     peers include TSLA/RIVN, so P/E-based relative values for GM (+183%)
-     and others are too high; Ford has no fair value (industrial FCF
-     negative in 2026, no positive earnings). Valued 2,694 of 3,088,
-     rankable 2,521, needs_review 174.
+   - DONE 2026-11-30 (user asked to fix the auto peer group) — the cause was
+     NOT Tesla (auto peer median P/E 17.9, outliers trimmed) but the
+     fair-multiple regression: sector-level dummies (a carmaker priced like
+     restaurants), depressed earnings read as "deserves a high P/E", R2 only
+     ~0.3. Fixed in `valuation.relative` / `fair_multiple`: sub-industry
+     dummies (>= 15 companies), fitted multiple pulled halfway to the peers
+     (geometric mean) and kept within peers' 10th-90th percentile; P/B and
+     P/TBV from justified P/B = (ROE-g)/(ke-g) within the peer range.
+     Effect (rankable companies): median upside -5.3% -> -8.6%, share up
+     >50% 22.1% -> 19.7%, down >30% 28.5% -> 31.8%. GM +183% -> +131%,
+     MSFT -7% -> -28%, MGA +118% -> +84%.
+   - Known, not a data error: GM still +131% because its real FCF (~$11B,
+     16% FCF yield) looks cheap to both DCF and P/FCF; the market prices
+     tariff / EV / cycle risk. Stage 3 calibration should judge such cases.
+     Ford has no fair value (industrial FCF negative in 2026, no positive
+     earnings). Valued 2,694 of 3,088.
+   - Still open: debt unknown for AUGO, HSLV; finance arm not separated for
+     TM, HMC, STLA, KMX (needs_review); ~170 extreme results in
+     needs_review.
    - **next**: b) oil & gas PV-10 and proved reserves; c) text KPIs.
    - `prices_benchmarks` (SPY, QQQ, sector ETFs) is now built by the
      `prices` step (was missing from code; analyze failed on rebuild).

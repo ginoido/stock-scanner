@@ -201,22 +201,24 @@ IMPLIED = {   # multiple -> (metric it multiplies, whether it gives EV (True) or
 
 
 def peer_stats(s: pd.DataFrame, multiple: str, min_peers: int = 8) -> pd.DataFrame:
-    """25th/50th/75th percentile of a multiple among sub-industry peers
-    (sector if the sub-industry is too small). Outliers trimmed 5-95%."""
+    """25th/50th/75th (and 10th/90th) percentile of a multiple among
+    sub-industry peers (sector if the sub-industry is too small). Outliers
+    trimmed 2-98%."""
     x = s[multiple].where(s[multiple] > 0)
     lo, hi = x.quantile(0.02), x.quantile(0.98)
     x = x.where((x >= lo) & (x <= hi))
 
+    names = ["p25", "p50", "p75", "p10", "p90"]
+    qs = [0.25, 0.5, 0.75, 0.10, 0.90]
+
     def q(group):
-        return x.groupby(s[group]).transform(lambda v: v.quantile(0.25)), \
-            x.groupby(s[group]).transform("median"), \
-            x.groupby(s[group]).transform(lambda v: v.quantile(0.75)), \
-            x.groupby(s[group]).transform("count")
+        g = x.groupby(s[group])
+        return [g.transform(lambda v, qq=qq: v.quantile(qq)) for qq in qs] + [g.transform("count")]
 
     sub = q("sub_industry")
     sec = q("sector")
-    use_sub = sub[3] >= min_peers
-    return pd.DataFrame({k: sub[i].where(use_sub, sec[i]) for i, k in enumerate(["p25", "p50", "p75"])})
+    use_sub = sub[-1] >= min_peers
+    return pd.DataFrame({k: sub[i].where(use_sub, sec[i]) for i, k in enumerate(names)})
 
 
 FAIR_MULTIPLE_FEATURES = {
@@ -236,10 +238,11 @@ def _features(s: pd.DataFrame) -> pd.DataFrame:
     }, index=s.index)
 
 
-def fair_multiple(s: pd.DataFrame, multiple: str, min_obs: int = 150) -> pd.DataFrame | None:
+def fair_multiple(s: pd.DataFrame, multiple: str, min_obs: int = 150,
+                  min_group: int = 15) -> pd.DataFrame | None:
     """How the market prices this multiple given growth, profitability, size
-    and risk: log(multiple) regressed on those features plus sector dummies,
-    across all companies. Returns p25/p50/p75 of the fitted multiple
+    and risk: log(multiple) regressed on those features plus sub-industry
+    (or sector) dummies, across all companies. Returns p25/p50/p75 of the fitted multiple
     (prediction shifted by the 25th/75th residual percentile), or None if
     there is too little data."""
     y = np.log(s[multiple].where(s[multiple] > 0))
@@ -247,9 +250,15 @@ def fair_multiple(s: pd.DataFrame, multiple: str, min_obs: int = 150) -> pd.Data
     y = y.where((y >= lo) & (y <= hi))
     fin = s["sector"].isin(["Financials", "Real Estate"])
     names = FAIR_MULTIPLE_FEATURES["financial" if fin.mean() > 0.5 else "default"]
+    if multiple in ("pb", "ptbv") and "roe" not in names:
+        names = names + ["roe"]   # price-to-book is driven by return on equity
     X = _features(s)[names]
     X = (X - X.mean()) / X.std()
-    X = pd.concat([X, pd.get_dummies(s["sector"], prefix="sec", dtype=float)], axis=1)
+    # Group dummies at sub-industry level where it has enough companies (a
+    # carmaker is priced like carmakers, not like restaurants), else sector
+    counts = s["sub_industry"].map(s.loc[y.notna(), "sub_industry"].value_counts()).fillna(0)
+    group = s["sub_industry"].where(counts >= min_group, s["sector"])
+    X = pd.concat([X, pd.get_dummies(group, prefix="grp", dtype=float)], axis=1)
     rows = y.notna() & X.notna().all(axis=1)
     if rows.sum() < min_obs:
         return None
@@ -277,6 +286,21 @@ def cycle_normalized(s: pd.DataFrame, metric: str, base: pd.Series) -> pd.Series
     return base.where(~cyc, pd.concat([base, mid], axis=1).min(axis=1))
 
 
+def justified_pb(s: pd.DataFrame, stats: pd.DataFrame) -> pd.DataFrame:
+    """Price-to-book a company earns from its own return on equity:
+    (ROE - g) / (cost of equity - g), ROE normalized (3-year), kept within
+    the peers' 10th-90th percentile; low / high cases move ROE by -/+15%.
+    Peer statistics stay where ROE or cost of equity is missing."""
+    g = 0.03
+    roe = s["roe_3y"].fillna(s["roe"]).clip(-0.1, 0.40)
+    ke = col(s, "cost_of_equity").clip(lower=g + 0.02)
+    out = {}
+    for k, f in (("p25", 0.85), ("p50", 1.0), ("p75", 1.15)):
+        pb = ((roe * f - g) / (ke - g)).clip(lower=stats["p10"], upper=stats["p90"])
+        out[k] = pb.fillna(stats[k])
+    return pd.DataFrame(out, index=s.index).assign(p10=stats["p10"], p90=stats["p90"])
+
+
 def relative(s: pd.DataFrame) -> pd.DataFrame:
     """Implied equity value from each applicable multiple. The multiple a
     company deserves comes from the fair-multiple regression (adjusted for
@@ -300,10 +324,21 @@ def relative(s: pd.DataFrame) -> pd.DataFrame:
             applies = applies & ~captive
         if not applies.any():
             continue
-        stats = peer_stats(s[applies], mult)
+        stats = peers = peer_stats(s[applies], mult)
         fitted = fair_multiple(s[applies], mult)
         if fitted is not None:
-            stats = fitted.fillna(stats)
+            # The regression explains only part of the spread (R2 ~0.3), so
+            # pull it halfway toward the peers (geometric mean) and never
+            # outside what real peers trade at (their 10th-90th percentile).
+            # Without this, depressed earnings read as "deserves a high P/E"
+            # and a low-return carmaker got a restaurant-like P/B.
+            fitted = pd.DataFrame({
+                k: np.sqrt(fitted[k] * stats[k]).fillna(fitted[k])
+                     .clip(lower=stats["p10"], upper=stats["p90"])
+                for k in ("p25", "p50", "p75")})
+            stats = fitted.fillna(stats[["p25", "p50", "p75"]])
+        if mult in ("pb", "ptbv"):
+            stats = justified_pb(s[applies], peers)
         base = col(s[applies], metric)
         base = cycle_normalized(s[applies], metric, base)
         ok = base > 0
