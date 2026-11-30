@@ -247,8 +247,15 @@ def prepare() -> pd.DataFrame:
 # ---------------------------------------------------------------- batch
 
 def _anthropic():
+    """Client with the user's own key. Reads SCANNER_ANTHROPIC_API_KEY first
+    (some hosted sessions hide ANTHROPIC_API_KEY from commands), and always
+    talks to the public API, not a base URL set for other tools."""
+    import os
     import anthropic
-    return anthropic.Anthropic()
+    key = os.environ.get("SCANNER_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")
+    if not key:
+        raise RuntimeError("No Claude API key: set SCANNER_ANTHROPIC_API_KEY in the environment")
+    return anthropic.Anthropic(api_key=key, base_url="https://api.anthropic.com")
 
 
 def submit(name: str = "extract_test") -> str:
