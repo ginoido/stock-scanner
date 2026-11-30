@@ -49,13 +49,16 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap = snap.merge(u[["cik", "ticker", "name", "sector", "sub_industry", "market_cap",
                          "market_cap_source", "price", "avg_dollar_volume"]], on="cik")
     snap = M.valuation_multiples(snap)
+    if store.has_table("clinical_trials"):
+        snap = snap.merge(V.pipeline_features(store.load_table("clinical_trials")), on="cik", how="left")
 
     prices = store.load_table("prices_daily")
     bench = store.load_table("prices_benchmarks")
     snap["beta_raw"] = snap["ticker"].map(V.betas(prices, bench, as_of))
     rf, erp = risk_free(as_of), equity_risk_premium(as_of)
     snap = V.cost_of_capital(snap, rf, erp)
-    snap = pd.concat([snap, V.dcf(snap, rf), V.excess_return(snap, rf), V.relative(snap)], axis=1)
+    snap = pd.concat([snap, V.dcf(snap, rf), V.excess_return(snap, rf), V.relative(snap),
+                      V.biotech(snap)], axis=1)
     snap = pd.concat([snap, V.combine(snap)], axis=1)
     snap["warnings"] = V.warnings(snap)
     snap["fx_missing"] = snap["currency"] != "USD"

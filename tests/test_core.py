@@ -103,3 +103,10 @@ def test_rate_limiter_spacing():
     for _ in range(5):
         rl.wait()
     assert time.monotonic() - t0 >= 4 / 20 * 0.9
+
+
+def test_clean_name_for_predecessors():
+    from scanner.sources.sec import clean_name
+    assert clean_name("ExxonMobil Holdings Corp") == clean_name("EXXON MOBIL CORP")
+    assert clean_name("Navient Holdings, Inc.") == clean_name("Navient LLC")
+    assert clean_name("Uranium Royalty Corp. /CA") == clean_name("Uranium Royalty Corp.")

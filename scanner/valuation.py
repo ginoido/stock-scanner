@@ -314,6 +314,53 @@ def relative(s: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out, index=s.index)
 
 
+# ---------------------------------------------------------------- pre-revenue biotech
+
+# Likelihood of approval from each phase (BIO / Informa / QLS, "Clinical
+# Development Success Rates 2011-2020")
+PHASE_SUCCESS = {"EARLY_PHASE1": 0.05, "PHASE1": 0.079, "PHASE2": 0.153, "PHASE3": 0.578, "PHASE4": 1.0}
+ACTIVE = {"RECRUITING", "ACTIVE_NOT_RECRUITING", "NOT_YET_RECRUITING", "ENROLLING_BY_INVITATION"}
+
+
+def pipeline_features(trials: pd.DataFrame) -> pd.DataFrame:
+    """Per company: active trials by phase and a risk-adjusted pipeline score
+    (each active trial weighted by its phase's chance of reaching approval)."""
+    t = trials[trials["status"].isin(ACTIVE)].copy()
+    # a trial listed as "PHASE2,PHASE3" counts at its most advanced phase
+    t["phase"] = t["phases"].fillna("").str.split(",").map(
+        lambda ps: max((p for p in ps if p in PHASE_SUCCESS), key=PHASE_SUCCESS.get, default=None))
+    t = t.dropna(subset=["phase"])
+    t["weight"] = t["phase"].map(PHASE_SUCCESS)
+    out = t.groupby("cik").agg(pipeline_score=("weight", "sum"), active_trials=("nct_id", "count"),
+                               phase3_trials=("phase", lambda p: (p == "PHASE3").sum()))
+    return out.reset_index()
+
+
+def biotech(s: pd.DataFrame) -> pd.DataFrame:
+    """Fair enterprise value for pre-revenue biotech from how the market
+    prices pipelines: log(EV) on log(pipeline score) and log(R&D spend),
+    fitted on pre-revenue biotech companies with a pipeline. Equity = EV + net cash."""
+    bio = s["sub_industry"] == "pharma_biotech"
+    ev = (s["market_cap"] - s["cash_and_investments"].fillna(0) + s["total_debt"].fillna(0))
+    X = pd.DataFrame({"pipe": np.log1p(col(s, "pipeline_score")),
+                      "rnd": np.log(col(s, "ttm_rnd").clip(lower=1e6)),
+                      "one": 1.0}, index=s.index)
+    y = np.log(ev.where(ev > 0))
+    pre_rev = col(s, "ttm_revenue").fillna(0) < 50e6
+    rows = bio & pre_rev & y.notna() & X.notna().all(axis=1) & (col(s, "pipeline_score") > 0)
+    out = pd.DataFrame(index=s.index, columns=["bio_low", "bio_base", "bio_high"], dtype=float)
+    if rows.sum() < 40:
+        return out
+    coef, *_ = np.linalg.lstsq(X[rows].values, y[rows].values, rcond=None)
+    pred = pd.Series(X.fillna(0).values @ coef, index=s.index)
+    resid = y[rows] - pred[rows]
+    net_cash = s["cash_and_investments"].fillna(0) - s["total_debt"].fillna(0)
+    ok = bio & X.notna().all(axis=1) & (col(s, "pipeline_score") > 0)
+    for case, q in (("bio_low", 0.25), ("bio_base", 0.5), ("bio_high", 0.75)):
+        out[case] = (np.exp(pred + resid.quantile(q)) + net_cash).where(ok)
+    return out
+
+
 # ---------------------------------------------------------------- warnings
 
 def warnings(s: pd.DataFrame) -> pd.Series:
@@ -327,6 +374,8 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         "debt_unknown": s["debt_missing"].fillna(False).astype(bool),
         "stale_report": (pd.Timestamp.today() - s["period_end"]).dt.days > 200,
         "earnings_quality": s["accruals_ratio"] > 0.10,
+        # Cash lasts under 18 months at the current burn: a share sale is likely
+        "short_cash_runway": (s["fcf"] < 0) & (safe_div(s["cash_and_investments"], -s["fcf"]) < 1.5),
         # Intrinsic and relative values more than 3x apart: the estimate is shaky
         "models_disagree": (np.maximum(s["dcf_base"].fillna(s["er_base"]), 1) /
                             np.maximum(s["rel_base"], 1)).pipe(lambda r: (r > 3) | (r < 1 / 3))
@@ -349,7 +398,8 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
         both = pd.concat([intrinsic, rel], axis=1)
         blended = both.mean(axis=1, skipna=True)
         blended = blended.where(fam != "relative_only", rel)
-        out[f"fair_value_{case}"] = blended.where(~pre_revenue & ~s["debt_missing"].fillna(False).astype(bool))
+        blended = blended.where(~pre_revenue, col(s, f"bio_{case}"))
+        out[f"fair_value_{case}"] = blended.where(~s["debt_missing"].fillna(False).astype(bool))
     # Equity can't be worth less than zero (shareholders' loss is limited)
     for case in ("low", "base", "high"):
         out[f"fair_value_{case}"] = out[f"fair_value_{case}"].clip(lower=0)
@@ -362,6 +412,7 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
     # Results this extreme are far more often data problems than real
     # opportunities: keep them, but out of rankings until checked.
     out["needs_review"] = (out["upside"] > 3) | (out["upside"] < -0.9)
-    out["model"] = np.where(pre_revenue, "not_valued_pre_revenue",
+    bio_model = np.where(col(s, "bio_base").notna(), "biotech_pipeline", "not_valued_pre_revenue")
+    out["model"] = np.where(pre_revenue, bio_model,
                             np.where(s["debt_missing"].fillna(False).astype(bool), "not_valued_debt_unknown", fam))
     return out

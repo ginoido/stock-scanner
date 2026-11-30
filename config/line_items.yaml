@@ -98,7 +98,7 @@ capex:
 depreciation_amortization:
   kind: flow
   unit: money
-  concepts: [us-gaap:DepreciationDepletionAndAmortization, us-gaap:DepreciationAndAmortization, us-gaap:Depreciation, us-gaap:DepreciationAmortizationAndAccretionNet, us-gaap:UtilitiesOperatingExpenseDepreciationAndAmortization, ifrs-full:AdjustmentsForDepreciationAndAmortisationExpense]
+  concepts: [us-gaap:DepreciationDepletionAndAmortization, us-gaap:DepreciationAndAmortization, us-gaap:Depreciation, us-gaap:DepreciationAmortizationAndAccretionNet, us-gaap:UtilitiesOperatingExpenseDepreciationAndAmortization, ifrs-full:AdjustmentsForDepreciationAndAmortisationExpense, us-gaap:SECScheduleIIIRealEstateAccumulatedDepreciationDepreciationExpense]
 amortization_intangibles:
   kind: flow
   unit: money

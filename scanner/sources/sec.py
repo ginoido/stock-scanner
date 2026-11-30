@@ -161,6 +161,77 @@ def collect_companies(ciks: list[int], workers: int = 6) -> None:
     log.info("Saved SEC data for %d of %d companies", len(profiles), len(ciks))
 
 
+# ---------------------------------------------------------------- successor companies
+
+CIK_LOOKUP_URL = "https://www.sec.gov/Archives/edgar/cik-lookup-data.txt"
+SUCCESSION_FORMS = {"8-K12B", "8-K12B/A", "8-K12G3", "8-K12G3/A"}
+NAME_NOISE = r"\b(holdings?|hldgs|group|corp(oration)?|inc(orporated)?|co(mpany)?|ltd|limited|plc|" \
+             r"llc|lp|l\.p\.|n\.?v|s\.?a|ag|se|new|the|de|md|/\w+/?)\b"
+
+
+def clean_name(name: str) -> str:
+    import re
+    name = re.sub(r"/[A-Z]{2}/?$", "", str(name).upper())
+    name = re.sub(NAME_NOISE, " ", name.lower())
+    # spaces removed so "ExxonMobil" matches "Exxon Mobil"
+    return re.sub(r"[^a-z0-9]", "", name)
+
+
+def find_predecessors(universe: pd.DataFrame, filings: pd.DataFrame,
+                      fundamentals: pd.DataFrame) -> pd.DataFrame:
+    """A company that became the new parent of an existing one (a holding
+    company reorganization, re-domiciling) files an 8-K12B/8-K12G3 and gets a
+    new CIK with little history. The old CIK, with the same name, holds the
+    history. Returns (successor_cik, predecessor_cik, predecessor_name)."""
+    succ = set(filings.loc[filings["form"].isin(SUCCESSION_FORMS), "cik"])
+    hist = fundamentals.groupby("cik")["period_end"].count()
+    short = universe[universe["cik"].isin(succ) & (universe["cik"].map(hist).fillna(0) < 12)]
+    if short.empty:
+        return pd.DataFrame(columns=["successor_cik", "predecessor_cik", "predecessor_name"])
+    path = store.raw_path("sec", "cik-lookup-data.txt")
+    if not path.exists():
+        path.write_bytes(client().get(CIK_LOOKUP_URL).content)
+    rows = []
+    for line in path.read_text(encoding="latin-1").splitlines():
+        parts = line.rsplit(":", 2)
+        if len(parts) == 3 and parts[1].isdigit():
+            rows.append((parts[0], int(parts[1])))
+    lookup = pd.DataFrame(rows, columns=["entity", "cik"])
+    lookup["key"] = lookup["entity"].map(clean_name)
+    out = []
+    for r in short.itertuples():
+        key = clean_name(r.name)
+        cands = lookup[(lookup["key"] == key) & (lookup["cik"] != r.cik)]["cik"].unique()
+        for c in cands:
+            try:
+                sub = submissions(int(c))
+            except Exception:
+                continue
+            forms = sub["filings"]["recent"]
+            annual = [d for f, d in zip(forms["form"], forms["filingDate"])
+                      if f in ("10-K", "20-F", "40-F")]
+            if annual and max(annual) >= str(pd.Timestamp.today().year - 3):
+                out.append({"successor_cik": int(r.cik), "predecessor_cik": int(c),
+                            "predecessor_name": sub.get("name"), "ticker": r.ticker})
+                break
+    df = pd.DataFrame(out)
+    log.info("Predecessors found for %d of %d successor companies", len(df), len(short))
+    return df
+
+
+def collect_predecessor_facts() -> None:
+    """Facts of predecessor CIKs, stored under the successor's CIK."""
+    preds = find_predecessors(store.load_table("universe"), store.load_table("sec_filings"),
+                              store.load_table("fundamentals_latest"))
+    store.save_table(preds, "sec_predecessors")
+    frames = []
+    for r in preds.itertuples():
+        f = company_facts(r.predecessor_cik)
+        frames.append(f.assign(cik=r.successor_cik))
+    if frames:
+        store.save_table(pd.concat(frames, ignore_index=True), "sec_facts_predecessors")
+
+
 # ---------------------------------------------------------------- bulk data sets
 
 def _dataset_links(page_url: str, marker: str) -> list[str]:

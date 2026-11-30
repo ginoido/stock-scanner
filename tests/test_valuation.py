@@ -53,3 +53,14 @@ def test_model_family():
     assert V.model_family("software") == "dcf"
     assert V.multiple_set("bank") == ["ptbv", "pe"]
     assert "ev_sales" in V.multiple_set("software")
+
+
+def test_pipeline_features_weights_by_phase():
+    trials = pd.DataFrame([
+        {"cik": 1, "nct_id": "a", "status": "RECRUITING", "phases": "PHASE3"},
+        {"cik": 1, "nct_id": "b", "status": "RECRUITING", "phases": "PHASE1,PHASE2"},
+        {"cik": 1, "nct_id": "c", "status": "COMPLETED", "phases": "PHASE3"},
+    ])
+    f = V.pipeline_features(trials).set_index("cik")
+    assert f.loc[1, "active_trials"] == 2
+    assert abs(f.loc[1, "pipeline_score"] - (0.578 + 0.153)) < 1e-9

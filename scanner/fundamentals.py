@@ -198,7 +198,11 @@ def assemble(quarters: pd.DataFrame, ttm: pd.DataFrame, stocks: pd.DataFrame,
 
 
 def build_fundamentals(facts: pd.DataFrame | None = None, save: bool = True):
-    facts = store.load_table("sec_facts") if facts is None else facts
+    if facts is None:
+        facts = store.load_table("sec_facts")
+        # History of companies that got a new CIK (holding reorganizations)
+        if store.has_table("sec_facts_predecessors"):
+            facts = pd.concat([facts, store.load_table("sec_facts_predecessors")], ignore_index=True)
     items = line_items()
     unit_kind = items.drop_duplicates("item").set_index("item")["unit_kind"]
     f = facts.merge(items, on=["taxonomy", "concept"])
