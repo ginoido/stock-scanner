@@ -54,7 +54,7 @@ A system that scans US stocks, finds stocks trading below or above fair value
   Pass it to the SDK explicitly: `anthropic.Anthropic(api_key=os.environ["SCANNER_ANTHROPIC_API_KEY"])`.
   Never print it.
 - Data lives in `data/` (git-ignored, ~1.5 GB) and is lost when the session's
-  machine is reclaimed. Rebuild it with `python -m scanner all` (about 1 hour).
+  machine is reclaimed. Rebuild it with `python -m scanner all` (about 3 hours, see below).
   Stage 7 will give data a permanent home.
 - Full rebuild takes more than 2 hours (Yahoo step alone ~2h10m, saves only
   at the end). A background command is killed at 2 hours, so run long steps
