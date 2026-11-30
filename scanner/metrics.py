@@ -1,0 +1,277 @@
+"""Financial metrics and scores, from the clean statements in fundamentals.py.
+
+Two steps:
+  accounting_metrics(fund)  -> per company and period: margins, returns,
+                               growth, balance sheet health, quality, and the
+                               Piotroski, Altman and Beneish scores
+  snapshot(fund, as_of)     -> per company on a date: the latest published
+                               period joined with price and market cap, plus
+                               valuation multiples
+
+Every ratio is NaN when its inputs are missing or not meaningful (for example
+EV/EBITDA for a bank); the sector models in valuation.py decide which ones
+apply to which company.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+YEAR = pd.Timedelta(days=365)
+
+
+def safe_div(a, b):
+    a = pd.to_numeric(a, errors="coerce")
+    b = pd.to_numeric(b, errors="coerce")
+    with np.errstate(divide="ignore", invalid="ignore"):
+        out = a / b
+    return out.where(b.abs() > 0)
+
+
+def col(df: pd.DataFrame, name: str) -> pd.Series:
+    return df[name] if name in df else pd.Series(np.nan, index=df.index)
+
+
+def first_of(df: pd.DataFrame, *names: str) -> pd.Series:
+    out = pd.Series(np.nan, index=df.index)
+    for n in names:
+        out = out.fillna(col(df, n))
+    return out
+
+
+def year_ago(df: pd.DataFrame) -> pd.DataFrame:
+    """The same company's row from about one year earlier (by period end)."""
+    left = df[["cik", "period_end"]].assign(target=df["period_end"] - YEAR).reset_index()
+    left = left.sort_values("target")
+    right = df.sort_values("period_end").rename(columns={"period_end": "pe_prev"})
+    m = pd.merge_asof(left, right, left_on="target", right_on="pe_prev", by="cik",
+                      direction="nearest", tolerance=pd.Timedelta(days=25))
+    return m.set_index("index").reindex(df.index).drop(columns=["target", "period_end"])
+
+
+# ---------------------------------------------------------------- building blocks
+
+def total_debt(df):
+    noncurrent = col(df, "long_term_debt_noncurrent")
+    total_lt = col(df, "long_term_debt_total")
+    current = col(df, "debt_current").fillna(0)
+    st = col(df, "short_term_borrowings").fillna(0)
+    # LongTermDebt already includes its current part; Noncurrent does not
+    lt = noncurrent + current
+    lt = lt.where(noncurrent.notna(), total_lt)
+    debt = lt.fillna(0) + st
+    has_any = noncurrent.notna() | total_lt.notna() | col(df, "short_term_borrowings").notna()
+    return debt.where(has_any)
+
+
+def ebitda(df):
+    ebit = col(df, "ttm_operating_income")
+    return ebit + col(df, "ttm_depreciation_amortization")
+
+
+def tax_rate(df):
+    rate = safe_div(col(df, "ttm_income_tax"), col(df, "ttm_pretax_income"))
+    return rate.clip(0, 0.35).fillna(0.21)
+
+
+# ---------------------------------------------------------------- accounting metrics
+
+def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
+    f = fund.sort_values(["cik", "period_end"]).reset_index(drop=True)
+    p = year_ago(f)
+    m = f[["cik", "period_end", "available_date", "currency"]].copy()
+
+    rev, rev_p = col(f, "ttm_revenue"), col(p, "ttm_revenue")
+    ni, ni_p = col(f, "ttm_net_income"), col(p, "ttm_net_income")
+    ocf = col(f, "ttm_operating_cash_flow")
+    capex = col(f, "ttm_capex").fillna(0).where(ocf.notna())
+    assets, assets_p = col(f, "total_assets"), col(p, "total_assets")
+    equity = first_of(f, "equity", "equity_incl_nci")
+    debt = total_debt(f)
+    cash = col(f, "cash").fillna(0) + col(f, "short_term_investments").fillna(0)
+    ebit = col(f, "ttm_operating_income")
+
+    m["total_debt"] = debt
+    m["cash_and_investments"] = cash
+    m["net_debt"] = debt.fillna(0) - cash
+    m["ebitda"] = ebitda(f)
+    m["fcf"] = ocf - capex
+    m["fcf_after_sbc"] = m["fcf"] - col(f, "ttm_stock_based_comp").fillna(0)
+    m["tangible_equity"] = equity - col(f, "goodwill").fillna(0) - col(f, "intangibles").fillna(0)
+
+    # Margins
+    gp = first_of(f, "ttm_gross_profit")
+    gp = gp.fillna(rev - col(f, "ttm_cost_of_revenue"))
+    m["gross_margin"] = safe_div(gp, rev)
+    m["operating_margin"] = safe_div(ebit, rev)
+    m["net_margin"] = safe_div(ni, rev)
+    m["fcf_margin"] = safe_div(m["fcf"], rev)
+    m["ebitda_margin"] = safe_div(m["ebitda"], rev)
+    m["sbc_to_revenue"] = safe_div(col(f, "ttm_stock_based_comp"), rev)
+    m["rnd_to_revenue"] = safe_div(col(f, "ttm_rnd"), rev)
+
+    # Returns
+    avg_assets = (assets + assets_p.fillna(assets)) / 2
+    avg_equity = (equity + first_of(p, "equity", "equity_incl_nci").fillna(equity)) / 2
+    m["roa"] = safe_div(ni, avg_assets)
+    m["roe"] = safe_div(ni, avg_equity.where(avg_equity > 0))
+    invested = equity + debt.fillna(0) - cash
+    nopat = ebit * (1 - tax_rate(f))
+    m["roic"] = safe_div(nopat, invested.where(invested > 0))
+    # Greenblatt return on capital: EBIT / (net working capital + net fixed assets)
+    nwc = (col(f, "current_assets") - col(f, "current_liabilities")).clip(lower=0)
+    m["roc_greenblatt"] = safe_div(ebit, (nwc + col(f, "ppe_net")).where(lambda x: x > 0))
+    m["rotce"] = safe_div(ni, m["tangible_equity"].where(m["tangible_equity"] > 0))
+
+    # Growth (year over year)
+    m["revenue_growth"] = safe_div(rev - rev_p, rev_p.abs())
+    m["net_income_growth"] = safe_div(ni - ni_p, ni_p.abs())
+    eps, eps_p = col(f, "ttm_eps_diluted"), col(p, "ttm_eps_diluted")
+    m["eps_growth"] = safe_div(eps - eps_p, eps_p.abs())
+    m["fcf_growth"] = safe_div(m["fcf"] - (col(p, "ttm_operating_cash_flow") - col(p, "ttm_capex").fillna(0)),
+                               (col(p, "ttm_operating_cash_flow") - col(p, "ttm_capex").fillna(0)).abs())
+    sh = first_of(f, "ttm_shares_diluted_avg", "shares_outstanding_bs")
+    sh_p = first_of(p, "ttm_shares_diluted_avg", "shares_outstanding_bs")
+    m["share_count_change"] = safe_div(sh - sh_p, sh_p)   # > 0 means dilution
+
+    # Balance sheet health
+    m["debt_to_equity"] = safe_div(debt, equity.where(equity > 0))
+    m["net_debt_to_ebitda"] = safe_div(m["net_debt"], m["ebitda"].where(m["ebitda"] > 0))
+    m["interest_coverage"] = safe_div(ebit, col(f, "ttm_interest_expense").abs())
+    m["current_ratio"] = safe_div(col(f, "current_assets"), col(f, "current_liabilities"))
+    quick = col(f, "current_assets") - col(f, "inventory").fillna(0)
+    m["quick_ratio"] = safe_div(quick, col(f, "current_liabilities"))
+
+    # Earnings quality
+    m["accruals_ratio"] = safe_div(ni - ocf, avg_assets)
+    m["cash_conversion"] = safe_div(ocf, ni.where(ni > 0))
+    m["goodwill_to_assets"] = safe_div(col(f, "goodwill"), assets)
+    m["receivables_vs_sales_growth"] = (
+        safe_div(col(f, "receivables") - col(p, "receivables"), col(p, "receivables"))
+        - m["revenue_growth"])
+    m["inventory_vs_sales_growth"] = (
+        safe_div(col(f, "inventory") - col(p, "inventory"), col(p, "inventory"))
+        - m["revenue_growth"])
+
+    m["piotroski_f"] = piotroski(f, p)
+    m["altman_z"], m["altman_z2"] = altman(f)
+    m["beneish_m"] = beneish(f, p)
+
+    # Sector-specific
+    nii = col(f, "ttm_net_interest_income").fillna(
+        col(f, "ttm_bank_interest_income") - col(f, "ttm_interest_expense"))
+    m["bank_nii_to_assets"] = safe_div(nii, avg_assets)
+    m["bank_efficiency"] = safe_div(col(f, "ttm_noninterest_expense"),
+                                    nii + col(f, "ttm_noninterest_income"))
+    m["bank_provision_to_loans"] = safe_div(col(f, "ttm_provision_credit_losses"), col(f, "loans_net"))
+    m["bank_loans_to_deposits"] = safe_div(col(f, "loans_net"), col(f, "deposits"))
+    m["bank_equity_to_assets"] = safe_div(equity, assets)
+    m["insurance_loss_ratio"] = safe_div(col(f, "ttm_claims_incurred"), col(f, "ttm_premiums_earned"))
+    m["reit_ffo"] = (ni + col(f, "ttm_depreciation_amortization")
+                     - col(f, "ttm_gain_on_sale_real_estate").fillna(0))
+    m["reit_affo_proxy"] = m["reit_ffo"] - col(f, "ttm_capex").fillna(0)
+    m["oil_standardized_measure"] = col(f, "oil_gas_standardized_measure")
+    return m
+
+
+def piotroski(f, p) -> pd.Series:
+    """Piotroski F-score, 0-9: profitability, leverage/liquidity, efficiency."""
+    ni, ocf, assets = col(f, "ttm_net_income"), col(f, "ttm_operating_cash_flow"), col(f, "total_assets")
+    roa, roa_p = safe_div(ni, assets), safe_div(col(p, "ttm_net_income"), col(p, "total_assets"))
+    lev = safe_div(first_of(f, "long_term_debt_noncurrent", "long_term_debt_total"), assets)
+    lev_p = safe_div(first_of(p, "long_term_debt_noncurrent", "long_term_debt_total"), col(p, "total_assets"))
+    cr = safe_div(col(f, "current_assets"), col(f, "current_liabilities"))
+    cr_p = safe_div(col(p, "current_assets"), col(p, "current_liabilities"))
+    sh = first_of(f, "ttm_shares_diluted_avg", "shares_outstanding_bs")
+    sh_p = first_of(p, "ttm_shares_diluted_avg", "shares_outstanding_bs")
+    gm = safe_div(first_of(f, "ttm_gross_profit"), col(f, "ttm_revenue"))
+    gm_p = safe_div(first_of(p, "ttm_gross_profit"), col(p, "ttm_revenue"))
+    at = safe_div(col(f, "ttm_revenue"), assets)
+    at_p = safe_div(col(p, "ttm_revenue"), col(p, "total_assets"))
+    tests = [ni > 0, ocf > 0, roa > roa_p, ocf > ni, lev.fillna(0) <= lev_p.fillna(0),
+             cr > cr_p, sh <= sh_p * 1.005, gm > gm_p, at > at_p]
+    score = sum(t.astype(float) for t in tests)
+    enough = ni.notna() & ocf.notna() & roa_p.notna()
+    return score.where(enough)
+
+
+def altman(f) -> tuple[pd.Series, pd.Series]:
+    """Altman Z (original, manufacturers; uses book equity instead of market
+    value so it can be computed on any date) and Z'' (non-manufacturers)."""
+    ta = col(f, "total_assets")
+    wc = col(f, "current_assets") - col(f, "current_liabilities")
+    re_ = col(f, "retained_earnings")
+    ebit = col(f, "ttm_operating_income")
+    eq = first_of(f, "equity", "equity_incl_nci")
+    tl = col(f, "total_liabilities").fillna(ta - first_of(f, "equity_incl_nci", "equity"))
+    sales = col(f, "ttm_revenue")
+    x1, x2, x3 = safe_div(wc, ta), safe_div(re_, ta), safe_div(ebit, ta)
+    x4, x5 = safe_div(eq, tl), safe_div(sales, ta)
+    z = 0.717 * x1 + 0.847 * x2 + 3.107 * x3 + 0.420 * x4 + 0.998 * x5   # Z' (private-firm form)
+    z2 = 6.56 * x1 + 3.26 * x2 + 6.72 * x3 + 1.05 * x4
+    return z, z2
+
+
+def beneish(f, p) -> pd.Series:
+    """Beneish M-score (8 variables). Above -1.78 suggests earnings manipulation."""
+    rev, rev_p = col(f, "ttm_revenue"), col(p, "ttm_revenue")
+    rec, rec_p = col(f, "receivables"), col(p, "receivables")
+    gm = safe_div(first_of(f, "ttm_gross_profit").fillna(rev - col(f, "ttm_cost_of_revenue")), rev)
+    gm_p = safe_div(first_of(p, "ttm_gross_profit").fillna(rev_p - col(p, "ttm_cost_of_revenue")), rev_p)
+    ta, ta_p = col(f, "total_assets"), col(p, "total_assets")
+    ca, ca_p = col(f, "current_assets"), col(p, "current_assets")
+    ppe, ppe_p = col(f, "ppe_net"), col(p, "ppe_net")
+    dep, dep_p = col(f, "ttm_depreciation_amortization"), col(p, "ttm_depreciation_amortization")
+    sga, sga_p = col(f, "ttm_sga"), col(p, "ttm_sga")
+    tl, tl_p = col(f, "total_liabilities"), col(p, "total_liabilities")
+
+    dsri = safe_div(safe_div(rec, rev), safe_div(rec_p, rev_p))
+    gmi = safe_div(gm_p, gm)
+    aqi = safe_div(1 - safe_div(ca + ppe, ta), 1 - safe_div(ca_p + ppe_p, ta_p))
+    sgi = safe_div(rev, rev_p)
+    depi = safe_div(safe_div(dep_p, dep_p + ppe_p), safe_div(dep, dep + ppe))
+    sgai = safe_div(safe_div(sga, rev), safe_div(sga_p, rev_p))
+    lvgi = safe_div(safe_div(tl, ta), safe_div(tl_p, ta_p))
+    tata = safe_div(col(f, "ttm_net_income") - col(f, "ttm_operating_cash_flow"), ta)
+    # Missing optional parts count as neutral (index = 1), as is common practice
+    parts = {"dsri": dsri, "gmi": gmi, "aqi": aqi, "sgi": sgi, "depi": depi,
+             "sgai": sgai, "lvgi": lvgi}
+    parts = {k: v.fillna(1.0) for k, v in parts.items()}
+    m = (-4.84 + 0.920 * parts["dsri"] + 0.528 * parts["gmi"] + 0.404 * parts["aqi"]
+         + 0.892 * parts["sgi"] + 0.115 * parts["depi"] - 0.172 * parts["sgai"]
+         + 4.679 * tata - 0.327 * parts["lvgi"])
+    return m.where(tata.notna() & sgi.notna())
+
+
+# ---------------------------------------------------------------- snapshot with prices
+
+def latest_as_of(df: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
+    avail = df[df["available_date"] <= as_of]
+    return avail.sort_values(["cik", "period_end"]).groupby("cik").tail(1)
+
+
+def valuation_multiples(snap: pd.DataFrame) -> pd.DataFrame:
+    """snap needs market_cap (in the statements' currency) plus the
+    accounting metrics and statement columns."""
+    s = snap.copy()
+    mcap = s["market_cap"]
+    s["enterprise_value"] = mcap + s["total_debt"].fillna(0) \
+        + col(s, "minority_interest").fillna(0) - s["cash_and_investments"].fillna(0)
+    ev = s["enterprise_value"]
+    s["pe"] = safe_div(mcap, s["ttm_net_income"].where(s["ttm_net_income"] > 0))
+    s["earnings_yield"] = safe_div(s["ttm_net_income"], mcap)
+    s["ps"] = safe_div(mcap, s["ttm_revenue"])
+    s["pb"] = safe_div(mcap, s["equity"].where(s["equity"] > 0))
+    s["ptbv"] = safe_div(mcap, s["tangible_equity"].where(s["tangible_equity"] > 0))
+    s["ev_sales"] = safe_div(ev, s["ttm_revenue"])
+    s["ev_ebitda"] = safe_div(ev, s["ebitda"].where(s["ebitda"] > 0))
+    s["ev_ebit"] = safe_div(ev, s["ttm_operating_income"].where(s["ttm_operating_income"] > 0))
+    s["ebit_yield"] = safe_div(s["ttm_operating_income"], ev.where(ev > 0))
+    s["fcf_yield"] = safe_div(s["fcf"], mcap)
+    s["fcf_after_sbc_yield"] = safe_div(s["fcf_after_sbc"], mcap)
+    s["dividend_yield"] = safe_div(col(s, "ttm_dividends_paid"), mcap)
+    s["buyback_yield"] = safe_div(col(s, "ttm_buybacks").fillna(0) - col(s, "ttm_stock_issued").fillna(0), mcap)
+    s["shareholder_yield"] = s["dividend_yield"].fillna(0) + s["buyback_yield"].fillna(0)
+    s["p_ffo"] = safe_div(mcap, s["reit_ffo"].where(s["reit_ffo"] > 0))
+    s["ev_to_oil_reserves_value"] = safe_div(ev, s["oil_standardized_measure"])
+    return s
