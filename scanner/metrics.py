@@ -117,7 +117,9 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     interest_share = safe_div(col(f, "ttm_interest_expense").abs(), rev).fillna(0)
     # ...and little long-term liabilities, so a missing debt tag in a
     # leveraged balance sheet (common for IFRS filers) is not read as zero
-    lt_liab = safe_div(col(f, "total_liabilities") - col(f, "current_liabilities"), assets)
+    liabilities = col(f, "total_liabilities").fillna(assets - first_of(f, "equity_incl_nci", "equity"))
+    lt_other = liabilities - col(f, "current_liabilities") - col(f, "operating_lease_liability").fillna(0)
+    lt_liab = safe_div(lt_other, assets)
     no_debt = debt.isna() & (interest_share <= 0.002) & (lt_liab.fillna(1) < 0.15)
     m["debt_assumed_zero"] = no_debt
     m["debt_missing"] = debt.isna() & ~no_debt

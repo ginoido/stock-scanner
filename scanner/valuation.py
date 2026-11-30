@@ -392,6 +392,8 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
     fam = s["sub_industry"].map(model_family)
     pre_revenue = (s["sub_industry"] == "pharma_biotech") & (s["ttm_revenue"].fillna(0) < 50e6)
     out = pd.DataFrame(index=s.index)
+    # Unknown debt only matters where value runs through enterprise value
+    debt_blocks = s["debt_missing"].fillna(False).astype(bool) & (fam == "dcf")
     for case in ("low", "base", "high"):
         intrinsic = s[f"dcf_{case}"].where(fam == "dcf", s[f"er_{case}"])
         rel = s[f"rel_{case}"]
@@ -399,7 +401,7 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
         blended = both.mean(axis=1, skipna=True)
         blended = blended.where(fam != "relative_only", rel)
         blended = blended.where(~pre_revenue, col(s, f"bio_{case}"))
-        out[f"fair_value_{case}"] = blended.where(~s["debt_missing"].fillna(False).astype(bool))
+        out[f"fair_value_{case}"] = blended.where(~debt_blocks)
     # Equity can't be worth less than zero (shareholders' loss is limited)
     for case in ("low", "base", "high"):
         out[f"fair_value_{case}"] = out[f"fair_value_{case}"].clip(lower=0)
@@ -414,5 +416,5 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
     out["needs_review"] = (out["upside"] > 3) | (out["upside"] < -0.9)
     bio_model = np.where(col(s, "bio_base").notna(), "biotech_pipeline", "not_valued_pre_revenue")
     out["model"] = np.where(pre_revenue, bio_model,
-                            np.where(s["debt_missing"].fillna(False).astype(bool), "not_valued_debt_unknown", fam))
+                            np.where(debt_blocks, "not_valued_debt_unknown", fam))
     return out
