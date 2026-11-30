@@ -2,6 +2,7 @@
 
     python -m scanner universe        # build the stock list
     python -m scanner sec             # filings + financial facts for the list
+    python -m scanner sec-instances   # XBRL of filings missing from companyfacts
     python -m scanner prices          # full daily price history (+ benchmarks)
     python -m scanner benchmarks      # SPY, QQQ, sector ETFs... only
     python -m scanner yahoo [--limit N]
@@ -47,6 +48,11 @@ def cmd_sec(args):
     u = _universe()
     ciks = u["cik"].tolist()[: args.limit] if args.limit else u["cik"].tolist()
     sec.collect_companies(ciks)
+
+
+def cmd_sec_instances(args):
+    from .sources.xbrl_instance import collect_missing_instances
+    collect_missing_instances()
 
 
 def cmd_prices(args):
@@ -166,10 +172,11 @@ def cmd_status(args):
         print(f"{path.stem:45s} {len(df):>12,d} rows  {size:8.1f} MB")
 
 
-STEPS = ["universe", "sec", "prices", "macro", "fdic", "short-interest",
+STEPS = ["universe", "sec", "sec-instances", "prices", "macro", "fdic", "short-interest",
          "insider", "13f", "trials", "yahoo", "fundamentals", "analyze"]
 COMMANDS = {
-    "universe": cmd_universe, "sec": cmd_sec, "prices": cmd_prices,
+    "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances,
+    "prices": cmd_prices,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,
     "insider": cmd_insider, "13f": cmd_13f, "short-interest": cmd_short_interest,
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,

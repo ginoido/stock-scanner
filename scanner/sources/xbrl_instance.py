@@ -1,0 +1,165 @@
+"""XBRL numbers read straight from a filing, for filings that SEC's
+companyfacts API leaves out.
+
+The companyfacts API sometimes holds only the cover page (dei) of a recent
+filing: in Nov 2026 this was the case for the latest 20-F of about 1 in 3
+foreign filers (TSMC among them), so their statements were a year old. Here
+we open the filing's own XBRL instance (for inline XBRL, SEC publishes it as
+<document>_htm.xml) and turn it into rows in the same format as sec_facts.
+Only facts without dimensions are kept, as in companyfacts.
+
+    python -m scanner sec-instances
+"""
+from __future__ import annotations
+
+import logging
+import re
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import pandas as pd
+
+from .. import store
+from ..http import client
+from ..settings import settings
+from .sec import sec_concepts
+
+log = logging.getLogger(__name__)
+
+XBRLI = "{http://www.xbrl.org/2003/instance}"
+COLUMNS = ["cik", "taxonomy", "concept", "unit", "val", "start", "end", "fy", "fp",
+           "form", "filed", "accn", "frame"]
+
+
+def _taxonomy(namespace: str) -> str | None:
+    if "ifrs" in namespace:
+        return "ifrs-full"
+    if "us-gaap" in namespace:
+        return "us-gaap"
+    if "/dei/" in namespace:
+        return "dei"
+    if "srt" in namespace:
+        return "srt"
+    return None
+
+
+def _measure(el) -> str:
+    return el.text.strip().split(":")[-1]
+
+
+def parse_instance(xml: bytes | str, cik: int, accn: str, form: str, filed) -> pd.DataFrame:
+    root = ET.fromstring(xml)
+    contexts = {}
+    for c in root.iter(f"{XBRLI}context"):
+        if c.find(f"{XBRLI}entity/{XBRLI}segment") is not None or c.find(f"{XBRLI}scenario") is not None:
+            continue  # dimensional (segment / member) values
+        p = c.find(f"{XBRLI}period")
+        inst = p.find(f"{XBRLI}instant")
+        if inst is not None:
+            contexts[c.get("id")] = (None, inst.text.strip())
+        else:
+            contexts[c.get("id")] = (p.find(f"{XBRLI}startDate").text.strip(),
+                                     p.find(f"{XBRLI}endDate").text.strip())
+    units = {}
+    for u in root.iter(f"{XBRLI}unit"):
+        div = u.find(f"{XBRLI}divide")
+        if div is not None:
+            num = div.find(f"{XBRLI}unitNumerator/{XBRLI}measure")
+            den = div.find(f"{XBRLI}unitDenominator/{XBRLI}measure")
+            units[u.get("id")] = f"{_measure(num)}/{_measure(den)}"
+        else:
+            units[u.get("id")] = _measure(u.find(f"{XBRLI}measure"))
+
+    concepts = sec_concepts()
+    rows, fy, fp = [], None, None
+    for el in root:
+        ctx = el.get("contextRef")
+        if ctx is None or ctx not in contexts:
+            continue
+        m = re.match(r"\{(.*)\}(.*)", el.tag)
+        if not m:
+            continue
+        tax, name = _taxonomy(m.group(1)), m.group(2)
+        if tax == "dei" and name == "DocumentFiscalYearFocus":
+            fy = el.text
+        if tax == "dei" and name == "DocumentFiscalPeriodFocus":
+            fp = el.text
+        if tax is None or name not in concepts.get(tax, ()):
+            continue
+        if el.get("{http://www.w3.org/2001/XMLSchema-instance}nil") == "true" or el.text is None:
+            continue
+        start, end = contexts[ctx]
+        rows.append((cik, tax, name, units.get(el.get("unitRef"), ""), el.text.strip(),
+                     start, end, None, None, form, filed, accn, None))
+    df = pd.DataFrame(rows, columns=COLUMNS)
+    df["fy"] = pd.to_numeric(fy, errors="coerce")
+    df["fp"] = fp or ("FY" if form.startswith(("10-K", "20-F", "40-F")) else None)
+    for c in ("start", "end", "filed"):
+        df[c] = pd.to_datetime(df[c], errors="coerce")
+    df["val"] = pd.to_numeric(df["val"], errors="coerce")
+    # The same fact can appear twice (e.g. in two statements): keep one
+    return df.dropna(subset=["val"]).drop_duplicates(
+        ["concept", "unit", "start", "end", "val"]).reset_index(drop=True)
+
+
+def instance_url(cik: int, accn: str) -> str | None:
+    """URL of the XBRL instance in a filing folder, or None."""
+    base = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accn.replace('-', '')}/"
+    resp = client().get(base + "index.json")
+    if resp.status_code != 200:
+        return None
+    names = [i["name"] for i in resp.json().get("directory", {}).get("item", [])]
+    inline = [n for n in names if n.endswith("_htm.xml")]
+    if inline:
+        return base + inline[0]
+    plain = [n for n in names if n.endswith(".xml") and not re.search(
+        r"(_cal|_def|_lab|_pre|FilingSummary|MetaLinks)\.xml$|^R\d+\.xml$", n)]
+    return base + plain[0] if plain else None
+
+
+def missing_filings(since: str = "2025-01-01") -> pd.DataFrame:
+    """Latest annual and quarterly filing of each company in the universe
+    when companyfacts has no financial (non-dei) number from it."""
+    forms = set(settings()["sec"]["forms"])
+    f = store.load_table("sec_filings", columns=["cik", "accessionNumber", "form", "filingDate"])
+    f = f[f["form"].isin(forms) & (pd.to_datetime(f["filingDate"]) >= since)]
+    f = f[f["cik"].isin(store.load_table("universe", columns=["cik"])["cik"])]
+    f["kind"] = f["form"].str[:4]  # 10-K / 10-Q / 20-F / 40-F (amendments with them)
+    latest = f.sort_values("filingDate").groupby(["cik", "kind"]).tail(1)
+    facts = store.load_table("sec_facts", columns=["taxonomy", "accn"])
+    have = set(facts.loc[facts["taxonomy"] != "dei", "accn"].unique())
+    return latest[~latest["accessionNumber"].isin(have)].reset_index(drop=True)
+
+
+def collect_missing_instances(workers: int = 4) -> pd.DataFrame:
+    todo = missing_filings()
+    log.info("Filings missing from companyfacts: %d (%s)", len(todo),
+             todo["form"].value_counts().to_dict())
+    frames, failed = [], []
+
+    def one(r):
+        url = instance_url(r.cik, r.accessionNumber)
+        if url is None:
+            return None
+        resp = client().get(url)
+        resp.raise_for_status()
+        return parse_instance(resp.content, r.cik, r.accessionNumber, r.form, r.filingDate)
+
+    with ThreadPoolExecutor(workers) as pool:
+        futs = {pool.submit(one, r): r for r in todo.itertuples()}
+        for fut in as_completed(futs):
+            r = futs[fut]
+            try:
+                df = fut.result()
+            except Exception as e:
+                log.warning("%s %s: %s", r.cik, r.accessionNumber, e)
+                df = None
+            if df is None or df.empty:
+                failed.append(r.accessionNumber)
+            else:
+                frames.append(df)
+    out = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=COLUMNS)
+    store.save_table(out, "sec_facts_instances")
+    log.info("XBRL read from %d filings (%d rows); no XBRL found in %d",
+             len(frames), len(out), len(failed))
+    return out
