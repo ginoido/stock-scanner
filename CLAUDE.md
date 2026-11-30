@@ -13,10 +13,36 @@ variable, a known issue found or fixed, and what the next step is. Keep the
 where the last one stopped. Tell the user in one short line that the file was
 updated.
 
+## Starting a new session — do this first
+1. Branch: `git fetch origin stage-1-data-collection && git checkout
+   stage-1-data-collection && git pull` (a new session may start on another
+   branch; all work lives on `stage-1-data-collection`).
+2. `pip install -r requirements.txt`
+3. Is the data there? `python -m scanner status`. If it lists tables such as
+   `valuation_latest`, `fundamentals_latest`, `prices_daily` -> skip to 5.
+4. No data (new machine): rebuild, detached so the 2-hour limit on background
+   commands does not kill it:
+   `setsid nohup python -m scanner all > rebuild.log 2>&1 &`
+   About 3 hours, free. It first restores the paid Claude results from
+   `snapshots/claude/` (debt, captive finance arms, oil reserves, foreign
+   interim results), so do NOT re-run `extract-debt`, `captive`, `oil` or
+   `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
+   If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
+   (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
+5. Check: `python -m pytest -q` (all pass) and `python -m scanner analyze`
+   (last run 2026-11-30: "Valued 2697 of 3089").
+6. Continue from "OPEN ISSUES" and "**next**" in stage 2 below. Tell the user
+   in Hebrew what you found and what you propose; wait for the user's OK.
+7. After any paid Claude run: `python -m scanner snapshot`, then commit and
+   push `snapshots/` with the code.
+
 ## Working with the user
 - Reply in **Hebrew only** — every message, including short progress notes
   between steps (user's explicit request 2026-11-30). Short and simple. No
   long or complicated explanations. Code, commits and this file stay English.
+  In the 2026-11-30 session replies slipped into English many times and the
+  user had to ask again and again: before sending ANY message, check that it
+  is Hebrew.
 - The user wants maximum accuracy and honesty. Keep using "הערה כנה" notes for
   limitations; the user likes them. Never present made-up data as real.
 - Do not start a new stage before the user agrees. Explain the plan first.
@@ -64,7 +90,9 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
   Pass it to the SDK explicitly: `anthropic.Anthropic(api_key=os.environ["SCANNER_ANTHROPIC_API_KEY"])`.
   Never print it.
 - Data lives in `data/` (git-ignored, ~1.5 GB) and is lost when the session's
-  machine is reclaimed. Rebuild it with `python -m scanner all` (about 3 hours, see below).
+  machine is reclaimed. Rebuild it with `python -m scanner all` (about 3 hours,
+  see "Starting a new session"). The paid Claude results are kept in git under
+  `snapshots/claude/` (~1.2 MB; `python -m scanner snapshot` / `restore`).
   Stage 7 will give data a permanent home.
 - Full rebuild takes more than 2 hours (Yahoo step alone ~2h10m). A
   background command is killed at 2 hours, so run long steps detached:
@@ -230,24 +258,31 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
        2026). Valued 2,697; rankable 2,532; extreme results 164 (they rose
        because several companies near +300% crossed it with new data; no
        data errors found in them).
-   - OPEN ISSUES to discuss with the user (next session):
-     1. 108 foreign filers still stale: 57 with no interim statements found
-        in their last 12 6-Ks, 11 that publish only the last quarter (no
-        year-to-date; would need 4 quarters), Infosys (crore scale), 14
-        rejected by the checks, and companies like Novartis, Novo Nordisk,
-        Unilever (no interim found -> check why).
-     2. Banks / insurers among foreign filers: the interim revenue check
-        does not fit them (other revenue definition).
-     3. 164 extreme results in needs_review: tag distressed companies, add a
-        "review reason" column, check the largest by hand.
-     4. Honda / Stellantis finance arms not separated (no split printed).
+   - OPEN ISSUES to discuss with the user (state at the end of 2026-11-30):
+     1. 108 foreign filers still have ~11-month-old statements: 57 with no
+        interim statements found in their last 12 6-Ks (check why, e.g.
+        Novartis, Novo Nordisk, Unilever), 11 that publish only the last
+        quarter (no year-to-date; would need 4 quarters), 14 rejected by the
+        checks (banks / insurers / fintechs, GSK and Polestar sign errors,
+        Infosys reports in crore = 1e7, a scale the code does not know).
+     2. Foreign banks / insurers: the interim revenue check does not fit
+        them (other revenue definition); they need their own check.
+     3. 164 extreme results (upside > +300% or < -90%) kept in needs_review:
+        tag distressed companies, add a "review reason" column, check the
+        largest by hand.
+     4. Honda / Stellantis finance arms not separated (no split printed);
+        option: estimate from segment data, flagged.
      5. Model questions for stage 3: GM / Toyota look cheap on DCF (high
-        FCF); the model became more pessimistic overall (median -10%).
-     6. Continuous running (stage 7): `captive`, `oil`, `interim` and
-        `extract-debt` must run only on NEW filings, and `data/` needs a
-        permanent home (today it is lost with the machine).
-   - **next**: discuss the open issues above with the user, then c) text
-     KPIs (same-store sales, REIT occupancy, backlog, net revenue retention).
+        real FCF); the model became more pessimistic overall (median upside
+        about -10%). Only calibration on history can judge.
+     6. Continuous running (stage 7): `captive`, `oil`, `interim`,
+        `extract-debt` must run only on NEW filings; `data/` needs a
+        permanent home.
+     7. c) text KPIs not started.
+     Claude API spend so far: ~$2.6 of the $10 monthly cap (2026-11-30).
+   - **next**: discuss the open issues above with the user (the user said
+     they want to decide together), then c) text KPIs (same-store sales,
+     REIT occupancy, backlog, net revenue retention).
    - `prices_benchmarks` (SPY, QQQ, sector ETFs) is now built by the
      `prices` step (was missing from code; analyze failed on rebuild).
    - DONE 2026-11-30 — old "known issues" Tanger and Molson Coors (they were

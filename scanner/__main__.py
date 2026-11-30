@@ -14,7 +14,9 @@
     python -m scanner trials
     python -m scanner fundamentals    # clean financial statements (stage 2)
     python -m scanner analyze         # metrics + fair value ranges (stage 2)
-    python -m scanner all             # everything above, in order
+    python -m scanner all             # everything above, in order (restores Claude results first)
+    python -m scanner snapshot        # save Claude results to snapshots/ (commit them)
+    python -m scanner restore         # copy Claude results from snapshots/ to data/
     python -m scanner status          # what has been collected
     python -m scanner extract-test prepare|submit|collect   # Claude API test
     python -m scanner extract-debt prepare|submit|collect   # debt for debt-unknown companies
@@ -198,6 +200,16 @@ def cmd_interim(args):
      "run": lambda: (interim.submit(), interim.collect(), interim.build())}[action]()
 
 
+def cmd_snapshot(args):
+    from .snapshot import save
+    save()
+
+
+def cmd_restore(args):
+    from .snapshot import restore
+    restore()
+
+
 def cmd_status(args):
     from .settings import CLEAN_DIR
     for path in sorted(CLEAN_DIR.glob("*.parquet")):
@@ -206,7 +218,7 @@ def cmd_status(args):
         print(f"{path.stem:45s} {len(df):>12,d} rows  {size:8.1f} MB")
 
 
-STEPS = ["universe", "sec", "sec-instances", "prices", "macro", "fdic", "short-interest",
+STEPS = ["restore", "universe", "sec", "sec-instances", "prices", "macro", "fdic", "short-interest",
          "insider", "13f", "trials", "yahoo", "fundamentals", "analyze"]
 COMMANDS = {
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances,
@@ -217,6 +229,7 @@ COMMANDS = {
     "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
     "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim,
+    "snapshot": cmd_snapshot, "restore": cmd_restore,
 }
 
 
