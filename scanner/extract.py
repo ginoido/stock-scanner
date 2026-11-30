@@ -325,7 +325,7 @@ def submit(name: str = "extract_test", run: str = "v3") -> str:
     test = store.load_table(f"{name}_set")
     reqs = []
     for r in test.itertuples():
-        if name == "debt_retry":
+        if name.startswith("debt_retry"):
             text = r_pages_text(r.cik, r.accessionNumber)
         else:
             text = statements_part(filing_text(r.cik, r.accessionNumber, r.primaryDocument))
@@ -537,10 +537,22 @@ def prepare_debt_retry(name: str = "debt_retry") -> pd.DataFrame:
     v = v[v["model"] == "not_valued_debt_unknown"]
     f = store.load_table("sec_filings", columns=[
         "cik", "accessionNumber", "form", "filingDate", "reportDate", "primaryDocument"])
-    f = f[f["form"].isin(FORMS + ("40-F",))]
+    f = f[f["form"].isin([x for base in FORMS + ("40-F",) for x in (base, base + "/A")])]
     f = f.assign(filingDate=pd.to_datetime(f["filingDate"]), reportDate=pd.to_datetime(f["reportDate"]))
-    out = v.merge(f.sort_values("filingDate").groupby("cik").tail(1), on="cik")
-    out["chars"] = [len(r_pages_text(r.cik, r.accessionNumber)) for r in out.itertuples()]
+    # newest filing of the latest report date that has R pages (an amendment
+    # may carry the XBRL when the original filing has none)
+    rows = []
+    for cik, g in f[f["cik"].isin(v["cik"])].groupby("cik"):
+        g = g[g["reportDate"] == g["reportDate"].max()].sort_values("filingDate", ascending=False)
+        for r in g.itertuples():
+            n = len(r_pages_text(r.cik, r.accessionNumber))
+            if n >= 2000:
+                rows.append({**r._asdict(), "chars": n})
+                break
+        else:
+            rows.append({**g.iloc[0].to_dict(), "chars": 0})
+    out = v.merge(pd.DataFrame(rows).drop(columns="Index", errors="ignore"), on="cik")
+    out["form"] = out["form"].str.replace("/A", "", regex=False)
     empty = out[out["chars"] < 2000]
     if len(empty):
         log.warning("No R pages for: %s", ", ".join(empty["ticker"]))
@@ -576,7 +588,7 @@ def apply_debt(name: str = "debt_missing", run: str = "v1") -> pd.DataFrame:
     return combine_debt()
 
 
-DEBT_RUNS = ["debt_missing", "debt_retry"]  # later runs win for the same company
+DEBT_RUNS = ["debt_missing", "debt_retry", "debt_retry2"]  # later runs win for the same company
 
 
 def combine_debt() -> pd.DataFrame:

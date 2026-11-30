@@ -88,7 +88,8 @@ def _versions(df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
 def period_type(days: pd.Series) -> pd.Series:
     return pd.Series(np.select(
         [days.between(80, 100), days.between(170, 195), days.between(260, 285),
-         days.between(350, 380)], ["Q", "H", "9M", "FY"], default=""), index=days.index)
+         days.between(350, 380), days.between(381, 500)], ["Q", "H", "9M", "FY", "TP"],
+        default=""), index=days.index)
 
 
 def derive_quarters(per: pd.DataFrame) -> pd.DataFrame:
@@ -140,8 +141,15 @@ def build_flows(f: pd.DataFrame, unit_kind: pd.Series) -> tuple[pd.DataFrame, pd
     ttm = ttm.rename(columns={"ttm_val": "val", "ttm_val_latest": "val_latest", "ttm_filed": "filed"})
     fy_ttm = fy[["cik", "item", "end", "val", "val_latest", "filed"]]
     ytd_ttm = ttm_from_year_to_date(per[per["item"].map(unit_kind) == "money"])
-    # Priority: fiscal year, then four quarters, then last FY + YTD - prior YTD
-    ttm = pd.concat([fy_ttm, ttm, ytd_ttm], ignore_index=True).drop_duplicates(KEYS + ["end"])
+    # Transition period after a change of fiscal year end (13-16 months):
+    # money flows scaled to 12 months; used only when nothing better exists
+    tp = per[(per["ptype"] == "TP") & (per["item"].map(unit_kind) == "money")]
+    scale = 365.0 / (tp["end"] - tp["start"]).dt.days
+    tp_ttm = tp.assign(val=tp["val"] * scale, val_latest=tp["val_latest"] * scale)[
+        ["cik", "item", "end", "val", "val_latest", "filed"]]
+    # Priority: fiscal year, then four quarters, then last FY + YTD - prior YTD,
+    # then an annualized transition period
+    ttm = pd.concat([fy_ttm, ttm, ytd_ttm, tp_ttm], ignore_index=True).drop_duplicates(KEYS + ["end"])
     return quarters, ttm
 
 
