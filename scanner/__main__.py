@@ -14,6 +14,7 @@
     python -m scanner analyze         # metrics + fair value ranges (stage 2)
     python -m scanner all             # everything above, in order
     python -m scanner status          # what has been collected
+    python -m scanner extract-test prepare|submit|collect   # Claude API test
 """
 from __future__ import annotations
 
@@ -109,6 +110,23 @@ def cmd_analyze(args):
     analyze()
 
 
+def cmd_extract_test(args):
+    """Claude API accuracy test on ~50 filings: prepare, submit, collect."""
+    from . import extract
+    action = args.action or "prepare"
+    if action == "prepare":
+        extract.prepare()
+    elif action == "submit":
+        extract.submit()
+    elif action == "collect":
+        extract.collect()
+        summary, _ = extract.accuracy()
+        print(summary.to_string(index=False))
+    elif action == "report":
+        summary, _ = extract.accuracy()
+        print(summary.to_string(index=False))
+
+
 def cmd_status(args):
     from .settings import CLEAN_DIR
     for path in sorted(CLEAN_DIR.glob("*.parquet")):
@@ -124,12 +142,15 @@ COMMANDS = {
     "insider": cmd_insider, "13f": cmd_13f, "short-interest": cmd_short_interest,
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
     "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
+    "extract-test": cmd_extract_test,
 }
 
 
 def main():
     parser = argparse.ArgumentParser(prog="scanner")
     parser.add_argument("command", choices=list(COMMANDS) + ["all"])
+    parser.add_argument("action", nargs="?", default=None,
+                        help="extract-test: prepare | submit | collect | report")
     parser.add_argument("--limit", type=int, default=None, help="only the first N stocks")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
