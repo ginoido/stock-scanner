@@ -22,9 +22,17 @@ def settings() -> dict:
 
 @lru_cache
 def sec_concepts() -> dict[str, set[str]]:
+    """Concepts kept when collecting SEC facts: sec_concepts.yaml plus every
+    concept named in line_items.yaml, so the two lists never drift apart."""
     with open(CONFIG_DIR / "sec_concepts.yaml", encoding="utf-8") as f:
         raw = yaml.safe_load(f)
-    return {taxonomy: set(tags) for taxonomy, tags in raw.items()}
+    out = {taxonomy: set(tags) for taxonomy, tags in raw.items()}
+    with open(CONFIG_DIR / "line_items.yaml", encoding="utf-8") as f:
+        for spec in yaml.safe_load(f).values():
+            for full in spec["concepts"]:
+                taxonomy, concept = full.split(":", 1)
+                out.setdefault(taxonomy, set()).add(concept)
+    return out
 
 
 def sec_user_agent() -> str:

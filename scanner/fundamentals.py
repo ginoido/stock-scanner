@@ -1,0 +1,202 @@
+"""Turns raw SEC facts into clean financial statements per company and quarter.
+
+Outputs two tables with one row per (company, fiscal period end):
+  fundamentals_pit     values exactly as first published, and only those
+                       that were public by `available_date` (for backtests)
+  fundamentals_latest  most recent values, including later restatements
+                       (for today's analysis)
+
+Columns:
+  q_<item>    the quarter's flow (income / cash flow items)
+  ttm_<item>  trailing twelve months (sum of 4 quarters, or the fiscal year)
+  <item>      balance sheet value at period end
+"""
+from __future__ import annotations
+
+import logging
+
+import numpy as np
+import pandas as pd
+import yaml
+
+from .settings import CONFIG_DIR
+from . import store
+
+log = logging.getLogger(__name__)
+
+KEYS = ["cik", "item"]
+# A value first published more than this many days after the period's own
+# report is not treated as known on the report date (strict point-in-time).
+PIT_GRACE_DAYS = 10
+
+
+def line_items() -> pd.DataFrame:
+    with open(CONFIG_DIR / "line_items.yaml", encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
+    rows = []
+    for item, spec in cfg.items():
+        for priority, full in enumerate(spec["concepts"]):
+            taxonomy, concept = full.split(":", 1)
+            rows.append({"item": item, "kind": spec["kind"], "unit_kind": spec["unit"],
+                         "taxonomy": taxonomy, "concept": concept, "priority": priority})
+    return pd.DataFrame(rows)
+
+
+def reporting_currency(facts: pd.DataFrame) -> pd.Series:
+    money = facts[~facts["unit"].str.contains("/", regex=False) &
+                  ~facts["unit"].isin(["shares", "pure"])]
+    return money.groupby("cik")["unit"].agg(lambda s: s.value_counts().index[0])
+
+
+def _select_units(f: pd.DataFrame) -> pd.DataFrame:
+    cur = f["currency"]
+    ok = ((f["unit_kind"] == "money") & (f["unit"] == cur)) | \
+         ((f["unit_kind"] == "shares") & (f["unit"] == "shares")) | \
+         ((f["unit_kind"] == "per_share") & (f["unit"] == cur + "/shares"))
+    anyu = f[f["unit_kind"] == "any"]
+    if not anyu.empty:  # keep each company's most used unit for that item
+        mode = anyu.groupby(KEYS)["unit"].agg(lambda s: s.value_counts().index[0]).rename("mode_unit")
+        anyu = anyu.join(mode, on=KEYS)
+        anyu = anyu[anyu["unit"] == anyu["mode_unit"]].drop(columns="mode_unit")
+    return pd.concat([f[ok], anyu], ignore_index=True)
+
+
+def _versions(df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
+    """Best concept per period, then its first-published and latest values."""
+    df = df.sort_values(by + ["priority", "filed"])
+    best = df.groupby(by)["priority"].transform("min")
+    df = df[df["priority"] == best]
+    g = df.groupby(by, sort=False)
+    out = g.agg(val=("val", "first"), filed=("filed", "first"),
+                val_latest=("val", "last"), filed_latest=("filed", "last"),
+                fp=("fp", "first")).reset_index()
+    return out
+
+
+def period_type(days: pd.Series) -> pd.Series:
+    return pd.Series(np.select(
+        [days.between(80, 100), days.between(170, 195), days.between(260, 285),
+         days.between(350, 380)], ["Q", "H", "9M", "FY"], default=""), index=days.index)
+
+
+def derive_quarters(per: pd.DataFrame) -> pd.DataFrame:
+    """Cash flow (and often Q4) is reported only year-to-date: 3, 6, 9, 12
+    months from the fiscal year start. Each quarter = this YTD minus the
+    previous YTD of the same fiscal year. Only for money items (share counts
+    and per-share figures can't be subtracted)."""
+    cum = per[per["ptype"].isin(["Q", "H", "9M", "FY"])].sort_values(KEYS + ["start", "end"])
+    g = cum.groupby(KEYS + ["start"], sort=False)
+    prev_end = g["end"].shift(1)
+    out = cum.assign(
+        val=cum["val"] - g["val"].shift(1),
+        val_latest=cum["val_latest"] - g["val_latest"].shift(1),
+        filed=pd.concat([cum["filed"], g["filed"].shift(1)], axis=1).max(axis=1),
+        filed_latest=pd.concat([cum["filed_latest"], g["filed_latest"].shift(1)], axis=1).max(axis=1),
+        start=prev_end + pd.Timedelta(days=1))
+    out = out[prev_end.notna()]
+    days = (out["end"] - out["start"]).dt.days
+    out = out[days.between(80, 100)].assign(ptype="Q")
+    out["fp"] = out["fp"].where(out["fp"] != "FY", "Q4")
+    return out[per.columns]
+
+
+def build_flows(f: pd.DataFrame, unit_kind: pd.Series) -> tuple[pd.DataFrame, pd.DataFrame]:
+    fl = f[(f["kind"] == "flow") & f["start"].notna()].copy()
+    fl["ptype"] = period_type((fl["end"] - fl["start"]).dt.days)
+    fl = fl[fl["ptype"] != ""]
+    per = _versions(fl, KEYS + ["start", "end", "ptype"])
+
+    q = per[per["ptype"] == "Q"]
+    fy = per[per["ptype"] == "FY"]
+    derived = derive_quarters(per[per["item"].map(unit_kind) == "money"])
+    # Directly reported quarters win over derived ones
+    quarters = pd.concat([q.assign(derived=False), derived.assign(derived=True)], ignore_index=True)
+    quarters = quarters.sort_values(KEYS + ["end", "derived"]).drop_duplicates(KEYS + ["end"])
+    quarters = quarters.drop(columns="derived")
+
+    # TTM: four consecutive quarters, or the fiscal year where it ends there
+    qs = quarters.sort_values(KEYS + ["end"]).reset_index(drop=True)
+    g = qs.groupby(KEYS, sort=False)
+    span = (qs["end"] - g["end"].shift(3)).dt.days
+    consecutive = span.between(250, 295)
+    is_avg = qs["item"].map(unit_kind) == "shares"
+    for col in ("val", "val_latest"):
+        total = qs[col] + g[col].shift(1) + g[col].shift(2) + g[col].shift(3)
+        qs[f"ttm_{col}"] = np.where(consecutive, np.where(is_avg, total / 4, total), np.nan)
+    qs["ttm_filed"] = pd.concat([qs["filed"]] + [g["filed"].shift(k) for k in (1, 2, 3)], axis=1).max(axis=1)
+    ttm = qs[["cik", "item", "end", "ttm_val", "ttm_val_latest", "ttm_filed"]].dropna(subset=["ttm_val"])
+    ttm = ttm.rename(columns={"ttm_val": "val", "ttm_val_latest": "val_latest", "ttm_filed": "filed"})
+    fy_ttm = fy[["cik", "item", "end", "val", "val_latest", "filed"]]
+    ttm = pd.concat([fy_ttm, ttm], ignore_index=True).drop_duplicates(KEYS + ["end"])  # FY wins
+    return quarters, ttm
+
+
+def build_stocks(f: pd.DataFrame) -> pd.DataFrame:
+    st = f[f["kind"] == "stock"]
+    return _versions(st, KEYS + ["end"])
+
+
+def _wide(long: pd.DataFrame, value: str, prefix: str) -> pd.DataFrame:
+    w = long.pivot_table(index=["cik", "end"], columns="item", values=value, aggfunc="first")
+    w.columns = [f"{prefix}{c}" for c in w.columns]
+    return w
+
+
+def assemble(quarters: pd.DataFrame, ttm: pd.DataFrame, stocks: pd.DataFrame,
+             currency: pd.Series) -> tuple[pd.DataFrame, pd.DataFrame]:
+    # Period ends that have a report: quarters and fiscal years
+    ends = pd.concat([quarters[["cik", "end"]], ttm[["cik", "end"]]]).drop_duplicates()
+    stocks = stocks.merge(ends, on=["cik", "end"])
+
+    # The report date of a period = first time any of its numbers was published
+    allv = pd.concat([quarters[["cik", "item", "end", "filed"]],
+                      ttm[["cik", "item", "end", "filed"]],
+                      stocks[["cik", "item", "end", "filed"]]])
+    report = allv.groupby(["cik", "end"])["filed"].min().rename("available_date")
+
+    def masked(df):
+        df = df.join(report, on=["cik", "end"])
+        late = df["filed"] > df["available_date"] + pd.Timedelta(days=PIT_GRACE_DAYS)
+        return df.assign(val=df["val"].where(~late))
+
+    def ttm_wide(df, value):
+        # Some items are reported only in the annual report: carry the last
+        # twelve-month value forward for up to 3 quarters (it was public then).
+        w = _wide(df, value, "ttm_")
+        w = w.reindex(w.index.union(ends.set_index(["cik", "end"]).index))
+        return w.groupby(level=0).ffill(limit=3)
+
+    pit = pd.concat([_wide(masked(quarters), "val", "q_"), ttm_wide(masked(ttm), "val"),
+                     _wide(masked(stocks), "val", "")], axis=1)
+    latest = pd.concat([_wide(quarters, "val_latest", "q_"), ttm_wide(ttm, "val_latest"),
+                        _wide(stocks, "val_latest", "")], axis=1)
+    fp = quarters.groupby(["cik", "end"])["fp"].first()
+
+    out = []
+    for w in (pit, latest):
+        w = w.join(report).join(fp).reset_index().rename(columns={"end": "period_end"})
+        w["currency"] = w["cik"].map(currency)
+        lead = ["cik", "period_end", "fp", "available_date", "currency"]
+        w = w[lead + sorted(c for c in w.columns if c not in lead)]
+        out.append(w.sort_values(["cik", "period_end"]).reset_index(drop=True))
+    return out[0], out[1]
+
+
+def build_fundamentals(facts: pd.DataFrame | None = None, save: bool = True):
+    facts = store.load_table("sec_facts") if facts is None else facts
+    items = line_items()
+    unit_kind = items.drop_duplicates("item").set_index("item")["unit_kind"]
+    f = facts.merge(items, on=["taxonomy", "concept"])
+    currency = reporting_currency(f)
+    f["currency"] = f["cik"].map(currency)
+    f = _select_units(f.dropna(subset=["val", "end", "filed"]))
+    log.info("Facts used: %d rows, %d companies", len(f), f["cik"].nunique())
+
+    quarters, ttm = build_flows(f, unit_kind)
+    stocks = build_stocks(f)
+    pit, latest = assemble(quarters, ttm, stocks, currency)
+    if save:
+        store.save_table(pit, "fundamentals_pit")
+        store.save_table(latest, "fundamentals_latest")
+    log.info("Fundamentals: %d company-periods, %d companies", len(latest), latest["cik"].nunique())
+    return pit, latest

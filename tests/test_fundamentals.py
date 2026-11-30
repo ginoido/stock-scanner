@@ -1,0 +1,64 @@
+import pandas as pd
+import pytest
+
+from scanner.fundamentals import build_fundamentals
+
+
+def fact(concept, val, start, end, filed, fp="Q1", form="10-Q", unit="USD", cik=1):
+    return {"cik": cik, "taxonomy": "us-gaap", "concept": concept, "unit": unit, "val": val,
+            "start": pd.Timestamp(start) if start else pd.NaT, "end": pd.Timestamp(end),
+            "fy": 2025, "fp": fp, "form": form, "filed": pd.Timestamp(filed),
+            "accn": f"{form}-{filed}", "frame": None}
+
+
+@pytest.fixture
+def facts():
+    rows = []
+    # Revenue reported per quarter (Q1-Q3) and for the fiscal year
+    for start, end, val, filed, fp in [
+        ("2025-01-01", "2025-03-31", 100, "2025-05-01", "Q1"),
+        ("2025-04-01", "2025-06-30", 110, "2025-08-01", "Q2"),
+        ("2025-07-01", "2025-09-30", 120, "2025-11-01", "Q3"),
+    ]:
+        rows.append(fact("Revenues", val, start, end, filed, fp))
+    rows.append(fact("Revenues", 460, "2025-01-01", "2025-12-31", "2026-02-15", "FY", "10-K"))
+    # Operating cash flow reported only year-to-date
+    for end, val, filed, fp, form in [
+        ("2025-03-31", 30, "2025-05-01", "Q1", "10-Q"),
+        ("2025-06-30", 70, "2025-08-01", "Q2", "10-Q"),
+        ("2025-09-30", 100, "2025-11-01", "Q3", "10-Q"),
+        ("2025-12-31", 150, "2026-02-15", "FY", "10-K"),
+    ]:
+        rows.append(fact("NetCashProvidedByUsedInOperatingActivities", val, "2025-01-01", end, filed, fp, form))
+    # Balance sheet, with Q1 assets later restated in the 10-K comparatives
+    rows.append(fact("Assets", 1000, None, "2025-03-31", "2025-05-01"))
+    rows.append(fact("Assets", 999, None, "2025-03-31", "2026-02-15", "FY", "10-K"))
+    rows.append(fact("Assets", 1100, None, "2025-12-31", "2026-02-15", "FY", "10-K"))
+    return pd.DataFrame(rows)
+
+
+def test_quarters_derived_from_year_to_date(facts):
+    pit, latest = build_fundamentals(facts, save=False)
+    q = latest.set_index("period_end")
+    # Each cash flow quarter = this year-to-date minus the previous one
+    assert q.loc["2025-06-30", "q_operating_cash_flow"] == 40
+    assert q.loc["2025-09-30", "q_operating_cash_flow"] == 30
+    assert q.loc["2025-12-31", "q_operating_cash_flow"] == 50
+    assert q.loc["2025-12-31", "ttm_operating_cash_flow"] == 150
+    assert q.loc["2025-12-31", "ttm_revenue"] == 460
+
+
+def test_point_in_time_keeps_original_values(facts):
+    pit, latest = build_fundamentals(facts, save=False)
+    p = pit.set_index("period_end")
+    l = latest.set_index("period_end")
+    assert p.loc["2025-03-31", "total_assets"] == 1000   # as first published
+    assert l.loc["2025-03-31", "total_assets"] == 999    # restated later
+    assert p.loc["2025-03-31", "available_date"] == pd.Timestamp("2025-05-01")
+    assert p.loc["2025-12-31", "available_date"] == pd.Timestamp("2026-02-15")
+
+
+def test_wrong_currency_and_forms_ignored(facts):
+    extra = pd.DataFrame([fact("Revenues", 9999, "2025-01-01", "2025-03-31", "2025-05-01", unit="EUR")])
+    pit, latest = build_fundamentals(pd.concat([facts, extra]), save=False)
+    assert latest.set_index("period_end").loc["2025-03-31", "q_revenue"] == 100

@@ -1,0 +1,316 @@
+# Standard line items built from SEC XBRL concepts.
+# For each item, concepts are tried in order; the first one a company
+# reports for a period wins (companies tag the same thing differently).
+# kind: flow (income/cash flow, has a period) or stock (balance sheet, a date)
+# unit: money (company's reporting currency), shares, per_share, any
+
+revenue:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:Revenues, us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,
+             us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax, us-gaap:SalesRevenueNet,
+             us-gaap:SalesRevenueGoodsNet, us-gaap:SalesRevenueServicesNet, ifrs-full:Revenue, us-gaap:RevenuesNetOfInterestExpense]
+cost_of_revenue:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:CostOfRevenue, us-gaap:CostOfGoodsAndServicesSold, us-gaap:CostOfGoodsSold, ifrs-full:CostOfSales]
+gross_profit:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:GrossProfit, ifrs-full:GrossProfit]
+sga:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:SellingGeneralAndAdministrativeExpense]
+rnd:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:ResearchAndDevelopmentExpense]
+operating_expenses:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:OperatingExpenses]
+operating_income:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:OperatingIncomeLoss, ifrs-full:ProfitLossFromOperatingActivities]
+interest_expense:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:InterestExpense, us-gaap:InterestExpenseNonoperating, ifrs-full:FinanceCosts]
+pretax_income:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest, us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments, ifrs-full:ProfitLossBeforeTax]
+income_tax:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:IncomeTaxExpenseBenefit, ifrs-full:IncomeTaxExpenseContinuingOperations]
+net_income:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:NetIncomeLoss, ifrs-full:ProfitLossAttributableToOwnersOfParent, ifrs-full:ProfitLoss]
+net_income_common:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic]
+eps_diluted:
+  kind: flow
+  unit: per_share
+  concepts: [us-gaap:EarningsPerShareDiluted, ifrs-full:DilutedEarningsLossPerShare]
+eps_basic:
+  kind: flow
+  unit: per_share
+  concepts: [us-gaap:EarningsPerShareBasic, ifrs-full:BasicEarningsLossPerShare]
+shares_diluted_avg:
+  kind: flow
+  unit: shares
+  concepts: [us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding, ifrs-full:AdjustedWeightedAverageShares]
+shares_basic_avg:
+  kind: flow
+  unit: shares
+  concepts: [us-gaap:WeightedAverageNumberOfSharesOutstandingBasic, ifrs-full:WeightedAverageShares]
+impairments:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:AssetImpairmentCharges, us-gaap:GoodwillImpairmentLoss]
+
+# Cash flow
+operating_cash_flow:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:NetCashProvidedByUsedInOperatingActivities, ifrs-full:CashFlowsFromUsedInOperatingActivities]
+investing_cash_flow:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:NetCashProvidedByUsedInInvestingActivities]
+financing_cash_flow:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:NetCashProvidedByUsedInFinancingActivities]
+capex:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:PaymentsToAcquirePropertyPlantAndEquipment, us-gaap:PaymentsToAcquireProductiveAssets,
+             ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities, us-gaap:PaymentsToAcquireOtherPropertyPlantAndEquipment, us-gaap:PaymentsToAcquireOilAndGasPropertyAndEquipment, us-gaap:PaymentsToAcquireOilAndGasProperty, us-gaap:PaymentsForCapitalImprovements, us-gaap:PaymentsForConstructionInProcess]
+depreciation_amortization:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:DepreciationDepletionAndAmortization, us-gaap:DepreciationAndAmortization, us-gaap:Depreciation, us-gaap:DepreciationAmortizationAndAccretionNet, us-gaap:UtilitiesOperatingExpenseDepreciationAndAmortization, ifrs-full:AdjustmentsForDepreciationAndAmortisationExpense]
+amortization_intangibles:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:AmortizationOfIntangibleAssets]
+stock_based_comp:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:ShareBasedCompensation, us-gaap:AllocatedShareBasedCompensationExpense, ifrs-full:AdjustmentsForSharebasedPayments]
+buybacks:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:PaymentsForRepurchaseOfCommonStock, ifrs-full:PaymentsToAcquireOrRedeemEntitysShares]
+dividends_paid:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:PaymentsOfDividendsCommonStock, us-gaap:PaymentsOfDividends, ifrs-full:DividendsPaidClassifiedAsFinancingActivities]
+stock_issued:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:ProceedsFromIssuanceOfCommonStock]
+acquisitions:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:PaymentsToAcquireBusinessesNetOfCashAcquired]
+
+# Balance sheet
+total_assets:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:Assets, ifrs-full:Assets]
+current_assets:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:AssetsCurrent, ifrs-full:CurrentAssets]
+total_liabilities:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:Liabilities, ifrs-full:Liabilities]
+current_liabilities:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:LiabilitiesCurrent, ifrs-full:CurrentLiabilities]
+equity:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:StockholdersEquity, ifrs-full:Equity, ifrs-full:EquityAttributableToOwnersOfParent]
+equity_incl_nci:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest]
+minority_interest:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:MinorityInterest]
+cash:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:CashAndCashEquivalentsAtCarryingValue,
+             us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents,
+             ifrs-full:CashAndCashEquivalents]
+short_term_investments:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:ShortTermInvestments, us-gaap:MarketableSecuritiesCurrent]
+receivables:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:AccountsReceivableNetCurrent, ifrs-full:TradeAndOtherCurrentReceivables]
+inventory:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:InventoryNet, ifrs-full:Inventories]
+ppe_net:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:PropertyPlantAndEquipmentNet, ifrs-full:PropertyPlantAndEquipment]
+ppe_gross:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:PropertyPlantAndEquipmentGross]
+goodwill:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:Goodwill, ifrs-full:Goodwill]
+intangibles:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:IntangibleAssetsNetExcludingGoodwill, ifrs-full:IntangibleAssetsOtherThanGoodwill]
+accounts_payable:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:AccountsPayableCurrent]
+deferred_revenue:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:ContractWithCustomerLiabilityCurrent, us-gaap:DeferredRevenueCurrent]
+long_term_debt_noncurrent:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:LongTermDebtNoncurrent, ifrs-full:LongtermBorrowings, ifrs-full:NoncurrentPortionOfNoncurrentBorrowings]
+long_term_debt_total:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:LongTermDebt]
+debt_current:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:LongTermDebtCurrent, us-gaap:DebtCurrent, ifrs-full:CurrentPortionOfLongtermBorrowings]
+short_term_borrowings:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:ShortTermBorrowings, us-gaap:CommercialPaper, ifrs-full:ShorttermBorrowings]
+operating_lease_liability:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:OperatingLeaseLiability, us-gaap:OperatingLeaseLiabilityNoncurrent]
+pension_funded_status:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:DefinedBenefitPlanFundedStatusOfPlan]
+retained_earnings:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:RetainedEarningsAccumulatedDeficit]
+shares_outstanding_bs:
+  kind: stock
+  unit: shares
+  concepts: [us-gaap:CommonStockSharesOutstanding]
+
+# Banks
+bank_interest_income:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:InterestAndDividendIncomeOperating]
+bank_interest_expense_deposits:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:InterestExpenseDeposits]
+net_interest_income:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:InterestIncomeExpenseNet]
+provision_credit_losses:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:ProvisionForLoanLeaseAndOtherLosses, us-gaap:ProvisionForCreditLosses,
+             us-gaap:ProvisionForLoanAndLeaseLosses]
+noninterest_income:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:NoninterestIncome]
+noninterest_expense:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:NoninterestExpense]
+loans_net:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:LoansAndLeasesReceivableNetReportedAmount,
+             us-gaap:FinancingReceivableExcludingAccruedInterestAfterAllowanceForCreditLoss]
+allowance_credit_losses:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:FinancingReceivableAllowanceForCreditLosses]
+deposits:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:Deposits]
+
+# Insurance
+premiums_earned:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:PremiumsEarnedNet]
+claims_incurred:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:PolicyholderBenefitsAndClaimsIncurredNet]
+claims_reserve:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:LiabilityForClaimsAndClaimsAdjustmentExpense]
+
+# Real estate
+real_estate_net:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:RealEstateInvestmentPropertyNet]
+real_estate_accumulated_depreciation:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:RealEstateInvestmentPropertyAccumulatedDepreciation]
+gain_on_sale_real_estate:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:GainLossOnSaleOfPropertiesNetOfApplicableIncomeTaxes,
+             us-gaap:GainsLossesOnSalesOfInvestmentRealEstate]
+
+# Oil and gas (reported once a year)
+oil_gas_standardized_measure:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:StandardizedMeasureOfDiscountedFutureNetCashFlowsRelatingToProvedOilAndGasReserves]
+proved_reserves:
+  kind: stock
+  unit: any
+  concepts: [us-gaap:ProvedDevelopedAndUndevelopedReservesNet]
+exploration_expense:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:ExplorationExpense,
+             us-gaap:ResultsOfOperationsExpenseExplorationAbandonmentsDryHolesAndOtherAmortization]
+real_estate_acquisitions:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:PaymentsToAcquireCommercialRealEstate, us-gaap:PaymentsToAcquireRealEstate,
+             us-gaap:PaymentsToDevelopRealEstateAssets]
