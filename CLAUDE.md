@@ -93,20 +93,47 @@ A system that scans US stocks, finds stocks trading below or above fair value
      American Superconductor lease called finance lease, Cadiz related-party
      debt (debatable). Debt found for 8/10 debt-unknown companies (other 2,
      UTHR and Pandora, truly have no debt).
-   - a) DONE 2026-11-30: `python -m scanner extract-debt prepare|submit|collect`
-     ran on all 129 `not_valued_debt_unknown` companies (121 with a recent
-     10-Q/10-K/20-F; 8 Canadian 40-F filers skipped: DNN, BTE, WPM, SVM, FSM,
-     BLDP, SKE, HSLV). Cost $0.41. Saved as table `debt_extracted`; used by
-     `analyze` only where XBRL debt is missing, same period end and currency
-     (`debt_from_text` flag). Result: debt-unknown 129 -> 37, valued
-     2,592 -> 2,652. Rules: empty debt list = zero debt only if Claude saw the
-     balance sheet (`balance_sheet_found`; 6 foreign filers had no balance
-     sheet in the text and stay unknown: EC, CHKP, ENIC, EDN, BVN + stale
-     filings). 15 foreign filers not joined: our XBRL fundamentals end a year
-     earlier than their latest 20-F (separate issue, not fixed).
-   - Open question for the user: captive-finance companies (Ford, PACCAR,
-     Textron; GM already via XBRL) now carry their finance-arm debt in the
-     DCF, which pushes fair value down; a finance-arm adjustment may be needed.
+   - a) DONE 2026-11-30 — debt for companies without a usable XBRL debt tag:
+     `python -m scanner extract-debt prepare|submit|collect` (latest
+     10-Q/10-K/20-F text) plus a retry on R pages (`extract.r_pages_text`,
+     SEC's XBRL-rendered statements; used for 40-F filers and 20-Fs whose
+     balance sheet is not in the main text). Runs combined into table
+     `debt_extracted`; `analyze` uses it only where XBRL debt is missing,
+     same period end, converted if the currency differs (`debt_from_text`
+     flag + warning). Label rules after Claude (`extract.line_kind`): film /
+     royalty / derivative / sale-leaseback lines -> other obligations, a
+     lease line without "finance"/"capital" -> operating (dropped). Test v3
+     re-scored with the rules: debt 34/40. Empty debt list = zero only if
+     Claude saw the balance sheet (`balance_sheet_found`). Debt-unknown
+     129 -> 2 (AUGO no R pages, HSLV period mismatch). Cost ~$0.42.
+   - DONE 2026-11-30 — SEC companyfacts was missing the latest filing's
+     numbers for ~1 in 3 foreign filers (112 latest 20-Fs incl. TSMC, 13
+     40-Fs, some 10-K/10-Q), so their statements were a year old. New step
+     `sec-instances` (in `all`, after `sec`) reads the filing's own XBRL
+     instance (`sources/xbrl_instance.py`) -> table `sec_facts_instances`,
+     added by `fundamentals`. Latest period moved forward for 165 companies.
+   - DONE 2026-11-30 — FX for 25 currencies FRED lacks (ARS, CLP, PHP, IDR,
+     KZT, TRY, VND...) from Yahoo, 5-day median (`fx.collect_yahoo_fx`, run
+     in the `macro` step, table `fx_yahoo`). Before this those companies
+     could not be valued at all.
+   - DONE 2026-11-30 (user approved) — captive finance arms valued apart
+     (`captive.py`, `python -m scanner captive prepare|submit|collect`, not in
+     `all` because it costs ~$0.06). Claude reads the parent's latest filing:
+     finance-arm debt / cash / equity / net income and the industrial side's
+     debt / cash / revenue / operating cash flow / capex; finance arms' own
+     SEC filings fill missing equity / income. Sum of the parts: industrial
+     debt and cash only; DCF margin = min(consolidated less arm profit,
+     industrial FCF margin); only equity multiples in the relative model;
+     finance arm = equity x (ROE-g)/(ke-g), P/B clipped 0.5-2. Applied to
+     CAT, F, GM, DE, PCAR, CNH, HOG, SNA; TM, HMC, STLA, KMX could not be
+     separated (no arm equity) -> `needs_review`; IBM, TXT arm small or
+     incomplete -> unchanged. Warnings: captive_finance_sum_of_parts /
+     captive_finance_not_separated.
+   - Known model issues (not fixed, for the user to decide): automotive
+     peers include TSLA/RIVN, so P/E-based relative values for GM (+183%)
+     and others are too high; Ford has no fair value (industrial FCF
+     negative in 2026, no positive earnings). Valued 2,694 of 3,088,
+     rankable 2,521, needs_review 174.
    - **next**: b) oil & gas PV-10 and proved reserves; c) text KPIs.
    - `prices_benchmarks` (SPY, QQQ, sector ETFs) is now built by the
      `prices` step (was missing from code; analyze failed on rebuild).

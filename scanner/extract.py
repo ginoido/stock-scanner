@@ -373,6 +373,23 @@ def collect(name: str = "extract_test", run: str = "v3", wait: bool = True) -> p
 
 # ---------------------------------------------------------------- accuracy
 
+OTHER_OBLIGATION = re.compile(r"film|programming|content obligation|royalt|revenue interest|"
+                              r"derivative|sale.?leaseback|financing obligation|deferred purchase", re.I)
+FINANCE_LEASE = re.compile(r"financ\w* lease|capital lease|finance obligation", re.I)
+
+
+def line_kind(label: str, kind: str | None) -> str | None:
+    """Fixed rules on the line label, applied after Claude: debt-like items
+    that are not borrowings go to other_obligation; a lease line that does not
+    say finance / capital is an operating lease and is dropped."""
+    label = label or ""
+    if OTHER_OBLIGATION.search(label):
+        return "other_obligation"
+    if re.search(r"lease", label, re.I) and not FINANCE_LEASE.search(label):
+        return None if kind in ("finance_lease", "debt") else kind
+    return kind
+
+
 def debt_totals(debt_lines_json) -> dict:
     """Sums the listed debt lines (as printed, before scale)."""
     try:
@@ -387,9 +404,12 @@ def debt_totals(debt_lines_json) -> dict:
         amt = ln.get("amount")
         if not isinstance(amt, (int, float)):
             continue
-        if ln.get("kind") == "other_obligation":
+        kind = line_kind(ln.get("label", ""), ln.get("kind"))
+        if kind is None:
+            continue
+        if kind == "other_obligation":
             tot["other_obligations"] += amt
-        elif ln.get("kind") == "finance_lease":
+        elif kind == "finance_lease":
             tot["finance_leases"] += amt
         elif ln.get("section") == "current":
             tot["short_term_debt"] += amt

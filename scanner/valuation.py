@@ -288,9 +288,16 @@ def relative(s: pd.DataFrame) -> pd.DataFrame:
     net_debt = s["total_debt"].fillna(0) - s["cash_and_investments"].fillna(0) \
         + col(s, "minority").fillna(0)
     sets = s["sub_industry"].map(multiple_set)
+    # Captive-finance companies: consolidated EBITDA / sales include the
+    # finance arm, but their debt is the industrial debt only, so EV-based
+    # multiples would overstate them; use only the equity-based ones (P/E,
+    # P/B, P/FCF), which price the whole company.
+    captive = col(s, "captive_adjusted").fillna(False).astype(bool)
     implied = {case: [] for case in ("p25", "p50", "p75")}
     for mult, (metric, is_ev) in IMPLIED.items():
         applies = sets.map(lambda lst: mult in lst)
+        if is_ev:
+            applies = applies & ~captive
         if not applies.any():
             continue
         stats = peer_stats(s[applies], mult)
@@ -380,6 +387,10 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         "models_disagree": (np.maximum(s["dcf_base"].fillna(s["er_base"]), 1) /
                             np.maximum(s["rel_base"], 1)).pipe(lambda r: (r > 3) | (r < 1 / 3))
                            & s["rel_base"].notna() & s["dcf_base"].fillna(s["er_base"]).notna(),
+        # Sum of the parts with a finance arm valued like a bank: an approximation
+        "captive_finance_sum_of_parts": col(s, "captive_adjusted").fillna(False).astype(bool),
+        "captive_finance_not_separated": col(s, "captive_unadjusted").fillna(False).astype(bool),
+        "debt_from_filing_text": col(s, "debt_from_text").fillna(False).astype(bool),
         "commodity_price_dependent": s["sub_industry"].isin(
             ["oil_gas_exploration_production", "oil_integrated_or_refining", "oil_gas_services",
              "coal", "metals_mining"]),

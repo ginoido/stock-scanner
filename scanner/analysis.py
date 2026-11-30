@@ -9,7 +9,7 @@ import logging
 import numpy as np
 import pandas as pd
 
-from . import fx, metrics as M, store, valuation as V
+from . import captive, fx, metrics as M, store, valuation as V
 
 log = logging.getLogger(__name__)
 
@@ -73,6 +73,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     u = store.load_table("universe")
     snap = snap.merge(u[["cik", "ticker", "name", "sector", "sub_industry", "market_cap",
                          "market_cap_source", "price", "avg_dollar_volume"]], on="cik")
+    snap = captive.adjust_snapshot(snap)   # finance arms valued apart
     snap = M.valuation_multiples(snap)
     if store.has_table("clinical_trials"):
         snap = snap.merge(V.pipeline_features(store.load_table("clinical_trials")), on="cik", how="left")
@@ -82,9 +83,15 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap["beta_raw"] = snap["ticker"].map(V.betas(prices, bench, as_of))
     rf, erp = risk_free(as_of), equity_risk_premium(as_of)
     snap = V.cost_of_capital(snap, rf, erp)
-    snap = pd.concat([snap, V.dcf(snap, rf), V.excess_return(snap, rf), V.relative(snap),
+    dcf = V.dcf(snap, rf)
+    fin_value = captive.finance_arm_value(snap, rf)
+    dcf = dcf.add(fin_value, axis=0)   # sum of the parts for captive-finance companies
+    snap["finance_arm_value"] = fin_value.where(snap["captive_adjusted"])
+    snap = pd.concat([snap, dcf, V.excess_return(snap, rf), V.relative(snap),
                       V.biotech(snap)], axis=1)
     snap = pd.concat([snap, V.combine(snap)], axis=1)
+    # captive finance arm not separated: value unreliable, keep out of rankings
+    snap["needs_review"] = snap["needs_review"].fillna(False).astype(bool) | snap["captive_unadjusted"]
     snap["warnings"] = V.warnings(snap)
     snap["fx_missing"] = snap["currency"] != "USD"
     for c in [c for c in snap.columns if c.startswith("fair_value") or c in ("upside",)]:

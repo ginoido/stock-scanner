@@ -18,6 +18,7 @@
     python -m scanner status          # what has been collected
     python -m scanner extract-test prepare|submit|collect   # Claude API test
     python -m scanner extract-debt prepare|submit|collect   # debt for debt-unknown companies
+    python -m scanner captive prepare|submit|collect        # finance arms (Ford Credit...)
 """
 from __future__ import annotations
 
@@ -166,6 +167,14 @@ def cmd_extract_debt(args):
         extract.apply_debt()
 
 
+def cmd_captive(args):
+    """Claude API: finance-arm numbers of captive-finance companies."""
+    from . import captive
+    action = args.action or "prepare"
+    {"prepare": captive.prepare, "submit": captive.submit,
+     "collect": captive.collect, "build": captive.build}[action]()
+
+
 def cmd_status(args):
     from .settings import CLEAN_DIR
     for path in sorted(CLEAN_DIR.glob("*.parquet")):
@@ -184,6 +193,7 @@ COMMANDS = {
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
     "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
+    "captive": cmd_captive,
 }
 
 
