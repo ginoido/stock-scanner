@@ -60,6 +60,27 @@ def add_extracted_debt(fund: pd.DataFrame) -> pd.DataFrame:
     return fund.drop(columns="_ext_currency")
 
 
+def fix_market_cap(snap: pd.DataFrame, tolerance: float = 1.5) -> pd.DataFrame:
+    """Our market cap counts the shares in the filing (or Yahoo's quote at the
+    time the list was built). For companies with several share classes or
+    exchangeable units (Up-C: IBKR, BX, TPG...) and after a merger or
+    spin-off that changed the share count (KMB, WAT, SNDK), it can be far too
+    low, which inflates the upside. When Yahoo's latest all-class market cap
+    is more than `tolerance` times ours, use it (flag market_cap_replaced)."""
+    snap["market_cap_replaced"] = False
+    if not store.has_table("yahoo_info"):
+        return snap
+    y = store.load_table("yahoo_info", columns=["ticker", "marketCap"]).drop_duplicates("ticker")
+    ym = pd.to_numeric(y.set_index("ticker")["marketCap"].replace("nan", np.nan), errors="coerce")
+    ym = snap["ticker"].map(ym)
+    low = ym > tolerance * snap["market_cap"]
+    snap.loc[low, "market_cap"] = ym[low]
+    snap.loc[low, "market_cap_source"] = "yahoo_all_classes"
+    snap["market_cap_replaced"] = low
+    log.info("Market cap replaced by Yahoo all-class value for %d companies", int(low.sum()))
+    return snap
+
+
 def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFrame:
     as_of = as_of or pd.Timestamp.today().normalize()
     fund = add_extracted_debt(store.load_table("fundamentals_latest"))
@@ -73,6 +94,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     u = store.load_table("universe")
     snap = snap.merge(u[["cik", "ticker", "name", "sector", "sub_industry", "market_cap",
                          "market_cap_source", "price", "avg_dollar_volume"]], on="cik")
+    snap = fix_market_cap(snap)
     snap = captive.adjust_snapshot(snap)   # finance arms valued apart
     snap = M.valuation_multiples(snap)
     if store.has_table("clinical_trials"):

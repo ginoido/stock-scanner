@@ -147,9 +147,29 @@ A system that scans US stocks, finds stocks trading below or above fair value
      tariff / EV / cycle risk. Stage 3 calibration should judge such cases.
      Ford has no fair value (industrial FCF negative in 2026, no positive
      earnings). Valued 2,694 of 3,088.
-   - Still open: debt unknown for AUGO, HSLV; finance arm not separated for
-     TM, HMC, STLA, KMX (needs_review); ~170 extreme results in
-     needs_review.
+   - DONE 2026-11-30 (user: "solve the open issues"):
+     - Debt unknown 2 -> 0: HSLV changed its fiscal year (15-month period,
+       now annualized as a "TP" period in `fundamentals.build_flows`); AUGO's
+       XBRL is only in its 20-F/A (retry now picks amended filings).
+     - Captive: 3 runs at effort high with a 2-of-3 agreement rule (single
+       low-effort runs were unstable). Toyota, Caterpillar, CarMax
+       (equity estimated = receivables - debt), Textron now separated. Honda
+       and Stellantis really print no finance-arm split -> stay needs_review.
+     - Vehicle makers (SIC 3711) are their own group `auto_manufacturers`,
+       valued only on DCF + P/B justified by their own ROE (peer multiples of
+       Tesla / Ferrari / EV start-ups mean nothing for Toyota / GM). Parts
+       suppliers stay in `automotive`.
+     - `analysis.fix_market_cap`: market cap replaced by Yahoo's all-class
+       value when that is >1.5x ours (Up-C / several share classes: IBKR, BX,
+       TPG...; share count changed by a merger: KMB, WAT, SNDK). 45 companies,
+       warning `market_cap_all_classes`.
+     - Extreme results (upside >300% or < -90%): 165, kept in needs_review.
+       Checked against Yahoo: most are foreign filers where Yahoo's own P/B
+       is wrong (currency mix, e.g. Ecopetrol), distressed companies valued
+       at 0, or genuine model-vs-market disagreements; they need case-by-case
+       review (website "why this could be wrong").
+     - Known model view, not a data error: DCF sees GM (+90%) and Toyota
+       (+89%) as cheap because of high real FCF; stage 3 to judge.
    - **next**: b) oil & gas PV-10 and proved reserves; c) text KPIs.
    - `prices_benchmarks` (SPY, QQQ, sector ETFs) is now built by the
      `prices` step (was missing from code; analyze failed on rebuild).

@@ -430,6 +430,8 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         "captive_finance_sum_of_parts": col(s, "captive_adjusted").fillna(False).astype(bool),
         "captive_finance_not_separated": col(s, "captive_unadjusted").fillna(False).astype(bool),
         "debt_from_filing_text": col(s, "debt_from_text").fillna(False).astype(bool),
+        # several share classes / units, or share count changed by a merger
+        "market_cap_all_classes": col(s, "market_cap_replaced").fillna(False).astype(bool),
         "commodity_price_dependent": s["sub_industry"].isin(
             ["oil_gas_exploration_production", "oil_integrated_or_refining", "oil_gas_services",
              "coal", "metals_mining"]),
