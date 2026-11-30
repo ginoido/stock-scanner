@@ -75,10 +75,11 @@ def missing_sic_code(row) -> str:
     closed-end funds (N-CSR reports) are excluded, banks that report only to
     the FDIC are banks, and the rest that file 10-Ks are BDCs (credit funds)."""
     sic = row.sic if isinstance(row.sic, str) else ""
-    if sic:
-        return sic
+    # A fund is a fund whatever SIC code it carries (some use 9999 etc.)
     if getattr(row, "files_fund_reports", False) and not getattr(row, "files_10k", False):
         return "FUND"
+    if sic and sic != "0000":
+        return sic
     if re.search(r"\bbank\b|bancorp|bancshares", str(row.name), re.IGNORECASE):
         return "6022"
     if getattr(row, "files_10k", False):
