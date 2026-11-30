@@ -38,7 +38,11 @@ A system that scans US stocks, finds stocks trading below or above fair value
 
 ## Environment
 - Cloud environment `stock-scanner`: network allows the data hosts.
-- Environment variables set by the user: `SEC_USER_AGENT`, `ANTHROPIC_API_KEY`.
+- Environment variables set by the user: `SEC_USER_AGENT`, `SCANNER_ANTHROPIC_API_KEY`.
+  The Claude API key is read from `SCANNER_ANTHROPIC_API_KEY` (the name
+  `ANTHROPIC_API_KEY` is reserved by the session and hidden from commands).
+  Pass it to the SDK explicitly: `anthropic.Anthropic(api_key=os.environ["SCANNER_ANTHROPIC_API_KEY"])`.
+  Never print it.
 - Data lives in `data/` (git-ignored, ~1.5 GB) and is lost when the session's
   machine is reclaimed. Rebuild it with `python -m scanner all` (about 1 hour).
   Stage 7 will give data a permanent home.
@@ -52,7 +56,7 @@ A system that scans US stocks, finds stocks trading below or above fair value
      pipeline model, FX, predecessor CIKs, FDIC-only banks, data guards
      (`valuation.py`, `analysis.py`). Accuracy vs Yahoo on 300 companies:
      market cap 96%, revenue 87%, net income 84%, cash 81%, debt 72%.
-   - **next**: Claude API extraction (`ANTHROPIC_API_KEY` in env):
+   - **next**: Claude API extraction (`SCANNER_ANTHROPIC_API_KEY` in env):
      a) debt / net income for ~125 companies with company-specific XBRL tags
         (Ford, GM, Textron, Hertz...), flagged `debt_missing`;
      b) oil & gas PV-10 and proved reserves;
