@@ -28,6 +28,10 @@ updated.
 A system that scans US stocks, finds stocks trading below or above fair value
 (long / short), and gives the **probability that the conclusion is right**
 (calibrated on history, stage 3). Not investment advice.
+**The system must run continuously, not once** (user, 2026-11-30): it keeps
+re-valuing companies and keeps finding under / over-valued stocks as prices
+and filings change. Every step must therefore work incrementally (new prices
+daily, new filings as they come, Claude only on new filings) — see stage 7.
 
 ## Agreed decisions
 - Universe: US common stocks on Nasdaq/NYSE/CBOE, market cap > $300M, average
