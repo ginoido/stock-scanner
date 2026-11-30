@@ -46,6 +46,10 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
     with sentiment) — buy at stage 3.
   - EODHD "Fundamentals" one month only (~$60) at stage 3, to download
     historical macro consensus (actual vs forecast since 2019), then cancel.
+    In that month also cross-check the foreign filers' interim numbers that
+    Claude read from 6-Ks (Yahoo quarterly statements are blocked, HTTP 401).
+    The $20 EOD plan has prices / news only, no financial statements (check
+    the plan page at purchase). Foreign statements stay SEC + Claude.
   - Claude API (user's key, spend cap $10/month, alert at $5): text
     extraction with claude-haiku-5-5 via the Batch API. Test on ~50 filings
     first and check accuracy before running on everything.
