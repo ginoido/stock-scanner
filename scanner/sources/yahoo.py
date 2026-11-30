@@ -135,19 +135,68 @@ def ticker_details(ticker: str) -> dict[str, pd.DataFrame]:
     return out
 
 
-def collect_details(tickers: list[str], pause: float = 0.5) -> None:
+def _as_text(df: pd.DataFrame) -> pd.DataFrame:
+    # mixed-type object columns break parquet; store them as text
+    for col in df.columns:
+        if df[col].dtype == object:
+            df[col] = df[col].astype(str)
+    return df
+
+
+def collect_details(tickers: list[str], pause: float = 0.5, save_every: int = 250,
+                    max_age_hours: float = 24) -> None:
+    """Downloads Yahoo details ticker by ticker. Progress is saved every
+    save_every tickers, so if the run is stopped, running it again continues
+    where it stopped (if the saved parts are less than max_age_hours old).
+    At the end the parts are joined into the yahoo_* tables."""
+    import json
+    import shutil
+    parts_dir = store.raw_path("yahoo_parts", "x").parent
+    progress_file = parts_dir / "progress.json"
+    done: set[str] = set()
+    prog = json.loads(progress_file.read_text()) if progress_file.exists() else None
+    if prog and time.time() - prog["started"] < max_age_hours * 3600:
+        done = set(prog["done"])
+        log.info("Yahoo details: resuming, %d tickers already saved", len(done))
+    else:  # fresh start: drop old or half-written parts
+        shutil.rmtree(parts_dir, ignore_errors=True)
+        parts_dir.mkdir(parents=True)
+        prog = {"started": time.time(), "done": []}
+
+    todo = [t for t in tickers if t not in done]
     tables: dict[str, list[pd.DataFrame]] = {}
-    for i, tk in enumerate(tickers, 1):
+    batch: list[str] = []
+
+    def flush():
+        if not batch:
+            return
+        n = len(list(parts_dir.glob("part_*")))
+        part = parts_dir / f"part_{n:04d}"
+        part.mkdir(parents=True, exist_ok=True)
+        for name, frames in tables.items():
+            _as_text(pd.concat(frames, ignore_index=True)).to_parquet(part / f"{name}.parquet", index=False)
+        prog["done"].extend(batch)
+        progress_file.write_text(json.dumps(prog))
+        tables.clear()
+        batch.clear()
+
+    for i, tk in enumerate(todo, 1):
         for name, df in ticker_details(tk).items():
             tables.setdefault(name, []).append(df)
+        batch.append(tk)
         if i % 50 == 0:
-            log.info("Yahoo details: %d / %d", i, len(tickers))
+            log.info("Yahoo details: %d / %d", len(done) + i, len(tickers))
+        if len(batch) >= save_every:
+            flush()
         time.sleep(pause)
-    for name, frames in tables.items():
-        df = pd.concat(frames, ignore_index=True)
-        # mixed-type object columns break parquet; store them as text
-        for col in df.columns:
-            if df[col].dtype == object:
-                df[col] = df[col].astype(str)
-        store.save_table(df, f"yahoo_{name}")
-    log.info("Yahoo details saved for %d tickers", len(tickers))
+    flush()
+
+    # join all parts into the final tables
+    joined: dict[str, list[pd.DataFrame]] = {}
+    for part in sorted(parts_dir.glob("part_*")):
+        for f in part.glob("*.parquet"):
+            joined.setdefault(f.stem, []).append(pd.read_parquet(f))
+    for name, frames in joined.items():
+        store.save_table(_as_text(pd.concat(frames, ignore_index=True)), f"yahoo_{name}")
+    shutil.rmtree(parts_dir)
+    log.info("Yahoo details saved for %d tickers", len(prog["done"]))

@@ -110,3 +110,29 @@ def test_clean_name_for_predecessors():
     assert clean_name("ExxonMobil Holdings Corp") == clean_name("EXXON MOBIL CORP")
     assert clean_name("Navient Holdings, Inc.") == clean_name("Navient LLC")
     assert clean_name("Uranium Royalty Corp. /CA") == clean_name("Uranium Royalty Corp.")
+
+
+def test_yahoo_details_resume(tmp_path, monkeypatch):
+    import pandas as pd
+    from scanner import settings, store
+    from scanner.sources import yahoo
+    monkeypatch.setattr(store, "RAW_DIR", tmp_path / "raw")
+    monkeypatch.setattr(store, "CLEAN_DIR", tmp_path / "clean")
+    calls = []
+
+    def fake(tk):
+        calls.append(tk)
+        if tk == "C" and calls.count("C") == 1:
+            raise RuntimeError("stopped")
+        return {"info": pd.DataFrame({"ticker": [tk], "x": [1]})}
+
+    monkeypatch.setattr(yahoo, "ticker_details", fake)
+    try:
+        yahoo.collect_details(["A", "B", "C", "D"], pause=0, save_every=2)
+    except RuntimeError:
+        pass
+    assert not store.has_table("yahoo_info")
+    yahoo.collect_details(["A", "B", "C", "D"], pause=0, save_every=2)
+    assert calls == ["A", "B", "C", "C", "D"]        # A, B not downloaded again
+    assert sorted(store.load_table("yahoo_info")["ticker"]) == ["A", "B", "C", "D"]
+    assert not (tmp_path / "raw" / "yahoo_parts").exists()
