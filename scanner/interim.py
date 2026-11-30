@@ -232,6 +232,10 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
     matches the company's statements and the period is newer than the last
     statements."""
     concepts = _concepts()
+    last = store.load_table("fundamentals_latest", columns=["cik", "period_end", "ttm_revenue",
+                                                            "ttm_net_income"])
+    last = last.sort_values("period_end").groupby("cik").tail(1).set_index("cik")
+    checks = []
     facts = store.load_table("sec_facts", columns=["cik", "taxonomy"])
     tax_of = facts[facts["taxonomy"].isin(["us-gaap", "ifrs-full"])].groupby("cik")["taxonomy"].agg(
         lambda t: t.value_counts().index[0])
@@ -248,8 +252,13 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
                 continue
             if (r.get("currency") or "").upper() != (r.get("stmt_currency") or "").upper():
                 continue   # interim report in another currency than the statements
-            tax = tax_of.get(r["cik"], "ifrs-full")
             scale = SCALES.get(r.get("scale"), 1)
+            problem = sanity(r, scale, last)
+            checks.append({"cik": r["cik"], "ticker": r["ticker"], "accessionNumber": r["accessionNumber"],
+                           "period_end": end, "problem": problem})
+            if problem:
+                continue
+            tax = tax_of.get(r["cik"], "ifrs-full")
             start = (end - pd.DateOffset(months=months)) + pd.Timedelta(days=1)
             prior_end, prior_start = end - pd.DateOffset(years=1), start - pd.DateOffset(years=1)
             fp = {3: "Q1", 6: "Q2", 9: "Q3"}[months]
@@ -270,8 +279,42 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
     out = pd.DataFrame(rows, columns=["cik", "taxonomy", "concept", "unit", "val", "start", "end",
                                       "fy", "fp", "form", "filed", "accn", "frame"])
     store.save_table(out, "sec_facts_interim")
-    log.info("sec_facts_interim: %d facts for %d companies", len(out), out["cik"].nunique())
+    ch = pd.DataFrame(checks)
+    store.save_table(ch, "interim_checks")
+    log.info("sec_facts_interim: %d facts for %d companies; %d failed the checks (%s)",
+             len(out), out["cik"].nunique(), int(ch["problem"].astype(bool).sum()) if len(ch) else 0,
+             ch.loc[ch["problem"].astype(bool), "problem"].str.split(":").str[0].value_counts().to_dict()
+             if len(ch) else {})
     return out
+
+
+def sanity(r: dict, scale: float, last: pd.DataFrame) -> str:
+    """Empty string if the extraction looks right, else the reason.
+    - the balance sheet must balance: |assets - liabilities - equity| <= 10%
+      of assets (equity of the parent; minority interests are small);
+    - trailing revenue (last fiscal year + this year-to-date - last year's)
+      between 0.5x and 2x the last fiscal year's revenue (a wrong column or
+      scale shows up here);
+    - trailing net income not more than 5x the last year's in absolute size
+      (when last year's is material)."""
+    g = lambda k: (float(r[k]) * scale) if r.get(k) is not None and r.get(k) == r.get(k) else np.nan
+    a, l_, e = g("total_assets_current"), g("total_liabilities_current"), g("equity_current")
+    if not np.isnan(a) and not np.isnan(l_) and not np.isnan(e) and abs(a - l_ - e) > 0.10 * abs(a):
+        return f"balance: assets {a:.3g} vs liabilities + equity {l_ + e:.3g}"
+    prev = last.loc[r["cik"]] if r["cik"] in last.index else None
+    if prev is None:
+        return ""
+    rev_c, rev_p, rev_fy = g("revenue_current"), g("revenue_prior"), prev["ttm_revenue"]
+    if not np.isnan(rev_c) and not np.isnan(rev_p) and rev_fy == rev_fy and rev_fy > 0:
+        ttm = rev_fy + rev_c - rev_p
+        if not 0.5 <= ttm / rev_fy <= 2:
+            return f"revenue: trailing {ttm:.3g} vs last year {rev_fy:.3g}"
+    ni_c, ni_p, ni_fy = g("net_income_current"), g("net_income_prior"), prev["ttm_net_income"]
+    if not np.isnan(ni_c) and not np.isnan(ni_p) and ni_fy == ni_fy and abs(ni_fy) > 0.02 * max(rev_fy or 0, 1):
+        ttm = ni_fy + ni_c - ni_p
+        if abs(ttm) > 5 * abs(ni_fy):
+            return f"net income: trailing {ttm:.3g} vs last year {ni_fy:.3g}"
+    return ""
 
 
 # ---------------------------------------------------------------- accuracy
@@ -312,3 +355,4 @@ def accuracy(names: list[str]) -> pd.DataFrame:
                 rows.append({"ticker": x["ticker"], "field": fld, "claude": got, "xbrl": truth,
                              "ok": bool(abs(got - truth) <= 0.01 * abs(truth)) if got == got else False})
     return pd.DataFrame(rows)
+
