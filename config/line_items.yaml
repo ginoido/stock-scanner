@@ -198,15 +198,15 @@ deferred_revenue:
 long_term_debt_noncurrent:
   kind: stock
   unit: money
-  concepts: [us-gaap:LongTermDebtNoncurrent, ifrs-full:LongtermBorrowings, ifrs-full:NoncurrentPortionOfNoncurrentBorrowings, us-gaap:LongTermDebtAndCapitalLeaseObligations, us-gaap:LongTermNotesPayable, us-gaap:SeniorNotes, us-gaap:ConvertibleNotesPayable, us-gaap:OtherLongTermDebtNoncurrent, us-gaap:ConvertibleDebtNoncurrent, us-gaap:LongTermLineOfCredit]
+  concepts: [us-gaap:LongTermDebtNoncurrent, ifrs-full:LongtermBorrowings, ifrs-full:NoncurrentPortionOfNoncurrentBorrowings, us-gaap:LongTermDebtAndCapitalLeaseObligations, us-gaap:LongTermNotesPayable, us-gaap:SeniorNotes, us-gaap:ConvertibleNotesPayable, us-gaap:OtherLongTermDebtNoncurrent, us-gaap:ConvertibleDebtNoncurrent, us-gaap:LongTermLineOfCredit, ifrs-full:NoncurrentBorrowings]
 long_term_debt_total:
   kind: stock
   unit: money
-  concepts: [us-gaap:LongTermDebt, us-gaap:DebtLongtermAndShorttermCombinedAmount, us-gaap:LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities, us-gaap:SecuredDebt, us-gaap:DebtAndCapitalLeaseObligations, us-gaap:ConvertibleDebt, us-gaap:NotesPayable, us-gaap:DebtInstrumentCarryingAmount]
+  concepts: [us-gaap:LongTermDebt, us-gaap:DebtLongtermAndShorttermCombinedAmount, us-gaap:LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities, us-gaap:SecuredDebt, us-gaap:DebtAndCapitalLeaseObligations, us-gaap:ConvertibleDebt, us-gaap:NotesPayable, us-gaap:DebtInstrumentCarryingAmount, ifrs-full:Borrowings]
 debt_current:
   kind: stock
   unit: money
-  concepts: [us-gaap:LongTermDebtCurrent, us-gaap:DebtCurrent, ifrs-full:CurrentPortionOfLongtermBorrowings, us-gaap:LongTermDebtAndCapitalLeaseObligationsCurrent, us-gaap:LongTermNotesPayableCurrent, us-gaap:NotesPayableCurrent, us-gaap:ConvertibleDebtCurrent, us-gaap:LineOfCredit]
+  concepts: [us-gaap:LongTermDebtCurrent, us-gaap:DebtCurrent, ifrs-full:CurrentPortionOfLongtermBorrowings, us-gaap:LongTermDebtAndCapitalLeaseObligationsCurrent, us-gaap:LongTermNotesPayableCurrent, us-gaap:NotesPayableCurrent, us-gaap:ConvertibleDebtCurrent, us-gaap:LineOfCredit, ifrs-full:CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings]
 short_term_borrowings:
   kind: stock
   unit: money

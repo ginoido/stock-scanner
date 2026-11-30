@@ -28,6 +28,9 @@ KEYS = ["cik", "item"]
 # A value first published more than this many days after the period's own
 # report is not treated as known on the report date (strict point-in-time).
 PIT_GRACE_DAYS = 10
+NO_CARRY = {"ttm_revenue", "ttm_net_income", "ttm_net_income_common", "ttm_operating_cash_flow",
+            "ttm_operating_income", "ttm_pretax_income", "ttm_gross_profit", "ttm_eps_diluted",
+            "ttm_eps_basic"}
 
 
 def line_items() -> pd.DataFrame:
@@ -135,8 +138,40 @@ def build_flows(f: pd.DataFrame, unit_kind: pd.Series) -> tuple[pd.DataFrame, pd
     ttm = qs[["cik", "item", "end", "ttm_val", "ttm_val_latest", "ttm_filed"]].dropna(subset=["ttm_val"])
     ttm = ttm.rename(columns={"ttm_val": "val", "ttm_val_latest": "val_latest", "ttm_filed": "filed"})
     fy_ttm = fy[["cik", "item", "end", "val", "val_latest", "filed"]]
-    ttm = pd.concat([fy_ttm, ttm], ignore_index=True).drop_duplicates(KEYS + ["end"])  # FY wins
+    ytd_ttm = ttm_from_year_to_date(per[per["item"].map(unit_kind) == "money"])
+    # Priority: fiscal year, then four quarters, then last FY + YTD - prior YTD
+    ttm = pd.concat([fy_ttm, ttm, ytd_ttm], ignore_index=True).drop_duplicates(KEYS + ["end"])
     return quarters, ttm
+
+
+def ttm_from_year_to_date(per: pd.DataFrame) -> pd.DataFrame:
+    """Trailing twelve months without needing every quarter:
+    last fiscal year + this year-to-date - the same year-to-date a year
+    earlier. Every 10-Q carries both year-to-date figures, so a single
+    missing quarterly report no longer breaks the TTM."""
+    ytd = per[per["ptype"].isin(["Q", "H", "9M"])].copy()
+    fy = per[per["ptype"] == "FY"][KEYS + ["start", "end", "val", "val_latest", "filed"]]
+    # previous fiscal year must end the day before this year-to-date starts
+    ytd["fy_end_target"] = ytd["start"] - pd.Timedelta(days=1)
+    ytd = ytd.sort_values("fy_end_target")
+    fy_s = fy.sort_values("end").rename(columns={"end": "fy_end", "start": "fy_start",
+                                                 "val": "fy_val", "val_latest": "fy_val_latest",
+                                                 "filed": "fy_filed"})
+    m = pd.merge_asof(ytd, fy_s, left_on="fy_end_target", right_on="fy_end", by=KEYS,
+                      direction="nearest", tolerance=pd.Timedelta(days=7))
+    # the same year-to-date one year earlier (same length, ends ~1 year before)
+    prev = per[per["ptype"].isin(["Q", "H", "9M"])][KEYS + ["ptype", "start", "end", "val", "val_latest", "filed"]]
+    prev = prev.rename(columns={"end": "p_end", "start": "p_start", "val": "p_val",
+                                "val_latest": "p_val_latest", "filed": "p_filed"})
+    m["p_target"] = m["end"] - pd.Timedelta(days=364)
+    m = pd.merge_asof(m.sort_values("p_target"), prev.sort_values("p_end"), left_on="p_target",
+                      right_on="p_end", by=KEYS + ["ptype"], direction="nearest",
+                      tolerance=pd.Timedelta(days=10))
+    m = m[(m["p_start"] - m["fy_start"]).abs().dt.days.le(10)]  # prior YTD starts with that FY
+    out = m.assign(val=m["fy_val"] + m["val"] - m["p_val"],
+                   val_latest=m["fy_val_latest"] + m["val_latest"] - m["p_val_latest"],
+                   filed=m[["filed", "fy_filed", "p_filed"]].max(axis=1))
+    return out.dropna(subset=["val"])[["cik", "item", "end", "val", "val_latest", "filed"]]
 
 
 def build_stocks(f: pd.DataFrame) -> pd.DataFrame:
@@ -170,9 +205,13 @@ def assemble(quarters: pd.DataFrame, ttm: pd.DataFrame, stocks: pd.DataFrame,
     def ttm_wide(df, value):
         # Some items are reported only in the annual report: carry the last
         # twelve-month value forward for up to 3 quarters (it was public then).
+        # Core results (revenue, profit, operating cash flow) are never carried
+        # forward: a stale figure on a newer period would mislead.
         w = _wide(df, value, "ttm_")
         w = w.reindex(w.index.union(ends.set_index(["cik", "end"]).index))
-        return w.groupby(level=0).ffill(limit=3)
+        carry = [c for c in w.columns if c not in NO_CARRY]
+        w[carry] = w[carry].groupby(level=0).ffill(limit=3)
+        return w
 
     def stock_wide(df, value):
         # Some balance sheet items (debt detail, reserves) appear only in the

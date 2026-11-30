@@ -62,3 +62,19 @@ def test_wrong_currency_and_forms_ignored(facts):
     extra = pd.DataFrame([fact("Revenues", 9999, "2025-01-01", "2025-03-31", "2025-05-01", unit="EUR")])
     pit, latest = build_fundamentals(pd.concat([facts, extra]), save=False)
     assert latest.set_index("period_end").loc["2025-03-31", "q_revenue"] == 100
+
+
+def test_ttm_survives_a_missing_quarterly_report():
+    rows = []
+    # FY2025 and two 10-Qs of 2026; the Q1 2026 10-Q is missing entirely
+    rows.append(fact("NetIncomeLoss", 400, "2025-01-01", "2025-12-31", "2026-02-15", "FY", "10-K"))
+    rows.append(fact("NetIncomeLoss", 300, "2025-01-01", "2025-09-30", "2025-11-01", "Q3"))
+    rows.append(fact("NetIncomeLoss", 90, "2025-07-01", "2025-09-30", "2025-11-01", "Q3"))
+    # Q3 2026 10-Q: 9-month YTD and the prior-year 9-month comparative
+    rows.append(fact("NetIncomeLoss", 360, "2026-01-01", "2026-09-30", "2026-11-01", "Q3"))
+    rows.append(fact("NetIncomeLoss", 300, "2025-01-01", "2025-09-30", "2026-11-01", "Q3"))
+    rows.append(fact("NetIncomeLoss", 120, "2026-07-01", "2026-09-30", "2026-11-01", "Q3"))
+    pit, latest = build_fundamentals(pd.DataFrame(rows), save=False)
+    q = latest.set_index("period_end")
+    # 400 + 360 - 300
+    assert q.loc["2026-09-30", "ttm_net_income"] == 460
