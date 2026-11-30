@@ -94,8 +94,11 @@ def cmd_trials(args):
 
 def cmd_fundamentals(args):
     from .fundamentals import build_fundamentals
-    build_fundamentals()
-    sec.collect_predecessor_facts()   # needs fundamentals to spot short histories
+    import gc
+    if not store.has_table("sec_facts_predecessors"):
+        build_fundamentals()
+        sec.collect_predecessor_facts()   # needs fundamentals to spot short histories
+        gc.collect()
     build_fundamentals()
     from .bank_fdic import append_fdic_banks
     log.info("Banks added from FDIC data: %d", append_fdic_banks())

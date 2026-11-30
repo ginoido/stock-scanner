@@ -25,6 +25,7 @@ from . import store
 log = logging.getLogger(__name__)
 
 KEYS = ["cik", "item"]
+FACT_COLUMNS = ["cik", "taxonomy", "concept", "unit", "val", "start", "end", "fp", "form", "filed"]
 # A value first published more than this many days after the period's own
 # report is not treated as known on the report date (strict point-in-time).
 PIT_GRACE_DAYS = 10
@@ -238,13 +239,23 @@ def assemble(quarters: pd.DataFrame, ttm: pd.DataFrame, stocks: pd.DataFrame,
 
 def build_fundamentals(facts: pd.DataFrame | None = None, save: bool = True):
     if facts is None:
-        facts = store.load_table("sec_facts")
+        facts = store.load_table("sec_facts", columns=FACT_COLUMNS)
         # History of companies that got a new CIK (holding reorganizations)
         if store.has_table("sec_facts_predecessors"):
-            facts = pd.concat([facts, store.load_table("sec_facts_predecessors")], ignore_index=True)
+            facts = pd.concat([facts, store.load_table("sec_facts_predecessors", columns=FACT_COLUMNS)],
+                              ignore_index=True)
+    # Memory: keep only needed columns, strings as categories
+    facts = facts[[c for c in FACT_COLUMNS if c in facts]].copy()
+    for c in ("taxonomy", "concept", "unit", "form"):
+        facts[c] = facts[c].astype("category")
     items = line_items()
     unit_kind = items.drop_duplicates("item").set_index("item")["unit_kind"]
-    f = facts.merge(items, on=["taxonomy", "concept"])
+    f = facts.merge(items.astype({"taxonomy": "category", "concept": "category"}),
+                    on=["taxonomy", "concept"])
+    del facts
+    for c in ("item", "kind", "unit_kind", "pick"):
+        f[c] = f[c].astype("category")
+    f["unit"] = f["unit"].astype(str)
     currency = reporting_currency(f)
     f["currency"] = f["cik"].map(currency)
     f = _select_units(f.dropna(subset=["val", "end", "filed"]))

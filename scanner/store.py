@@ -20,8 +20,8 @@ def save_table(df: pd.DataFrame, name: str) -> Path:
     return path
 
 
-def load_table(name: str) -> pd.DataFrame:
-    return pd.read_parquet(table_path(name))
+def load_table(name: str, columns: list[str] | None = None) -> pd.DataFrame:
+    return pd.read_parquet(table_path(name), columns=columns)
 
 
 def has_table(name: str) -> bool:
