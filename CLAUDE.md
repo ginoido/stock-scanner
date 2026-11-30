@@ -194,8 +194,21 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      plus the EV / SM multiple. Oil extremes 22 -> 16; EOG +35% -> -2%,
      FANG +125% -> +38%, DVN +192% -> +75%. COP has no production figure
      -> NAV not used for it.
-   - **next** (order agreed by the user 2026-11-30): foreign filers with
-     stale annual-only reports (extract 6-K half-year results, ~$0.30);
+   - Foreign filers with stale statements — IN PROGRESS: 441 companies
+     (not 32 as first estimated) had statements ~11 months old (annual
+     20-F / 40-F only). Free part done: 6-K / 6-K/A added to the forms kept
+     from companyfacts (21 companies tag 6-K XBRL; stale 441 -> 425); SEC
+     facts now streamed to disk (`sec.collect_companies`; the process was
+     killed for memory). `interim.py` (`python -m scanner interim
+     prepare|run|build`): finds the newest 6-K with interim statements,
+     Claude (Haiku 5.5, effort high) extracts year-to-date (this and last
+     year) and balance sheet numbers -> facts table `sec_facts_interim`
+     (added by `fundamentals`). Test on the 6-K XBRL filers: 36 of 37
+     comparable numbers exact (8 companies had comparable XBRL; the one miss,
+     ORIX revenue, is likely a narrower XBRL tag). Test cost $0.05.
+     **Waiting for user OK** for the full run on ~425 companies (~$1.10).
+   - **next** (order agreed by the user 2026-11-30): finish foreign interim
+     results (above);
      tag distressed companies in needs_review; add a "review reason" column
      and check the largest extreme cases; finally estimate Honda / Stellantis
      finance-arm equity from segment data (flagged). Then c) text KPIs.
