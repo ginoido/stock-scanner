@@ -64,9 +64,15 @@ def total_debt(df):
     return debt.where(has_any)
 
 
+def ebit_of(df):
+    """Operating income; where not reported (many pharma companies),
+    pre-tax income plus interest expense."""
+    fallback = col(df, "ttm_pretax_income") + col(df, "ttm_interest_expense").abs().fillna(0)
+    return col(df, "ttm_operating_income").fillna(fallback)
+
+
 def ebitda(df):
-    ebit = col(df, "ttm_operating_income")
-    return ebit + col(df, "ttm_depreciation_amortization")
+    return ebit_of(df) + col(df, "ttm_depreciation_amortization")
 
 
 def tax_rate(df):
@@ -89,8 +95,9 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     equity = first_of(f, "equity", "equity_incl_nci")
     debt = total_debt(f)
     cash = col(f, "cash").fillna(0) + col(f, "short_term_investments").fillna(0)
-    ebit = col(f, "ttm_operating_income")
+    ebit = ebit_of(f)
 
+    m["ebit"] = ebit
     m["total_debt"] = debt
     m["cash_and_investments"] = cash
     m["net_debt"] = debt.fillna(0) - cash
@@ -201,7 +208,7 @@ def altman(f) -> tuple[pd.Series, pd.Series]:
     ta = col(f, "total_assets")
     wc = col(f, "current_assets") - col(f, "current_liabilities")
     re_ = col(f, "retained_earnings")
-    ebit = col(f, "ttm_operating_income")
+    ebit = ebit_of(f)
     eq = first_of(f, "equity", "equity_incl_nci")
     tl = col(f, "total_liabilities").fillna(ta - first_of(f, "equity_incl_nci", "equity"))
     sales = col(f, "ttm_revenue")
@@ -265,8 +272,8 @@ def valuation_multiples(snap: pd.DataFrame) -> pd.DataFrame:
     s["ptbv"] = safe_div(mcap, s["tangible_equity"].where(s["tangible_equity"] > 0))
     s["ev_sales"] = safe_div(ev, s["ttm_revenue"])
     s["ev_ebitda"] = safe_div(ev, s["ebitda"].where(s["ebitda"] > 0))
-    s["ev_ebit"] = safe_div(ev, s["ttm_operating_income"].where(s["ttm_operating_income"] > 0))
-    s["ebit_yield"] = safe_div(s["ttm_operating_income"], ev.where(ev > 0))
+    s["ev_ebit"] = safe_div(ev, s["ebit"].where(s["ebit"] > 0))
+    s["ebit_yield"] = safe_div(s["ebit"], ev.where(ev > 0))
     s["fcf_yield"] = safe_div(s["fcf"], mcap)
     s["fcf_after_sbc_yield"] = safe_div(s["fcf_after_sbc"], mcap)
     s["dividend_yield"] = safe_div(col(s, "ttm_dividends_paid"), mcap)

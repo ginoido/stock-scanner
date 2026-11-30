@@ -37,7 +37,7 @@ operating_income:
 interest_expense:
   kind: flow
   unit: money
-  concepts: [us-gaap:InterestExpense, us-gaap:InterestExpenseNonoperating, ifrs-full:FinanceCosts]
+  concepts: [us-gaap:InterestExpense, us-gaap:InterestExpenseNonoperating, ifrs-full:FinanceCosts, us-gaap:InterestExpenseDebt, us-gaap:InterestAndDebtExpense, us-gaap:InterestPaidNet]
 pretax_income:
   kind: flow
   unit: money
@@ -49,7 +49,7 @@ income_tax:
 net_income:
   kind: flow
   unit: money
-  concepts: [us-gaap:NetIncomeLoss, ifrs-full:ProfitLossAttributableToOwnersOfParent, ifrs-full:ProfitLoss]
+  concepts: [us-gaap:NetIncomeLoss, ifrs-full:ProfitLossAttributableToOwnersOfParent, ifrs-full:ProfitLoss, us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic, us-gaap:ProfitLoss]
 net_income_common:
   kind: flow
   unit: money
@@ -196,15 +196,15 @@ deferred_revenue:
 long_term_debt_noncurrent:
   kind: stock
   unit: money
-  concepts: [us-gaap:LongTermDebtNoncurrent, ifrs-full:LongtermBorrowings, ifrs-full:NoncurrentPortionOfNoncurrentBorrowings]
+  concepts: [us-gaap:LongTermDebtNoncurrent, ifrs-full:LongtermBorrowings, ifrs-full:NoncurrentPortionOfNoncurrentBorrowings, us-gaap:LongTermDebtAndCapitalLeaseObligations, us-gaap:LongTermNotesPayable, us-gaap:SeniorNotes, us-gaap:ConvertibleNotesPayable, us-gaap:OtherLongTermDebtNoncurrent]
 long_term_debt_total:
   kind: stock
   unit: money
-  concepts: [us-gaap:LongTermDebt]
+  concepts: [us-gaap:LongTermDebt, us-gaap:DebtLongtermAndShorttermCombinedAmount, us-gaap:LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities, us-gaap:SecuredDebt]
 debt_current:
   kind: stock
   unit: money
-  concepts: [us-gaap:LongTermDebtCurrent, us-gaap:DebtCurrent, ifrs-full:CurrentPortionOfLongtermBorrowings]
+  concepts: [us-gaap:LongTermDebtCurrent, us-gaap:DebtCurrent, ifrs-full:CurrentPortionOfLongtermBorrowings, us-gaap:LongTermDebtAndCapitalLeaseObligationsCurrent, us-gaap:LongTermNotesPayableCurrent, us-gaap:NotesPayableCurrent]
 short_term_borrowings:
   kind: stock
   unit: money
