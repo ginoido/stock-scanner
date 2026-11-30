@@ -134,30 +134,51 @@ def company_facts(cik: int) -> pd.DataFrame:
 
 
 def collect_companies(ciks: list[int], workers: int = 6) -> None:
-    """Profiles, filings lists and XBRL facts for each company."""
-    profiles, filings, facts = [], [], []
+    """Profiles, filings lists and XBRL facts for each company. Facts are
+    written to disk as they come (a temporary file, swapped in at the end):
+    holding ~15M rows in memory and concatenating them got the process
+    killed once 6-K facts were added."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    profiles, filings = [], []
+    tmp = store.table_path("sec_facts").with_suffix(".tmp.parquet")
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    schema = pa.schema([("cik", pa.int64()), ("taxonomy", pa.string()), ("concept", pa.string()),
+                        ("unit", pa.string()), ("val", pa.float64()), ("start", pa.timestamp("us")),
+                        ("end", pa.timestamp("us")), ("fy", pa.float64()), ("fp", pa.string()),
+                        ("form", pa.string()), ("filed", pa.timestamp("us")), ("accn", pa.string()),
+                        ("frame", pa.string())])
+    writer = pq.ParquetWriter(tmp, schema)
 
     def one(cik: int):
         sub = submissions(cik)
         return company_profile(sub), filings_table(sub), company_facts(cik)
 
-    with ThreadPoolExecutor(workers) as pool:
-        futures = {pool.submit(one, cik): cik for cik in ciks}
-        for i, fut in enumerate(as_completed(futures), 1):
-            cik = futures[fut]
-            try:
-                p, fl, fa = fut.result()
-                profiles.append(p)
-                filings.append(fl)
-                facts.append(fa)
-            except Exception as e:  # keep going, report at the end
-                log.error("CIK %s failed: %s", cik, e)
-            if i % 100 == 0:
-                log.info("SEC companies: %d / %d", i, len(ciks))
+    try:
+        with ThreadPoolExecutor(workers) as pool:
+            futures = {pool.submit(one, cik): cik for cik in ciks}
+            for i, fut in enumerate(as_completed(futures), 1):
+                cik = futures[fut]
+                try:
+                    p, fl, fa = fut.result()
+                    profiles.append(p)
+                    filings.append(fl)
+                    if len(fa):
+                        fa = fa.astype({"fy": "float64"})
+                        for c in ("start", "end", "filed"):
+                            fa[c] = pd.to_datetime(fa[c]).astype("datetime64[us]")
+                        writer.write_table(pa.Table.from_pandas(fa[schema.names], schema=schema,
+                                                                preserve_index=False))
+                except Exception as e:  # keep going, report at the end
+                    log.error("CIK %s failed: %s", cik, e)
+                if i % 100 == 0:
+                    log.info("SEC companies: %d / %d", i, len(ciks))
+    finally:
+        writer.close()
 
     store.save_table(pd.DataFrame(profiles), "sec_profiles")
     store.save_table(pd.concat(filings, ignore_index=True), "sec_filings")
-    store.save_table(pd.concat(facts, ignore_index=True), "sec_facts")
+    tmp.replace(store.table_path("sec_facts"))
     log.info("Saved SEC data for %d of %d companies", len(profiles), len(ciks))
 
 
