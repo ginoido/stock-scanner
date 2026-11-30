@@ -3,6 +3,16 @@
 Read this first in every new session. It holds what was agreed with the user,
 where the work stands, and what comes next.
 
+## Keep this file up to date (user's standing instruction)
+**Every time something important is decided, changed or finished, update this
+file in the same session, then commit and push it.** This includes: a decision
+the user makes, a change to the plan or to a stage, a stage or sub-task that is
+finished, a new data source or paid service, a new setting or environment
+variable, a known issue found or fixed, and what the next step is. Keep the
+"Stages and status" section accurate, so a new session can continue exactly
+where the last one stopped. Tell the user in one short line that the file was
+updated.
+
 ## Working with the user
 - Reply in **Hebrew**, short and simple. No long or complicated explanations.
 - The user wants maximum accuracy and honesty. Keep using "הערה כנה" notes for
