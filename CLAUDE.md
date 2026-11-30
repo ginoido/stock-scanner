@@ -198,24 +198,56 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      plus the EV / SM multiple. Oil extremes 22 -> 16; EOG +35% -> -2%,
      FANG +125% -> +38%, DVN +192% -> +75%. COP has no production figure
      -> NAV not used for it.
-   - Foreign filers with stale statements — IN PROGRESS: 441 companies
-     (not 32 as first estimated) had statements ~11 months old (annual
-     20-F / 40-F only). Free part done: 6-K / 6-K/A added to the forms kept
-     from companyfacts (21 companies tag 6-K XBRL; stale 441 -> 425); SEC
-     facts now streamed to disk (`sec.collect_companies`; the process was
-     killed for memory). `interim.py` (`python -m scanner interim
-     prepare|run|build`): finds the newest 6-K with interim statements,
-     Claude (Haiku 5.5, effort high) extracts year-to-date (this and last
-     year) and balance sheet numbers -> facts table `sec_facts_interim`
-     (added by `fundamentals`). Test on the 6-K XBRL filers: 36 of 37
-     comparable numbers exact (8 companies had comparable XBRL; the one miss,
-     ORIX revenue, is likely a narrower XBRL tag). Test cost $0.05.
-     **Waiting for user OK** for the full run on ~425 companies (~$1.10).
-   - **next** (order agreed by the user 2026-11-30): finish foreign interim
-     results (above);
-     tag distressed companies in needs_review; add a "review reason" column
-     and check the largest extreme cases; finally estimate Honda / Stellantis
-     finance-arm equity from segment data (flagged). Then c) text KPIs.
+   - Foreign filers with stale statements — DONE 2026-11-30: 441 companies
+     (TSMC, ASML, SAP, Toyota, Alibaba...; 160 worth > $10B) had statements
+     ~11 months old (annual 20-F / 40-F only). Now 108.
+     - Free: 6-K / 6-K/A kept from companyfacts (21 companies tag 6-K XBRL).
+       SEC facts streamed to disk (`sec.collect_companies`; the process was
+       killed for memory before).
+     - `interim.py` (`python -m scanner interim prepare|run|build`, not in
+       `all`; full run $0.82): finds the newest 6-K with interim statements
+       (368 of 425 found; ~25 min of SEC requests), Claude (Haiku 5.5,
+       effort high) extracts year-to-date (this and last year) and balance
+       sheet numbers -> `sec_facts_interim`, added by `fundamentals` (TTM =
+       last FY + YTD - prior YTD). RMB = CNY; another report currency is
+       converted (flows at the period's average rate, stocks at the end);
+       12-month reports (fiscal year ending mid-year, e.g. Amdocs) = FY.
+     - Checks before use (`interim.sanity`, table `interim_checks`): balance
+       sheet (net assets not below parent equity by >10% of assets, signs),
+       last year's YTD revenue must fit the last ANNUAL statements (30%
+       pro-rata to 105% of FY; catches wrong column / scale without
+       punishing real growth), trailing revenue 0.2x-5x. 14 rejected, all
+       justified (banks / insurers / fintechs: other revenue definition;
+       GSK, Polestar sign errors; Infosys reports in crore = 1e7, a scale
+       the code does not know).
+     - Every number must appear as printed in the report text (`in_text`):
+       99.6% of 8,004 did; the rest are dropped.
+     - Accuracy test vs 6-K XBRL: 17 companies, 93 of 97 numbers exact
+       (`interim.accuracy`). Yahoo quarterly statements are blocked (HTTP
+       401), so no Yahoo cross-check; to be cross-checked with EODHD
+       Fundamentals in stage 3.
+     - Result: 334 companies updated (e.g. TSM, ASML, SAP, TM, PBR to Sep
+       2026). Valued 2,697; rankable 2,532; extreme results 164 (they rose
+       because several companies near +300% crossed it with new data; no
+       data errors found in them).
+   - OPEN ISSUES to discuss with the user (next session):
+     1. 108 foreign filers still stale: 57 with no interim statements found
+        in their last 12 6-Ks, 11 that publish only the last quarter (no
+        year-to-date; would need 4 quarters), Infosys (crore scale), 14
+        rejected by the checks, and companies like Novartis, Novo Nordisk,
+        Unilever (no interim found -> check why).
+     2. Banks / insurers among foreign filers: the interim revenue check
+        does not fit them (other revenue definition).
+     3. 164 extreme results in needs_review: tag distressed companies, add a
+        "review reason" column, check the largest by hand.
+     4. Honda / Stellantis finance arms not separated (no split printed).
+     5. Model questions for stage 3: GM / Toyota look cheap on DCF (high
+        FCF); the model became more pessimistic overall (median -10%).
+     6. Continuous running (stage 7): `captive`, `oil`, `interim` and
+        `extract-debt` must run only on NEW filings, and `data/` needs a
+        permanent home (today it is lost with the machine).
+   - **next**: discuss the open issues above with the user, then c) text
+     KPIs (same-store sales, REIT occupancy, backlog, net revenue retention).
    - `prices_benchmarks` (SPY, QQQ, sector ETFs) is now built by the
      `prices` step (was missing from code; analyze failed on rebuild).
    - DONE 2026-11-30 — old "known issues" Tanger and Molson Coors (they were

@@ -231,10 +231,14 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
     the company uses in its annual XBRL. Kept only when found, the currency
     matches the company's statements and the period is newer than the last
     statements."""
+    from . import fx
+    rates = fx.usd_rates()
     concepts = _concepts()
     last = store.load_table("fundamentals_latest", columns=["cik", "period_end", "ttm_revenue",
                                                             "ttm_net_income"])
-    last = last.sort_values("period_end").groupby("cik").tail(1).set_index("cik")
+    # compare with the last ANNUAL statements (the set's last_period_end),
+    # not the newest row, which after a build is the interim period itself
+    last = last.set_index(["cik", "period_end"])
     checks = []
     facts = store.load_table("sec_facts", columns=["cik", "taxonomy"])
     tax_of = facts[facts["taxonomy"].isin(["us-gaap", "ifrs-full"])].groupby("cik")["taxonomy"].agg(
@@ -248,20 +252,38 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
         for r in d.to_dict("records"):
             end = pd.to_datetime(r.get("period_end"), errors="coerce")
             months = int(r.get("months_ytd") or 0)
-            if pd.isna(end) or months not in (3, 6, 9) or end <= r["last_period_end"]:
+            if pd.isna(end) or months not in (3, 6, 9, 12) or end <= r["last_period_end"]:
                 continue
-            if (r.get("currency") or "").upper() != (r.get("stmt_currency") or "").upper():
-                continue   # interim report in another currency than the statements
+            # Report currency vs the statements' currency: RMB is CNY; else
+            # convert (flows at the period's average rate, stocks at the end)
+            cur = CURRENCY_ALIASES.get((r.get("currency") or "").upper(), (r.get("currency") or "").upper())
+            stmt = (r.get("stmt_currency") or "").upper()
+            conv = 1.0 if cur == stmt else None
             scale = SCALES.get(r.get("scale"), 1)
-            problem = sanity(r, scale, last)
+            if cur != stmt:
+                f_ = fx_factor(rates, cur, stmt, end, end)
+                scale_chk = scale * (f_ if f_ == f_ else np.nan)
+            else:
+                scale_chk = scale
+            problem = sanity(r, scale_chk, last) if scale_chk == scale_chk else "fx: no rate"
             checks.append({"cik": r["cik"], "ticker": r["ticker"], "accessionNumber": r["accessionNumber"],
                            "period_end": end, "problem": problem})
             if problem:
                 continue
             tax = tax_of.get(r["cik"], "ifrs-full")
+            doc = store.raw_path("filings_text", f"{r['accessionNumber']}.{r['document']}.txt")
+            text = doc.read_text().replace("\u202f", " ").replace("\xa0", " ") if doc.exists() else ""
             start = (end - pd.DateOffset(months=months)) + pd.Timedelta(days=1)
             prior_end, prior_start = end - pd.DateOffset(years=1), start - pd.DateOffset(years=1)
-            fp = {3: "Q1", 6: "Q2", 9: "Q3"}[months]
+            fp = {3: "Q1", 6: "Q2", 9: "Q3", 12: "FY"}[months]
+            if conv is None:
+                conv = {"flow_current": fx_factor(rates, cur, stmt, start, end),
+                        "flow_prior": fx_factor(rates, cur, stmt, prior_start, prior_end),
+                        "stock": fx_factor(rates, cur, stmt, end, end)}
+                if any(np.isnan(v) for v in conv.values()):
+                    continue   # no rate for one of the currencies
+            else:
+                conv = {"flow_current": 1.0, "flow_prior": 1.0, "stock": 1.0}
             unit = r["stmt_currency"].upper()
             for field in FLOWS + STOCKS:
                 concept = concepts.get(field, {}).get(tax)
@@ -273,7 +295,10 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
                         continue
                     if field in STOCKS and period == "prior":
                         continue
-                    rows.append((r["cik"], tax, concept, unit, float(val) * scale,
+                    if text and not in_text(val, text):
+                        continue   # not found as printed in the report
+                    k = "stock" if field in STOCKS else f"flow_{period}"
+                    rows.append((r["cik"], tax, concept, unit, float(val) * scale * conv[k],
                                  s_ if field in FLOWS else pd.NaT, e_, end.year, fp, "6-K",
                                  pd.Timestamp(r["filingDate"]), r["accessionNumber"], None))
     out = pd.DataFrame(rows, columns=["cik", "taxonomy", "concept", "unit", "val", "start", "end",
@@ -288,34 +313,67 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
     return out
 
 
+CURRENCY_ALIASES = {"RMB": "CNY", "NIS": "ILS", "US$": "USD", "US DOLLARS": "USD"}
+
+
+def fx_factor(rates: pd.DataFrame, cur: str, to: str, start, end) -> float:
+    """Units of `to` per unit of `cur`, averaged over [start, end] (one day
+    for a balance sheet date). NaN if a rate is missing."""
+    if cur not in rates or to not in rates:
+        return np.nan
+    window = rates.loc[(rates.index >= pd.Timestamp(start) - pd.Timedelta(days=5))
+                       & (rates.index <= pd.Timestamp(end)), [cur, to]].dropna()
+    if window.empty:
+        return np.nan
+    if pd.Timestamp(start) == pd.Timestamp(end):
+        window = window.tail(1)
+    return float((window[cur] / window[to]).mean())
+
+
+def in_text(value, text: str) -> bool:
+    """The number as printed (any common format) appears in the report text:
+    a number Claude did not read from the report is not used."""
+    a = abs(float(value))
+    if a == 0:
+        return True
+    forms = {f.format(a) for f in ("{:,.0f}", "{:,.1f}", "{:,.2f}", "{:,.3f}", "{:.0f}", "{:.1f}", "{:.2f}")}
+    forms |= {t.replace(",", ".") for t in forms if "," in t and "." not in t}
+    forms.add("{:,.0f}".format(a).replace(",", " "))
+    return any(t in text for t in forms if t not in ("0", "0.0", "0.00"))
+
+
 def sanity(r: dict, scale: float, last: pd.DataFrame) -> str:
     """Empty string if the extraction looks right, else the reason.
-    - the balance sheet must balance: |assets - liabilities - equity| <= 10%
-      of assets (equity of the parent; minority interests are small);
-    - trailing revenue (last fiscal year + this year-to-date - last year's)
-      between 0.5x and 2x the last fiscal year's revenue (a wrong column or
-      scale shows up here);
-    - trailing net income not more than 5x the last year's in absolute size
-      (when last year's is material)."""
+    - balance sheet: assets - liabilities must not be below the parent's
+      equity by more than 10% of assets (above it = minority interests,
+      Barrick, Brookfield...); negative assets / liabilities = sign error;
+    - last year's year-to-date revenue (read from the same report) must fit
+      the last annual report we have: at least 30% of its pro-rata share and
+      at most 105% of the full year. A wrong column or scale fails here,
+      while real growth (a new mine, a tanker boom) does not;
+    - trailing revenue must be positive and within 0.2x-5x last year's."""
     g = lambda k: (float(r[k]) * scale) if r.get(k) is not None and r.get(k) == r.get(k) else np.nan
     a, l_, e = g("total_assets_current"), g("total_liabilities_current"), g("equity_current")
-    if not np.isnan(a) and not np.isnan(l_) and not np.isnan(e) and abs(a - l_ - e) > 0.10 * abs(a):
-        return f"balance: assets {a:.3g} vs liabilities + equity {l_ + e:.3g}"
-    prev = last.loc[r["cik"]] if r["cik"] in last.index else None
+    if not np.isnan(a) and not np.isnan(l_) and not np.isnan(e):
+        net = a - l_
+        # net above the parent's equity is minority interests (Brookfield:
+        # larger than the parent's equity); below it, or a sign error, fails
+        if a <= 0 or l_ < 0 or e <= 0 and net > 0.10 * abs(a) or net < e - 0.10 * abs(a):
+            return f"balance: assets {a:.3g} vs liabilities + equity {l_ + e:.3g}"
+    key = (r["cik"], pd.Timestamp(r["last_period_end"]))
+    prev = last.loc[key] if key in last.index else None
     if prev is None:
         return ""
+    months = int(r.get("months_ytd") or 0)
     rev_c, rev_p, rev_fy = g("revenue_current"), g("revenue_prior"), prev["ttm_revenue"]
-    if not np.isnan(rev_c) and not np.isnan(rev_p) and rev_fy == rev_fy and rev_fy > 0:
-        ttm = rev_fy + rev_c - rev_p
-        if not 0.5 <= ttm / rev_fy <= 2:
-            return f"revenue: trailing {ttm:.3g} vs last year {rev_fy:.3g}"
-    ni_c, ni_p, ni_fy = g("net_income_current"), g("net_income_prior"), prev["ttm_net_income"]
-    if not np.isnan(ni_c) and not np.isnan(ni_p) and ni_fy == ni_fy and abs(ni_fy) > 0.02 * max(rev_fy or 0, 1):
-        ttm = ni_fy + ni_c - ni_p
-        if abs(ttm) > 5 * abs(ni_fy):
-            return f"net income: trailing {ttm:.3g} vs last year {ni_fy:.3g}"
+    if rev_fy == rev_fy and rev_fy > 0:
+        if not np.isnan(rev_p) and 0 < months < 12 and not (0.3 * rev_fy * months / 12 <= rev_p <= 1.05 * rev_fy):
+            return f"revenue prior year-to-date: {rev_p:.3g} vs last year {rev_fy:.3g} ({months} months)"
+        if not np.isnan(rev_c) and not np.isnan(rev_p):
+            ttm = rev_fy + rev_c - rev_p
+            if not 0.2 <= ttm / rev_fy <= 5:
+                return f"revenue: trailing {ttm:.3g} vs last year {rev_fy:.3g}"
     return ""
-
 
 # ---------------------------------------------------------------- accuracy
 
