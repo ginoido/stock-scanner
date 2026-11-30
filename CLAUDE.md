@@ -177,23 +177,24 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
        review (website "why this could be wrong").
      - Known model view, not a data error: DCF sees GM (+90%) and Toyota
        (+89%) as cheap because of high real FCF; stage 3 to judge.
-   - b) oil & gas reserves — IN PROGRESS (`oil.py`, `python -m scanner oil
-     xbrl|run|build`). Found: companyfacts has almost no standardized measure
-     (SM) after 2018 although filings tag it; renamed tags too. `oil xbrl`
-     reads the latest 10-K/20-F/40-F XBRL instance: SM for 31 of 77
-     producers (E&P + integrated). Reserve volumes in XBRL use inconsistent
-     units -> taken from Claude instead. Claude (Haiku 5.5, effort high,
-     passages around reserve keywords; 40-F exhibits added) returns SM,
-     PV-10, proved / developed reserves, oil / NGL / gas, production, SEC
-     prices, future development costs; volumes copied with their printed
-     unit and converted in code (`to_million_boe`); sanity check SM per boe
-     $0.1-$200 else x1000 unit fix (`check_units`). Test on 20 producers
-     with XBRL SM: SM 19/20 exact (CNQ: Canadian pre-tax value taken),
-     reserves / production plausible for all (R/P 5-28 years), YPF unit
-     fixed. Cost so far ~$0.12.
-   - **next** (order agreed by the user 2026-11-30): run oil extraction on
-     all ~57 other producers (~$0.20) and put reserves into valuation (E&P
-     NAV = SM - net debt, next to DCF / multiples); then foreign filers with
+   - b) oil & gas reserves — DONE 2026-11-30 (`oil.py`, `python -m scanner
+     oil xbrl|run|build`, not in `all`; full run cost ~$0.19). XBRL
+     instances give the standardized measure (SM) for 31 of 77 producers
+     (companyfacts has almost none after 2018); Claude (Haiku 5.5, effort
+     high, passages around reserve keywords, 40-F exhibits) gives SM, PV-10,
+     reserves, production, SEC prices. Test on 20: SM 19/20 exact. Volumes
+     copied with their printed unit, converted in code; check in USD: SM per
+     boe > $200 -> volumes x1000 (YPF), < $0.1 or SM <= 0 -> reserves_suspect,
+     not used (VIST, NUAI). Table `oil_reserves`: SM for 59, reserves for 52.
+     Refiners correctly have none. Valuation (`analysis.add_oil_reserves`,
+     `valuation.combine`): only for producers whose production (x $55/boe)
+     is >= 60% of revenue (`nav_eligible`, 44 companies) — integrated majors
+     by SIC as E&P (Shell, Eni, Petrobras, Ecopetrol) excluded: NAV = SM
+     (x0.8 / 1 / 1.2 for low/base/high) - net debt, averaged with the DCF,
+     plus the EV / SM multiple. Oil extremes 22 -> 16; EOG +35% -> -2%,
+     FANG +125% -> +38%, DVN +192% -> +75%. COP has no production figure
+     -> NAV not used for it.
+   - **next** (order agreed by the user 2026-11-30): foreign filers with
      stale annual-only reports (extract 6-K half-year results, ~$0.30);
      tag distressed companies in needs_review; add a "review reason" column
      and check the largest extreme cases; finally estimate Honda / Stellantis

@@ -60,6 +60,39 @@ def add_extracted_debt(fund: pd.DataFrame) -> pd.DataFrame:
     return fund.drop(columns="_ext_currency")
 
 
+def add_oil_reserves(snap: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
+    """Standardized measure of proved oil and gas reserves (USD, table
+    oil_reserves from `python -m scanner oil`), when not suspect and from a
+    year end in the last 18 months. Used by the EV / reserves multiple and the
+    E&P net asset value (valuation.combine)."""
+    if not store.has_table("oil_reserves"):
+        return snap
+    o = store.load_table("oil_reserves", columns=["cik", "year_end", "standardized_measure_usd",
+                                                  "reserves_suspect", "proved_reserves_mmboe",
+                                                  "production_mmboe"])
+    o = o[~o["reserves_suspect"].fillna(False).astype(bool) & (o["standardized_measure_usd"] > 0)
+          & (pd.to_datetime(o["year_end"]) >= as_of - pd.DateOffset(months=18))]
+    sm = snap["cik"].map(o.set_index("cik")["standardized_measure_usd"])
+    snap["oil_standardized_measure"] = sm.where(sm.notna(), col_or_nan(snap, "oil_standardized_measure"))
+    snap["proved_reserves_mmboe"] = snap["cik"].map(o.set_index("cik")["proved_reserves_mmboe"])
+    # Share of revenue that is upstream production (at ~$55/boe). An
+    # "E&P" by SIC code with refining / retail / chemicals (Shell, Eni,
+    # Petrobras, Ecopetrol) is not worth its reserves alone: the net asset
+    # value is used only where production is most of the business.
+    prod = snap["cik"].map(o.set_index("cik")["production_mmboe"])
+    snap["upstream_share"] = (prod * 1e6 * 55 / snap["ttm_revenue"].where(snap["ttm_revenue"] > 0)).clip(upper=5)
+    snap["nav_eligible"] = snap["upstream_share"] >= 0.6
+    # the EV / reserves multiple likewise only where reserves are the business
+    snap.loc[~snap["nav_eligible"], "oil_standardized_measure"] = np.nan
+    log.info("Oil reserves value joined for %d companies (%d mostly upstream)",
+             int(sm.notna().sum()), int(snap["nav_eligible"].sum()))
+    return snap
+
+
+def col_or_nan(df: pd.DataFrame, name: str) -> pd.Series:
+    return df[name] if name in df else pd.Series(np.nan, index=df.index)
+
+
 def fix_market_cap(snap: pd.DataFrame, tolerance: float = 1.5) -> pd.DataFrame:
     """Our market cap counts the shares in the filing (or Yahoo's quote at the
     time the list was built). For companies with several share classes or
@@ -95,6 +128,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap = snap.merge(u[["cik", "ticker", "name", "sector", "sub_industry", "market_cap",
                          "market_cap_source", "price", "avg_dollar_volume"]], on="cik")
     snap = fix_market_cap(snap)
+    snap = add_oil_reserves(snap, as_of)
     snap = captive.adjust_snapshot(snap)   # finance arms valued apart
     snap = M.valuation_multiples(snap)
     if store.has_table("clinical_trials"):

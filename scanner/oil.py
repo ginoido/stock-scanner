@@ -360,17 +360,25 @@ def collect(name: str) -> pd.DataFrame:
 
 def check_units(d: pd.DataFrame) -> pd.DataFrame:
     """Sanity check on volumes: the standardized measure per barrel of oil
-    equivalent is a few dollars to a few tens of dollars. Over $200/boe the
-    volumes are 1,000x too small (e.g. "Mboe" meaning millions in a Spanish
-    report), under $0.1/boe 1,000x too big: fix and flag units_fixed."""
+    equivalent (in USD) is a few dollars to a few tens of dollars.
+    Over $200/boe the volumes are 1,000x too small (e.g. "Mboe" meaning
+    millions in a Spanish report): fixed, flagged units_fixed. Under
+    $0.1/boe, or a measure <= 0, it is unclear which number is wrong:
+    flagged reserves_suspect and not used in valuation."""
+    from . import fx
     d = d.copy()
-    sm = d["standardized_measure"]
-    per_boe = sm / d["proved_reserves_mmboe"] / 1e6
-    factor = np.where(per_boe > 200, 1e3, np.where(per_boe < 0.1, 1e-3, 1.0))
+    rates = fx.usd_rates()
+    usd = fx.rate_on(rates, d["currency"].where(d["currency"].str.len() == 3),
+                     pd.to_datetime(d["year_end"], errors="coerce").fillna(d["reportDate"]))
+    sm_usd = d["standardized_measure"] * usd
+    per_boe = sm_usd / d["proved_reserves_mmboe"] / 1e6
+    small = per_boe > 200
     for c in VOLUMES:
         if c in d:
-            d[c] = d[c] * factor
-    d["units_fixed"] = factor != 1.0
+            d.loc[small, c] = d.loc[small, c] * 1e3
+    d["units_fixed"] = small
+    d["reserves_suspect"] = (per_boe < 0.1) | (d["standardized_measure"] <= 0)
+    d["standardized_measure_usd"] = sm_usd
     return d
 
 
@@ -389,16 +397,16 @@ def build(names: list[str]) -> pd.DataFrame:
                               np.where(d["standardized_measure"].notna(), "claude", None))
     d["standardized_measure"] = d["sm_xbrl"].fillna(d["standardized_measure"])
     d["currency"] = d["sm_currency"].fillna(d["currency"])
-    d = check_units(d)
     d["year_end"] = pd.to_datetime(d["year_end"], errors="coerce").fillna(d["reportDate"])
+    d = check_units(d)
     keep = ["cik", "ticker", "form", "accessionNumber", "year_end", "currency", "sm_source",
-            "units_fixed"] + FIELDS
+            "units_fixed", "reserves_suspect", "standardized_measure_usd"] + FIELDS
     out = d[[c for c in keep if c in d]]
     store.save_table(out, "oil_reserves")
     log.info("oil_reserves: %d producers, standardized measure %d (xbrl %d), reserves %d, "
-             "units fixed %d", len(out), out["standardized_measure"].notna().sum(),
+             "units fixed %d, suspect %d", len(out), out["standardized_measure"].notna().sum(),
              (out["sm_source"] == "xbrl").sum(), out["proved_reserves_mmboe"].notna().sum(),
-             out["units_fixed"].sum())
+             out["units_fixed"].sum(), out["reserves_suspect"].sum())
     return out
 
 

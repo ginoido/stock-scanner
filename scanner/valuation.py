@@ -450,8 +450,19 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame(index=s.index)
     # Unknown debt only matters where value runs through enterprise value
     debt_blocks = s["debt_missing"].fillna(False).astype(bool) & (fam == "dcf")
+    # E&P producers: net asset value of proved reserves (standardized
+    # measure, after tax, SEC prices) less net debt; low / high move the
+    # reserves value -/+20% (oil and gas prices). Averaged with the DCF.
+    ep = (s["sub_industry"].isin(["oil_gas_exploration_production", "oil_integrated_or_refining"])
+          & col(s, "oil_standardized_measure").gt(0) & col(s, "nav_eligible").fillna(False).astype(bool))
+    net_debt = s["total_debt"].fillna(0) - s["cash_and_investments"].fillna(0) + col(s, "minority").fillna(0)
+    nav = {case: (col(s, "oil_standardized_measure") * f - net_debt).where(ep)
+           for case, f in (("low", 0.8), ("base", 1.0), ("high", 1.2))}
+    out["nav_base"] = nav["base"]
     for case in ("low", "base", "high"):
         intrinsic = s[f"dcf_{case}"].where(fam == "dcf", s[f"er_{case}"])
+        intrinsic = pd.concat([intrinsic, nav[case]], axis=1).mean(axis=1, skipna=True).where(
+            ep, intrinsic)
         rel = s[f"rel_{case}"]
         both = pd.concat([intrinsic, rel], axis=1)
         blended = both.mean(axis=1, skipna=True)
