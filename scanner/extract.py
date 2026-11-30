@@ -113,6 +113,36 @@ def statements_part(text: str, max_chars: int = MAX_CHARS) -> str:
     return text[start:start + max_chars]
 
 
+def r_pages_text(cik: int, accession: str) -> str:
+    """The financial statements as SEC renders them from the filing's XBRL
+    (the R pages listed in FilingSummary.xml, category "Statements"). Short
+    and clean; works for 40-F filings, whose statements sit in an exhibit,
+    and for 20-Fs where the statements are not found in the main document."""
+    import xml.etree.ElementTree as ET
+    path = store.raw_path("filings_text", f"{accession}.rpages.txt")
+    if path.exists():
+        return path.read_text()
+    base = filing_url(cik, accession, "")
+    resp = client().get(base + "FilingSummary.xml")
+    if resp.status_code != 200:
+        return ""
+    parts = []
+    for rep in ET.fromstring(resp.content).iter("Report"):
+        if (rep.findtext("MenuCategory") or "").lower() != "statements":
+            continue
+        name, html_file = rep.findtext("ShortName") or "", rep.findtext("HtmlFileName")
+        if not html_file or re.search(r"parenthetical", name, re.I):
+            continue
+        page = client().get(base + html_file)
+        if page.status_code == 200:
+            html_page = page.text.split('<div style="display: none;">')[0]   # drop definitions
+            html_page = re.sub(r"</?(div|a|span)\b[^>]*>", " ", html_page)    # keep rows on one line
+            parts.append(f"=== {name} ===\n{html_to_text(html_page)}")
+    text = "\n\n".join(parts)
+    path.write_text(text)
+    return text
+
+
 # ---------------------------------------------------------------- the request
 
 SYSTEM = """You read US SEC filings (10-Q and 10-K) and copy numbers from the \
@@ -295,7 +325,10 @@ def submit(name: str = "extract_test", run: str = "v3") -> str:
     test = store.load_table(f"{name}_set")
     reqs = []
     for r in test.itertuples():
-        text = statements_part(filing_text(r.cik, r.accessionNumber, r.primaryDocument))
+        if name == "debt_retry":
+            text = r_pages_text(r.cik, r.accessionNumber)
+        else:
+            text = statements_part(filing_text(r.cik, r.accessionNumber, r.primaryDocument))
         reqs.append(Request(custom_id=r.accessionNumber,
                             params=MessageCreateParamsNonStreaming(**request_params(text, r.form))))
     batch = _anthropic().messages.batches.create(requests=reqs)
@@ -383,7 +416,7 @@ def scaled(res: pd.DataFrame, forms: pd.Series | None = None) -> pd.DataFrame:
               "got_other_obligations", "got_debt", "got_debt_fl"):
         out.loc[~ok, c] = np.nan
     out["got_cash"] = pd.to_numeric(res.get("cash"), errors="coerce") * s
-    annual = (forms.reindex(res.index).isin(["10-K", "20-F"]) if forms is not None
+    annual = (forms.reindex(res.index).isin(["10-K", "20-F", "40-F"]) if forms is not None
               else pd.Series(False, index=res.index))
     for c in ("revenue", "net_income"):
         q = pd.to_numeric(res.get(f"{c}_three_months"), errors="coerce") * s
@@ -476,6 +509,27 @@ def balance_sheet_seen(d: pd.DataFrame) -> pd.Series:
     return seen.reindex(d.index).fillna(False)
 
 
+def prepare_debt_retry(name: str = "debt_retry") -> pd.DataFrame:
+    """Companies still without debt after the first run (40-F filers and
+    filings whose balance sheet was not found): latest annual or quarterly
+    filing, statements taken from the R pages."""
+    v = store.load_table("valuation_latest", columns=["cik", "ticker", "sector", "model"])
+    v = v[v["model"] == "not_valued_debt_unknown"]
+    f = store.load_table("sec_filings", columns=[
+        "cik", "accessionNumber", "form", "filingDate", "reportDate", "primaryDocument"])
+    f = f[f["form"].isin(FORMS + ("40-F",))]
+    f = f.assign(filingDate=pd.to_datetime(f["filingDate"]), reportDate=pd.to_datetime(f["reportDate"]))
+    out = v.merge(f.sort_values("filingDate").groupby("cik").tail(1), on="cik")
+    out["chars"] = [len(r_pages_text(r.cik, r.accessionNumber)) for r in out.itertuples()]
+    empty = out[out["chars"] < 2000]
+    if len(empty):
+        log.warning("No R pages for: %s", ", ".join(empty["ticker"]))
+    out = out[out["chars"] >= 2000]
+    store.save_table(out, f"{name}_set")
+    log.info("%s: %d filings, ~%.2fM input tokens", name, len(out), out["chars"].sum() / 3.2 / 1e6)
+    return out
+
+
 def apply_debt(name: str = "debt_missing", run: str = "v1") -> pd.DataFrame:
     """Saves extracted debt as table debt_extracted (cik, period_end, debt...).
     Kept only when the filing's balance sheet date matches the report date.
@@ -497,6 +551,19 @@ def apply_debt(name: str = "debt_missing", run: str = "v1") -> pd.DataFrame:
                                 "got_other_obligations": "other_obligations_extracted"})
     out = out[["cik", "ticker", "period_end", "form", "accessionNumber", "currency",
                "debt_extracted", "finance_leases_extracted", "other_obligations_extracted", "evidence"]]
-    store.save_table(out, "debt_extracted")
+    store.save_table(out, f"{name}_debt")
     log.info("Debt from filing text saved for %d of %d companies", len(out), len(d))
+    return combine_debt()
+
+
+DEBT_RUNS = ["debt_missing", "debt_retry"]  # later runs win for the same company
+
+
+def combine_debt() -> pd.DataFrame:
+    """Table debt_extracted = all extraction runs, one row per company."""
+    frames = [store.load_table(f"{n}_debt").assign(run=n)
+              for n in DEBT_RUNS if store.has_table(f"{n}_debt")]
+    out = pd.concat(frames, ignore_index=True).drop_duplicates("cik", keep="last")
+    store.save_table(out, "debt_extracted")
+    log.info("debt_extracted: %d companies (%s)", len(out), out["run"].value_counts().to_dict())
     return out

@@ -101,6 +101,8 @@ def cmd_macro(args):
     macro.collect_fred()
     macro.collect_eia()
     macro.collect_damodaran()
+    from .fx import collect_yahoo_fx
+    collect_yahoo_fx()
 
 
 def cmd_fdic(args):

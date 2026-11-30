@@ -47,10 +47,16 @@ def add_extracted_debt(fund: pd.DataFrame) -> pd.DataFrame:
     ext["period_end"] = pd.to_datetime(ext["period_end"])
     fund = fund.merge(ext.rename(columns={"currency": "_ext_currency"}),
                       on=["cik", "period_end"], how="left")
-    wrong = fund["_ext_currency"].notna() & (fund["_ext_currency"] != fund["currency"])
-    fund.loc[wrong, "debt_extracted"] = np.nan
-    log.info("Debt from filing text joined for %d companies (%d dropped: currency differs)",
-             fund["debt_extracted"].notna().sum(), wrong.sum())
+    # Debt reported in another currency than the statements: convert it at
+    # the period-end rate (e.g. YPF statements in ARS, debt table in USD)
+    diff = fund["_ext_currency"].notna() & (fund["_ext_currency"] != fund["currency"])
+    if diff.any():
+        rates = fx.usd_rates()
+        conv = (fx.rate_on(rates, fund.loc[diff, "_ext_currency"], fund.loc[diff, "period_end"])
+                / fx.rate_on(rates, fund.loc[diff, "currency"], fund.loc[diff, "period_end"]))
+        fund.loc[diff, "debt_extracted"] = fund.loc[diff, "debt_extracted"] * conv
+    log.info("Debt from filing text joined for %d companies (%d converted from another currency)",
+             fund["debt_extracted"].notna().sum(), diff.sum())
     return fund.drop(columns="_ext_currency")
 
 
