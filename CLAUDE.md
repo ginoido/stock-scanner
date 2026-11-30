@@ -279,6 +279,14 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         `extract-debt` must run only on NEW filings; `data/` needs a
         permanent home.
      7. c) text KPIs not started.
+     8. Recommendation to decide with the user: bring a PERMANENT DATA HOME
+        forward (before stage 3, not stage 7) — e.g. free object storage or a
+        small server + daily incremental updates (new prices, new filings,
+        Claude only on new filings). Then no more 3-hour rebuilds after a
+        machine reset, and the system starts keeping a history of its own
+        valuations. The user asked (2026-11-30) whether every run means
+        hours of downloading: answer given = no, only this temporary dev
+        machine; the real system downloads everything once.
      Claude API spend so far: ~$2.6 of the $10 monthly cap (2026-11-30).
    - **next**: discuss the open issues above with the user (the user said
      they want to decide together), then c) text KPIs (same-store sales,
