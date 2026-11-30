@@ -33,7 +33,8 @@ log = logging.getLogger(__name__)
 MODEL = "claude-haiku-5-5"
 # Haiku 5.5 costs 5x more above 100K input tokens: stay well below.
 MAX_CHARS = 240_000
-EXCLUDED_MODELS = {"bank", "insurance", "bdc"}  # "revenue" means something else there
+# "revenue" means something else for banks, insurers and BDCs
+EXCLUDED_SUB_INDUSTRIES = {"bank", "insurance_property_casualty", "insurance_life", "bdc"}
 SCALES = {"units": 1, "thousands": 1e3, "millions": 1e6, "billions": 1e9}
 TOLERANCE = 0.01  # within 1% counts as correct
 
@@ -192,10 +193,10 @@ def pick_test_set(n_known: int = 40, n_missing: int = 10, seed: int = 7) -> pd.D
     """Latest 10-Q of n_known companies with all four numbers known in XBRL
     (random, across sectors) plus n_missing companies flagged debt_missing."""
     u = store.load_table("universe")
-    u = u[~u["model"].isin(EXCLUDED_MODELS)] if "model" in u else u
+    u = u[~u["sub_industry"].isin(EXCLUDED_SUB_INDUSTRIES)]
     filings = _latest_10q(store.load_table("sec_filings", columns=[
         "cik", "accessionNumber", "form", "filingDate", "reportDate", "primaryDocument"]))
-    cand = u[["cik", "ticker", "sector"]].merge(filings, on="cik")
+    cand = u[["cik", "ticker", "sector", "market_cap"]].merge(filings, on="cik")
     truth = truth_table()
     cand = cand.merge(truth, left_on=["cik", "reportDate"], right_on=["cik", "period_end"], how="left")
     cand = cand[cand["primaryDocument"].str.lower().str.endswith((".htm", ".html"), na=False)]
@@ -210,12 +211,14 @@ def pick_test_set(n_known: int = 40, n_missing: int = 10, seed: int = 7) -> pd.D
 
     v = store.load_table("valuation_latest") if store.has_table("valuation_latest") else None
     missing = cand.iloc[0:0]
-    if v is not None and "debt_unknown" in v:
-        miss_ciks = set(v.loc[v["debt_unknown"].fillna(False).astype(bool), "cik"])
+    if v is not None and "model" in v:
+        # companies left out of the valuation because their debt is unknown
+        miss_ciks = set(v.loc[v["model"] == "not_valued_debt_unknown", "cik"])
         missing = cand[cand["cik"].isin(miss_ciks)]
         # well-known names first, then the largest
         famous = ["F", "GM", "TXT", "HTZ"]
-        missing = missing.assign(p=~missing["ticker"].isin(famous)).sort_values("p")
+        missing = (missing.assign(p=~missing["ticker"].isin(famous))
+                   .sort_values(["p", "market_cap"], ascending=[True, False]))
         missing = missing.head(n_missing).drop(columns="p")
     missing["group"] = "debt_missing"
     out = pd.concat([known, missing], ignore_index=True)

@@ -2,7 +2,8 @@
 
     python -m scanner universe        # build the stock list
     python -m scanner sec             # filings + financial facts for the list
-    python -m scanner prices          # full daily price history
+    python -m scanner prices          # full daily price history (+ benchmarks)
+    python -m scanner benchmarks      # SPY, QQQ, sector ETFs... only
     python -m scanner yahoo [--limit N]
     python -m scanner insider
     python -m scanner 13f
@@ -53,6 +54,20 @@ def cmd_prices(args):
     df = yahoo.download_prices(tickers, period="max")
     store.save_table(df, "prices_daily")
     log.info("Prices: %d rows, %d tickers", len(df), df["ticker"].nunique())
+    cmd_benchmarks(args)
+
+
+# Indices and sector ETFs: SPY is needed for beta; the rest for stage 4/6.
+BENCHMARKS = ["SPY", "QQQ", "DIA", "IWM", "XLK", "XLF", "XLE", "XLV", "XLI", "XLY",
+              "XLP", "XLU", "XLB", "XLRE", "XLC", "SMH", "XBI", "KRE"]
+
+
+def cmd_benchmarks(args):
+    df = yahoo.download_prices(BENCHMARKS, period="max")
+    if df.empty or "SPY" not in set(df["ticker"]):
+        raise RuntimeError("Benchmark prices missing (SPY is needed for beta)")
+    store.save_table(df, "prices_benchmarks")
+    log.info("Benchmarks: %d rows, %d tickers", len(df), df["ticker"].nunique())
 
 
 def cmd_yahoo(args):
@@ -138,7 +153,8 @@ def cmd_status(args):
 STEPS = ["universe", "sec", "prices", "macro", "fdic", "short-interest",
          "insider", "13f", "trials", "yahoo", "fundamentals", "analyze"]
 COMMANDS = {
-    "universe": cmd_universe, "sec": cmd_sec, "prices": cmd_prices, "yahoo": cmd_yahoo,
+    "universe": cmd_universe, "sec": cmd_sec, "prices": cmd_prices,
+    "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,
     "insider": cmd_insider, "13f": cmd_13f, "short-interest": cmd_short_interest,
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
     "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
