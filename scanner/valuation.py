@@ -164,7 +164,11 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10) -> pd.DataFrame:
     cyc_margin = pd.concat([s["fcff_margin_10y"], s["fcff_margin_3y"]], axis=1).min(axis=1)
     margin = cyc_margin.where(cyc, s["fcff_margin_3y"]).fillna(s["fcff_margin"])
     growth = s["revenue_cagr_3y"].fillna(s["revenue_growth"]).clip(-0.05, 0.25).fillna(0.03)
-    terminal = min(0.03, rf)
+    # Long-run growth: at most inflation-like 3% (and the risk-free rate);
+    # a shrinking business (revenue falling for 3 years) does not jump back
+    # to 3% forever: its own growth + 2%, between 0 and that cap (Molson
+    # Coors: -1.2% a year -> 0.8%).
+    terminal = (growth + 0.02).clip(lower=0.0, upper=min(0.03, rf))
     rev0 = s["ttm_revenue"]
     out = {}
     for case, dg, dm, dw in (("low", -0.04, 0.8, 0.01), ("base", 0, 1.0, 0), ("high", 0.04, 1.15, -0.01)):

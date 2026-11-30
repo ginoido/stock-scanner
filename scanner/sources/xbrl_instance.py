@@ -49,9 +49,36 @@ def _measure(el) -> str:
 
 def parse_instance(xml: bytes | str, cik: int, accn: str, form: str, filed) -> pd.DataFrame:
     root = ET.fromstring(xml)
+    # Combined filings (a REIT and its operating partnership, a utility and its
+    # subsidiaries) tag every number with dei:LegalEntityAxis. The registrant's
+    # member is the one whose dei:EntityCentralIndexKey is this CIK; its
+    # numbers count as the company's own.
+    dim_tag = "{http://xbrl.org/2006/xbrldi}explicitMember"
+    ctx_dims = {c.get("id"): [(m.get("dimension"), m.text) for m in c.iter(dim_tag)]
+                for c in root.iter(f"{XBRLI}context")}
+    own_member, other_members = None, set()
+    for el in root:
+        if el.tag.endswith("}EntityCentralIndexKey") and el.text:
+            dims = ctx_dims.get(el.get("contextRef")) or []
+            if len(dims) == 1 and dims[0][0].endswith("LegalEntityAxis"):
+                if int(el.text.strip()) == int(cik):
+                    own_member = dims[0][1]
+                else:
+                    other_members.add(dims[0][1])
+    if own_member is None and other_members:
+        # The registrant's own cover data is untagged but its numbers carry a
+        # member (Tanger: TangerIncMember): the one entity member that does
+        # not belong to the co-registrants
+        members = {d[0][1] for d in ctx_dims.values()
+                   if len(d) == 1 and d[0][0].endswith("LegalEntityAxis")} - other_members
+        if len(members) == 1:
+            own_member = members.pop()
     contexts = {}
     for c in root.iter(f"{XBRLI}context"):
-        if c.find(f"{XBRLI}entity/{XBRLI}segment") is not None or c.find(f"{XBRLI}scenario") is not None:
+        dims = ctx_dims[c.get("id")]
+        own = own_member is not None and len(dims) == 1 and dims[0][0].endswith("LegalEntityAxis") \
+            and dims[0][1] == own_member
+        if dims and not own:
             continue  # dimensional (segment / member) values
         p = c.find(f"{XBRLI}period")
         inst = p.find(f"{XBRLI}instant")
@@ -117,18 +144,21 @@ def instance_url(cik: int, accn: str) -> str | None:
     return base + plain[0] if plain else None
 
 
-def missing_filings(since: str = "2025-01-01") -> pd.DataFrame:
-    """Latest annual and quarterly filing of each company in the universe
-    when companyfacts has no financial (non-dei) number from it."""
+def missing_filings(since: str = "2025-01-01", min_facts: int = 25) -> pd.DataFrame:
+    """Every annual and quarterly filing since `since` of the companies in
+    the universe for which companyfacts has no financial (non-dei) number.
+    All of them, not only the latest: a later amendment (often Part III
+    only, no numbers) must not hide an original 10-K that is missing (Tanger)."""
     forms = set(settings()["sec"]["forms"])
     f = store.load_table("sec_filings", columns=["cik", "accessionNumber", "form", "filingDate"])
     f = f[f["form"].isin(forms) & (pd.to_datetime(f["filingDate"]) >= since)]
     f = f[f["cik"].isin(store.load_table("universe", columns=["cik"])["cik"])]
-    f["kind"] = f["form"].str[:4]  # 10-K / 10-Q / 20-F / 40-F (amendments with them)
-    latest = f.sort_values("filingDate").groupby(["cik", "kind"]).tail(1)
     facts = store.load_table("sec_facts", columns=["taxonomy", "accn"])
-    have = set(facts.loc[facts["taxonomy"] != "dei", "accn"].unique())
-    return latest[~latest["accessionNumber"].isin(have)].reset_index(drop=True)
+    # Partly covered counts as missing: companyfacts sometimes keeps only a
+    # handful of a filing's numbers (Tanger's 10-K: 14, no revenue)
+    counts = facts.loc[facts["taxonomy"] != "dei", "accn"].value_counts()
+    have = set(counts[counts >= min_facts].index)
+    return f[~f["accessionNumber"].isin(have)].reset_index(drop=True)
 
 
 def collect_missing_instances(workers: int = 4) -> pd.DataFrame:

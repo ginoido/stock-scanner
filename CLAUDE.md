@@ -123,17 +123,20 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      in the `macro` step, table `fx_yahoo`). Before this those companies
      could not be valued at all.
    - DONE 2026-11-30 (user approved) — captive finance arms valued apart
-     (`captive.py`, `python -m scanner captive prepare|submit|collect`, not in
-     `all` because it costs ~$0.06). Claude reads the parent's latest filing:
-     finance-arm debt / cash / equity / net income and the industrial side's
-     debt / cash / revenue / operating cash flow / capex; finance arms' own
-     SEC filings fill missing equity / income. Sum of the parts: industrial
-     debt and cash only; DCF margin = min(consolidated less arm profit,
-     industrial FCF margin); only equity multiples in the relative model;
-     finance arm = equity x (ROE-g)/(ke-g), P/B clipped 0.5-2. Applied to
-     CAT, F, GM, DE, PCAR, CNH, HOG, SNA; TM, HMC, STLA, KMX could not be
-     separated (no arm equity) -> `needs_review`; IBM, TXT arm small or
-     incomplete -> unchanged. Warnings: captive_finance_sum_of_parts /
+     (`captive.py`, `python -m scanner captive prepare|run|build`, not in
+     `all` because it costs ~$0.21: 3 runs at effort high, a number kept only
+     if 2 runs agree within 5%). Claude reads the parent's latest filing
+     (plus passages about the arm): finance-arm debt / cash / equity /
+     receivables / net income and the industrial side's debt / cash /
+     revenue / operating cash flow / capex; the arms' own SEC filings fill
+     missing equity / income. Sum of the parts: industrial debt and cash;
+     DCF margin = the industrial side's printed FCF margin (else consolidated
+     less the arm's profit); only equity multiples in the relative model;
+     finance arm = equity x (ROE-g)/(ke-g), P/B clipped 0.5-2. Separated:
+     CAT, F, GM, DE, PCAR, CNH, HOG, SNA, TM, TXT, KMX (KMX arm equity
+     estimated = receivables - debt). Not separable (no split printed):
+     HMC, STLA -> `needs_review`. IBM unchanged (arm income missing, arm
+     <20% of debt). Warnings: captive_finance_sum_of_parts /
      captive_finance_not_separated.
    - DONE 2026-11-30 (user asked to fix the auto peer group) — the cause was
      NOT Tesla (auto peer median P/E 17.9, outliers trimmed) but the
@@ -188,13 +191,28 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      with XBRL SM: SM 19/20 exact (CNQ: Canadian pre-tax value taken),
      reserves / production plausible for all (R/P 5-28 years), YPF unit
      fixed. Cost so far ~$0.12.
-   - **next**: user OK to run on all ~57 other producers (~$0.20), then put
-     reserves into valuation (E&P NAV = SM - net debt, next to DCF /
-     multiples). Then c) text KPIs.
+   - **next** (order agreed by the user 2026-11-30): run oil extraction on
+     all ~57 other producers (~$0.20) and put reserves into valuation (E&P
+     NAV = SM - net debt, next to DCF / multiples); then foreign filers with
+     stale annual-only reports (extract 6-K half-year results, ~$0.30);
+     tag distressed companies in needs_review; add a "review reason" column
+     and check the largest extreme cases; finally estimate Honda / Stellantis
+     finance-arm equity from segment data (flagged). Then c) text KPIs.
    - `prices_benchmarks` (SPY, QQQ, sector ETFs) is now built by the
      `prices` step (was missing from code; analyze failed on rebuild).
-   - known issues kept out of rankings via `needs_review`: Tanger (REIT FFO),
-     Molson Coors (+200%), a few foreign filers.
+   - DONE 2026-11-30 — old "known issues" Tanger and Molson Coors (they were
+     NOT actually kept out of rankings any more):
+     - Tanger: its 10-K numbers carry dei:LegalEntityAxis (combined filing
+       with its operating partnership), so companyfacts keeps only 14 of
+       them. `xbrl_instance` now (a) reads every filing since 2025 with
+       fewer than 25 financial facts in companyfacts, not only the latest
+       per form (an amendment hid the original 10-K), and (b) takes the
+       registrant's own LegalEntityAxis member as its numbers. SKT -78% ->
+       -39% (revenue, FFO now present).
+     - Molson Coors: data correct; DCF assumed 3% growth forever for a
+       shrinking business. Terminal growth is now own 3-year growth + 2%,
+       between 0 and 3% (`valuation.dcf`). TAP +209% -> +114% (rest is P/E
+       vs peers; the market prices beer-volume decline).
 3. Backtest and probabilities (needs EODHD purchase; pre-2009 statements via
    Claude API extraction, ~$100-150 one-time, needs a higher spend cap).
 4. Technical analysis: today, this week, 2 weeks, 1 month, 6 months, 2 years;
