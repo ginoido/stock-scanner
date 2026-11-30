@@ -272,3 +272,43 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
     store.save_table(out, "sec_facts_interim")
     log.info("sec_facts_interim: %d facts for %d companies", len(out), out["cik"].nunique())
     return out
+
+
+# ---------------------------------------------------------------- accuracy
+
+TRUTH_CONCEPTS = {
+    "revenue": ["Revenues", "Revenue", "RevenueFromContractWithCustomerExcludingAssessedTax",
+                "RevenueFromContractsWithCustomers", "RevenueFromContractWithCustomerIncludingAssessedTax"],
+    "net_income": ["NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent", "ProfitLoss"],
+    "cash": ["CashAndCashEquivalentsAtCarryingValue", "CashAndCashEquivalents"],
+    "equity": ["StockholdersEquity", "EquityAttributableToOwnersOfParent",
+               "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "Equity"],
+    "total_assets": ["Assets"],
+    "operating_cash_flow": ["NetCashProvidedByUsedInOperatingActivities", "CashFlowsFromUsedInOperatingActivities"],
+}
+
+
+def accuracy(names: list[str]) -> pd.DataFrame:
+    """Claude's numbers vs the 6-K XBRL facts of the same period (1%)."""
+    f = store.load_table("sec_facts", columns=["cik", "form", "end", "start", "concept", "val"])
+    f = f[f["form"].str.startswith("6-K")]
+    rows = []
+    for n in names:
+        d = store.load_table(f"{n}_set").merge(store.load_table(f"{n}_results"), on="accessionNumber")
+        for x in d.to_dict("records"):
+            if not x.get("found"):
+                continue
+            end, m = pd.to_datetime(x["period_end"]), int(x.get("months_ytd") or 0)
+            sc = SCALES.get(x.get("scale"), 1)
+            for fld, cs in TRUTH_CONCEPTS.items():
+                got = x.get(f"{fld}_current")
+                t = f[(f["cik"] == x["cik"]) & f["concept"].isin(cs) & (f["end"] == end)]
+                if fld in ("revenue", "net_income", "operating_cash_flow"):
+                    t = t[(t["end"] - t["start"]).dt.days.between(m * 30 - 10, m * 31 + 5)] if m else t.iloc[0:0]
+                if not len(t):
+                    continue
+                truth = t["val"].iloc[0]
+                got = float(got) * sc if got is not None and got == got else np.nan
+                rows.append({"ticker": x["ticker"], "field": fld, "claude": got, "xbrl": truth,
+                             "ok": bool(abs(got - truth) <= 0.01 * abs(truth)) if got == got else False})
+    return pd.DataFrame(rows)
