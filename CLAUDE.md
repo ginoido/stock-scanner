@@ -14,7 +14,9 @@ where the last one stopped. Tell the user in one short line that the file was
 updated.
 
 ## Working with the user
-- Reply in **Hebrew**, short and simple. No long or complicated explanations.
+- Reply in **Hebrew only** — every message, including short progress notes
+  between steps (user's explicit request 2026-11-30). Short and simple. No
+  long or complicated explanations. Code, commits and this file stay English.
 - The user wants maximum accuracy and honesty. Keep using "הערה כנה" notes for
   limitations; the user likes them. Never present made-up data as real.
 - Do not start a new stage before the user agrees. Explain the plan first.
