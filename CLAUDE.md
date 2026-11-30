@@ -56,6 +56,10 @@ A system that scans US stocks, finds stocks trading below or above fair value
 - Data lives in `data/` (git-ignored, ~1.5 GB) and is lost when the session's
   machine is reclaimed. Rebuild it with `python -m scanner all` (about 1 hour).
   Stage 7 will give data a permanent home.
+- Full rebuild takes more than 2 hours (Yahoo step alone ~2h10m, saves only
+  at the end). A background command is killed at 2 hours, so run long steps
+  detached: `setsid nohup python -m scanner yahoo > log 2>&1 &`. Last full
+  rebuild: 2026-11-30, all steps OK.
 
 ## Stages and status
 1. Data collection — **done**.
