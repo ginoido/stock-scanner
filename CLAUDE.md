@@ -81,7 +81,7 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      pipeline model, FX, predecessor CIKs, FDIC-only banks, data guards
      (`valuation.py`, `analysis.py`). Accuracy vs Yahoo on 300 companies:
      market cap 96%, revenue 87%, net income 84%, cash 81%, debt 72%.
-   - **next**: Claude API extraction (`SCANNER_ANTHROPIC_API_KEY` in env):
+   - Claude API extraction tasks (a, b, d done; c open) (`SCANNER_ANTHROPIC_API_KEY` in env):
      a) debt / net income for ~125 companies with company-specific XBRL tags
         (Ford, GM, Textron, Hertz...), flagged `debt_missing`;
      b) oil & gas PV-10 and proved reserves;
