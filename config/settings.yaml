@@ -19,7 +19,7 @@ http:
 
 sec:
   # Forms whose numbers we keep (original + amendments, US and foreign filers)
-  forms: [10-K, 10-K/A, 10-Q, 10-Q/A, 20-F, 20-F/A, 40-F, 40-F/A, 10-KT]
+  forms: [10-K, 10-K/A, 10-Q, 10-Q/A, 20-F, 20-F/A, 40-F, 40-F/A, 10-KT, 6-K, 6-K/A]
   insider_since: 2009q1
   thirteenf_periods: 4                 # latest N 13F data sets
 

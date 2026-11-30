@@ -250,6 +250,10 @@ def build_fundamentals(facts: pd.DataFrame | None = None, save: bool = True):
         facts = store.load_table("sec_facts", columns=FACT_COLUMNS)
         # History of companies that got a new CIK (holding reorganizations)
         # Filings that companyfacts leaves out, read from the filing itself
+        # Interim results of foreign filers read from 6-K text (interim.py)
+        if store.has_table("sec_facts_interim"):
+            facts = pd.concat([facts, store.load_table("sec_facts_interim", columns=FACT_COLUMNS)],
+                              ignore_index=True)
         if store.has_table("sec_facts_instances"):
             facts = pd.concat([facts, store.load_table("sec_facts_instances", columns=FACT_COLUMNS)],
                               ignore_index=True)

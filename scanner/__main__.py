@@ -20,6 +20,7 @@
     python -m scanner extract-debt prepare|submit|collect   # debt for debt-unknown companies
     python -m scanner captive prepare|run|build              # finance arms (Ford Credit...)
     python -m scanner oil xbrl|run|build                     # oil & gas reserves
+    python -m scanner interim prepare|run|build              # foreign filers' 6-K results
 """
 from __future__ import annotations
 
@@ -189,6 +190,14 @@ def cmd_oil(args):
         oil.build(["oil_test", "oil_all"])
 
 
+def cmd_interim(args):
+    """Claude API: interim results of foreign filers from 6-K text."""
+    from . import interim
+    action = args.action or "prepare"
+    {"prepare": interim.prepare, "build": interim.build,
+     "run": lambda: (interim.submit(), interim.collect(), interim.build())}[action]()
+
+
 def cmd_status(args):
     from .settings import CLEAN_DIR
     for path in sorted(CLEAN_DIR.glob("*.parquet")):
@@ -207,7 +216,7 @@ COMMANDS = {
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
     "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
-    "captive": cmd_captive, "oil": cmd_oil,
+    "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim,
 }
 
 

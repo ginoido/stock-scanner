@@ -149,7 +149,8 @@ def missing_filings(since: str = "2025-01-01", min_facts: int = 25) -> pd.DataFr
     the universe for which companyfacts has no financial (non-dei) number.
     All of them, not only the latest: a later amendment (often Part III
     only, no numbers) must not hide an original 10-K that is missing (Tanger)."""
-    forms = set(settings()["sec"]["forms"])
+    # 6-K are excluded: thousands of them, most without XBRL (press releases)
+    forms = {f for f in settings()["sec"]["forms"] if not f.startswith("6-K")}
     f = store.load_table("sec_filings", columns=["cik", "accessionNumber", "form", "filingDate"])
     f = f[f["form"].isin(forms) & (pd.to_datetime(f["filingDate"]) >= since)]
     f = f[f["cik"].isin(store.load_table("universe", columns=["cik"])["cik"])]
