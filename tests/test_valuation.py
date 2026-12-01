@@ -88,3 +88,23 @@ def test_captive_adjust_and_finance_value(monkeypatch):
     v = captive.finance_arm_value(s, rf=0.045)
     roe = 3e9 / 14.5e9
     assert abs(v[0] - 14.5e9 * min(2.0, (roe - 0.03) / (0.10 - 0.03))) < 1   # P/B capped at 2x
+
+
+def test_history_windows_are_by_date_not_rows():
+    import numpy as np
+    import pandas as pd
+    from scanner.valuation import history_features
+    # annual-only company: revenue +10% a year for 12 years
+    ann = pd.DataFrame({"cik": 1, "period_end": pd.date_range("2014-12-31", periods=12, freq="YE")})
+    ann["ttm_revenue"] = 100 * 1.10 ** np.arange(12)
+    # quarterly company: +10% a year, one row per quarter
+    q = pd.DataFrame({"cik": 2, "period_end": pd.date_range("2020-03-31", periods=24, freq="QE")})
+    q["ttm_revenue"] = 100 * 1.10 ** (np.arange(24) / 4)
+    a = pd.concat([ann, q], ignore_index=True)
+    a["fcf_after_sbc"] = a["ttm_revenue"] * 0.1
+    a["ttm_net_income"] = a["ttm_revenue"] * 0.05
+    a["roe"] = 0.1
+    h = history_features(a).set_index("cik")
+    assert abs(h.loc[1, "revenue_cagr_3y"].iloc[-1] - 0.10) < 0.002     # was ~ +26%/yr over 12 rows
+    assert abs(h.loc[2, "revenue_cagr_3y"].iloc[-1] - 0.10) < 0.002
+    assert abs(h.loc[1, "fcff_margin_3y"].iloc[-1] - 0.10) < 1e-9

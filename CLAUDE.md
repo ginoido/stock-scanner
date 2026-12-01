@@ -33,7 +33,7 @@ updated.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
 5. Check: `python -m pytest -q` (all pass) and `python -m scanner analyze`
-   (last run 2026-12-01: "Valued 2723 of 3099").
+   (last run 2026-12-01: "Valued 2723 of 3099"; rankable 2,565).
 6. Continue from "OPEN ISSUES" and "**next**" in stage 2 below. Tell the user
    in Hebrew what you found and what you propose; wait for the user's OK.
 7. After any paid Claude run: `python -m scanner snapshot`, then commit and
@@ -393,9 +393,64 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         Infosys reports in crore = 1e7, a scale the code does not know).
      2. Foreign banks / insurers: the interim revenue check does not fit
         them (other revenue definition); they need their own check.
-     3. 164 extreme results (upside > +300% or < -90%) kept in needs_review:
-        tag distressed companies, add a "review reason" column, check the
-        largest by hand.
+     3. DONE 2026-12-01 (extreme results). Column `review_reason`
+        (`valuation.review_reasons`, only for needs_review rows): known
+        situations where the models are often wrong — corporate_action,
+        captive_not_separated, negative_equity, value_below_debt (fair value
+        <= 0), far_below_price (< 10% of price), very_high_fcf_yield (> 15%),
+        losses_or_negative_fcf, depressed_earnings (net margin < half its
+        10-y median), models_disagree, stale_report, foreign_statements,
+        commodity_cycle, debt_from_text; "unexplained" if none (1 left: ZIM).
+        Hand-checking the largest found FOUR systemic bugs, all fixed:
+        a) 3-year / 10-year history windows counted ROWS (12 / 40), assuming
+           quarters: for annual-only (foreign) filers that was 12 / 40
+           YEARS (JD revenue growth "92%/yr", TSM 82%, BABA 117%). Now by
+           date (`_rolling_median`, 1100 / 3660 days; 3-year revenue CAGR
+           from the period nearest 3 years back, +-200 days, over the real
+           time between). Test in tests/test_valuation.py. Foreign filers
+           moved by a median 6.8 pp (JD +414% -> +177%, BABA +174% -> +19%).
+        b) DCF starting growth extrapolated acquisitions (ONEOK 3-y revenue
+           growth +35%/yr, Cigna +15%): now analysts' next-year revenue
+           growth (Yahoo `+1y`, >= 3 analysts; 2,201 companies), else the
+           history (`analysis.add_consensus`). OKE +340% -> +21%. In
+           backtests no past consensus exists -> history is used there.
+        c) IFRS free cash flow ignored lease payments (IFRS 16: financing)
+           and intangible capex (spectrum, software): new line items
+           `lease_payments`, `capex_intangibles` (IFRS only), plus
+           `new_lease_liabilities` / `lease_liabilities` as an estimate when
+           the payment tag is company-specific (Vodafone; flag
+           `lease_payments_estimated`, 4 companies); carried forward from
+           the last annual figure for 6-K interim periods
+           (`metrics._carry`). Needed a SEC re-collect. FCF changed for 209
+           companies (median -6%): VOD +863% -> +51%, AZN +72% -> -5%, NVO
+           +191% -> +73%, GSK +147% -> +76%, BHP +120% -> +14%.
+        d) Split / spin-off after the latest statements (Yahoo books a
+           spin-off as a "split"): `analysis.corporate_actions`, warning
+           `corporate_action_after_statements`, needs_review (10: CTVA after
+           its 2026 separation was +591% vs pre-spin statements, SCCO stock
+           dividend, MOD, SENEA, ARAY, MSGK, LU, SPWR, TJGC, BUUU).
+        Result: needs_review 170 -> 161 (extreme 153), rankable 2,553 ->
+        2,565; median upside -9.9%; >50% 18.7%; <-30% 31.4%.
+        Checked by hand, model views / limitations (NOT data errors),
+        recorded so they are not forgotten:
+        - TSLA -94%, AXON -90%, NBIS, TLN, DKNG, AUR: prices imply growth
+          the models do not see (far_below_price).
+        - APD -95%: 2025 impairments depress earnings and 3-y FCF is
+          negative from project capex -> no DCF, P/E on depressed EPS.
+          Possible fix: earnings before impairments / normalized capex.
+        - JBS -100%, TU (Telus) -100%, QXO -100%: debt above the DCF value
+          (FCF ~0 after capex / leases, or a big debt-funded acquisition).
+          Telus lease payments are untagged and not estimated (no
+          new-lease tag) — check Telus FCF later.
+        - WSE (Wise) +1125%, OSCR +406%, WU, LYFT, ADT: very_high_fcf_yield.
+          For payment companies and insurers operating cash flow includes
+          customer funds / float — OPEN: exclude customer-fund movements
+          (fintechs) and reserve build (insurers) from FCF.
+        - SMCI +653%, KEP +397%, SUZ +377%, CI +236%: loss / cycle /
+          regulated / low-WACC model views; stage 3 calibration to judge.
+        - HMC, STLA: captive arm not separated (issue 4).
+        - Vodafone TTM interest expense from a 6-K is wrong ($63M); it only
+          affects the interest add-back in FCFF (small) — OPEN.
      4. Honda / Stellantis finance arms not separated (no split printed);
         option: estimate from segment data, flagged.
      5. Model questions for stage 3: GM / Toyota look cheap on DCF (high
@@ -438,15 +493,18 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
        old currency (could be converted with FX later).
      - Claude cost tracking is an estimate (x2 safety); actual cost is in
        the logs ("cost ~$"), not stored per run except extract usage json.
-     - Vodafone: TTM interest expense $71M after a new 6-K (was $2.6B);
-       6-K XBRL facts need a check (VOD in needs_review).
+     - Vodafone: valuation fixed (IFRS leases); TTM interest expense from
+       a 6-K still wrong ($63M) — small effect, open.
+     - Fintech / insurer operating cash flow includes customer funds or
+       float (Wise, Oscar, Western Union): open, see issue 3.
+     - APD-type depressed earnings after impairments: open, see issue 3.
      - XBRL instances: ~74 filings with no XBRL are retried every day (15 s,
        harmless; could remember failures).
      - DONE: TNK, JOYY, CSTM, BEPC debt extracted by the daily Claude step.
      - Risk: Yahoo may block requests from GitHub Actions servers (only a
        test will tell); fallback EODHD at stage 3.
      - Stage 7 security TODO: branch protection, fork PR approval.
-   - **next** (user approved order 2026-12-01): 9 done -> 8 done -> 3 (extreme results) -> 1 and 2
+   - **next** (user approved order 2026-12-01): 9 done -> 8 done -> 3 done -> 1 and 2
      (foreign filers, foreign banks / insurers) -> 7 (text KPIs) -> stage 3.
    - Earlier plan: discuss the open issues above with the user (the user said
      they want to decide together), then c) text KPIs (same-store sales,

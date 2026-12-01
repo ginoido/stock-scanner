@@ -76,25 +76,48 @@ def multiple_set(sub: str) -> list[str]:
 
 # ---------------------------------------------------------------- history features
 
+WINDOW_3Y, WINDOW_10Y = "1100D", "3660D"   # by date, not by row count
+
+
+def _rolling_median(a: pd.DataFrame, column: str, window: str) -> pd.Series:
+    """Median of a column over the company's periods within `window` days
+    before each period (by date: foreign filers have one row a year, US
+    filers four; a 12-row window was 12 YEARS for annual-only companies)."""
+    x = a.set_index("period_end").groupby("cik", sort=False)[column] \
+         .rolling(window, min_periods=4).median()
+    return pd.Series(x.values, index=a.index)
+
+
 def history_features(acc: pd.DataFrame) -> pd.DataFrame:
     """Normalized margins and returns from each company's own history."""
-    a = acc.sort_values(["cik", "period_end"]).copy()
-    g = a.groupby("cik", sort=False)
+    a = acc.sort_values(["cik", "period_end"]).reset_index(drop=True)
     fcff = a["fcf_after_sbc"] + col(a, "ttm_interest_expense").abs().fillna(0) * 0.79
     a["fcff"] = fcff
     a["fcff_margin"] = safe_div(fcff, col(a, "ttm_revenue"))
-    for win, name in ((12, "fcff_margin_3y"), (40, "fcff_margin_10y")):
-        a[name] = g["fcff_margin"].transform(lambda s: s.rolling(win, min_periods=4).median())
+    a["fcff_margin_3y"] = _rolling_median(a, "fcff_margin", WINDOW_3Y)
+    a["fcff_margin_10y"] = _rolling_median(a, "fcff_margin", WINDOW_10Y)
     rev_ = col(a, "ttm_revenue")
     for name, num in (("net_margin", col(a, "ttm_net_income")), ("ebitda_margin", col(a, "ebitda")),
                       ("ebit_margin", col(a, "ebit"))):
         a[name + "_h"] = safe_div(num, rev_)
-        for win, suffix in ((12, "_3y"), (40, "_10y")):
-            a[name + suffix] = g[name + "_h"].transform(lambda x: x.rolling(win, min_periods=4).median())
-    a["roe_3y"] = g["roe"].transform(lambda s: s.rolling(12, min_periods=4).median())
+        a[name + "_3y"] = _rolling_median(a, name + "_h", WINDOW_3Y)
+        a[name + "_10y"] = _rolling_median(a, name + "_h", WINDOW_10Y)
+    a["roe_3y"] = _rolling_median(a, "roe", WINDOW_3Y) if "roe" in a else np.nan
+    # Revenue 3 years earlier (the period closest to 3 years back, within
+    # ~6 months), growth per year over the actual time between them
     rev = col(a, "ttm_revenue")
-    rev_3y = g["ttm_revenue"].shift(12) if "ttm_revenue" in a else rev * np.nan
-    a["revenue_cagr_3y"] = (safe_div(rev, rev_3y) ** (1 / 3) - 1).where(rev_3y > 0)
+    if "ttm_revenue" in a:
+        left = a[["cik", "period_end"]].assign(target=a["period_end"] - pd.DateOffset(years=3),
+                                               _i=a.index).sort_values("target")
+        right = a.loc[a["ttm_revenue"] > 0, ["cik", "period_end", "ttm_revenue"]] \
+                 .rename(columns={"period_end": "pe_3y", "ttm_revenue": "rev_3y"}).sort_values("pe_3y")
+        m = pd.merge_asof(left, right, left_on="target", right_on="pe_3y", by="cik",
+                          direction="nearest", tolerance=pd.Timedelta(days=200)).set_index("_i")
+        rev_3y = m["rev_3y"].reindex(a.index)
+        years = ((a["period_end"] - m["pe_3y"].reindex(a.index)).dt.days / 365.25)
+        a["revenue_cagr_3y"] = (safe_div(rev, rev_3y) ** (1 / years) - 1).where((rev_3y > 0) & (years > 2))
+    else:
+        a["revenue_cagr_3y"] = np.nan
     return a[["cik", "period_end", "fcff", "fcff_margin", "fcff_margin_3y", "fcff_margin_10y",
               "roe_3y", "revenue_cagr_3y", "net_margin_3y", "net_margin_10y",
               "ebitda_margin_3y", "ebitda_margin_10y", "ebit_margin_3y", "ebit_margin_10y"]]
