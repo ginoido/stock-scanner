@@ -162,8 +162,9 @@ def missing_filings(since: str = "2025-01-01", min_facts: int = 25) -> pd.DataFr
     return f[~f["accessionNumber"].isin(have)].reset_index(drop=True)
 
 
-def collect_missing_instances(workers: int = 4) -> pd.DataFrame:
-    todo = missing_filings()
+def collect_missing_instances(workers: int = 4, todo: pd.DataFrame | None = None,
+                              save: bool = True) -> pd.DataFrame:
+    todo = missing_filings() if todo is None else todo
     log.info("Filings missing from companyfacts: %d (%s)", len(todo),
              todo["form"].value_counts().to_dict())
     frames, failed = [], []
@@ -190,7 +191,8 @@ def collect_missing_instances(workers: int = 4) -> pd.DataFrame:
             else:
                 frames.append(df)
     out = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=COLUMNS)
-    store.save_table(out, "sec_facts_instances")
+    if save:
+        store.save_table(out, "sec_facts_instances")
     log.info("XBRL read from %d filings (%d rows); no XBRL found in %d",
              len(frames), len(out), len(failed))
     return out

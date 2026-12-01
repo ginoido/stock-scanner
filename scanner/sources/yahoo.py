@@ -144,11 +144,12 @@ def _as_text(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def collect_details(tickers: list[str], pause: float = 0.5, save_every: int = 250,
-                    max_age_hours: float = 24) -> None:
+                    max_age_hours: float = 24, merge: bool = False) -> None:
     """Downloads Yahoo details ticker by ticker. Progress is saved every
     save_every tickers, so if the run is stopped, running it again continues
     where it stopped (if the saved parts are less than max_age_hours old).
-    At the end the parts are joined into the yahoo_* tables."""
+    At the end the parts are joined into the yahoo_* tables. With merge=True
+    (daily update) only these tickers' rows are replaced in the tables."""
     import json
     import shutil
     parts_dir = store.raw_path("yahoo_parts", "x").parent
@@ -196,7 +197,25 @@ def collect_details(tickers: list[str], pause: float = 0.5, save_every: int = 25
     for part in sorted(parts_dir.glob("part_*")):
         for f in part.glob("*.parquet"):
             joined.setdefault(f.stem, []).append(pd.read_parquet(f))
-    for name, frames in joined.items():
-        store.save_table(_as_text(pd.concat(frames, ignore_index=True)), f"yahoo_{name}")
+    refreshed = set(prog["done"])
+    if merge and "info" in joined:
+        # A ticker Yahoo answered with nothing (throttled, renamed) keeps its
+        # old rows rather than losing them
+        info = pd.concat(joined["info"], ignore_index=True)
+        answered = info["quoteType"].notna() & ~info["quoteType"].astype(str).isin(["None", "nan", ""])
+        refreshed = set(info.loc[answered, "ticker"])
+        log.info("Yahoo answered for %d of %d tickers", len(refreshed), len(prog["done"]))
+    names = set(joined)
+    if merge:  # tables with no new rows still lose the refreshed tickers' old rows
+        names |= {p.stem[len("yahoo_"):] for p in store.table_path("x").parent.glob("yahoo_*.parquet")}
+    for name in sorted(names):
+        df = pd.concat(joined[name], ignore_index=True) if name in joined else pd.DataFrame()
+        if merge and len(df):
+            df = df[df["ticker"].isin(refreshed)]
+        if merge and store.has_table(f"yahoo_{name}"):
+            old = store.load_table(f"yahoo_{name}")
+            df = pd.concat([old[~old["ticker"].isin(refreshed)], df], ignore_index=True)
+        if len(df):
+            store.save_table(_as_text(df), f"yahoo_{name}")
     shutil.rmtree(parts_dir)
     log.info("Yahoo details saved for %d tickers", len(prog["done"]))
