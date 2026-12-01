@@ -14,6 +14,8 @@ where the last one stopped. Tell the user in one short line that the file was
 updated.
 
 ## Starting a new session — do this first
+0. Read `HANDOFF.md` (short summary: rules, start commands, what is open,
+   what to buy, what comes next), then this file.
 1. Branch: `git fetch origin stage-1-data-collection && git checkout
    stage-1-data-collection && git pull` (a new session may start on another
    branch; all work lives on `stage-1-data-collection`).
