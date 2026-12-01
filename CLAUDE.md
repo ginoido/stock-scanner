@@ -108,7 +108,10 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
   after any run that changes data/.** Access: Cloudflare REST API with an
   "Admin Read & Write" R2 token saved as a network secret for
   api.cloudflare.com on this environment (the proxy adds it; never in code
-  or chat). A bucket-scoped "Object Read & Write" token does NOT work with
+  or chat). Tested 2026-12-01: first push 954 MB in ~9 min (API limit 1200
+  requests / 5 min; directories with >= 200 files, i.e.
+  raw/sec/submissions, go up as one reproducible .tar.gz); full pull into an
+  empty dir 14 s, byte-identical; push with no changes ~1 min. A bucket-scoped "Object Read & Write" token does NOT work with
   the REST API (S3 only); the user kept that token's S3 keys for later.
   In GitHub Actions (stage 7) set secret `CLOUDFLARE_API_TOKEN`. Repo stays
   public (free Actions minutes); user to enable 2FA (done) and we add
@@ -301,8 +304,9 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         permanent home.
      7. c) text KPIs not started.
      8. IN PROGRESS 2026-12-01 (user approved): permanent data home = R2
-        (see Environment). push / pull done; next: incremental daily
-        updates. Original note: bring a PERMANENT DATA HOME
+        (see Environment). push / pull DONE and tested; remaining part:
+        incremental daily updates (only new prices / filings; Claude only
+        on new filings) — to plan with the user. Original note: bring a PERMANENT DATA HOME
         forward (before stage 3, not stage 7) — e.g. free object storage or a
         small server + daily incremental updates (new prices, new filings,
         Claude only on new filings). Then no more 3-hour rebuilds after a
