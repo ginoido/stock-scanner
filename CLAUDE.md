@@ -97,25 +97,64 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
   see "Starting a new session"). The paid Claude results are kept in git under
   `snapshots/claude/` (~1.2 MB; `python -m scanner snapshot` / `restore`).
   Stage 7 will give data a permanent home.
-- **Permanent data home (since 2026-12-01, user approved)**: private
-  Cloudflare R2 bucket `stock-scanner-data` (user's free Cloudflare account,
-  10 GB free; a card is on file, expected cost $0). `scanner/cloud.py`:
-  `python -m scanner push` uploads only changed files (content-addressed
-  `objects/<sha256>`, files > 90 MB in parts), writes a manifest per
-  snapshot, keeps snapshots of the last 7 days (at least 3) and one
-  `history/valuation/<date>.parquet` per day forever; `pull` downloads the
-  latest (`pull list`, `pull <manifest>` for an older one). **Run `push`
-  after any run that changes data/.** Access: Cloudflare REST API with an
-  "Admin Read & Write" R2 token saved as a network secret for
-  api.cloudflare.com on this environment (the proxy adds it; never in code
-  or chat). Tested 2026-12-01: first push 954 MB in ~9 min (API limit 1200
-  requests / 5 min; directories with >= 200 files, i.e.
-  raw/sec/submissions, go up as one reproducible .tar.gz); full pull into an
-  empty dir 14 s, byte-identical; push with no changes ~1 min. A bucket-scoped "Object Read & Write" token does NOT work with
-  the REST API (S3 only); the user kept that token's S3 keys for later.
-  In GitHub Actions (stage 7) set secret `CLOUDFLARE_API_TOKEN`. Repo stays
-  public (free Actions minutes); user to enable 2FA (done) and we add
-  branch protection + "require approval for fork PR workflows" in stage 7.
+- **Permanent data home (since 2026-12-01, user approved)** — see also
+  "Accounts and security" below.
+  - Where: private Cloudflare R2 bucket `stock-scanner-data` in the user's
+    own free Cloudflare account (10 GB storage, 1M writes, 10M reads a month
+    free; R2 needed a credit card on file even for the free plan; Cloudflare
+    has no hard spending cap, expected cost $0; > 10 GB costs ~$0.015/GB a
+    month). Data today ~1.3 GB on disk, 954 MB uploaded.
+  - Code: `scanner/cloud.py`. `python -m scanner push` uploads only changed
+    files (content-addressed `objects/<sha256>`, files > 90 MB in parts),
+    writes a manifest per snapshot (`manifests/<UTC time>.json` +
+    `latest.json`), keeps snapshots of the last 7 days (at least 3), deletes
+    objects no kept snapshot uses, and saves one
+    `history/valuation/<date>.parquet` per day forever (the system's own
+    valuation history). `python -m scanner pull` downloads the latest,
+    checks every checksum; `pull list`, `pull <manifest>` restores an older
+    snapshot. **Run `push` after any run that changes data/.**
+  - Directories with >= 200 files (today only `raw/sec/submissions`,
+    ~3,200 JSON) go up as one reproducible .tar.gz, because the Cloudflare
+    API allows 1,200 requests per 5 minutes (the first push failed on that;
+    the code now also waits for the limit window to reset on HTTP 429).
+  - Tested 2026-12-01: first push 954 MB in ~9 min; full pull into an empty
+    dir 14 s, byte-identical to the original; push with no changes ~1 min;
+    tests in `tests/test_cloud.py`.
+  - What it solves: a machine reset no longer means a 3.5-hour rebuild.
+    What it does NOT solve yet: refreshing the data (new prices, new
+    filings) still means re-running the full 3.5-hour collection — the
+    incremental daily update is the next task (open issue 8).
+- **Accounts and security (set up by the user 2026-12-01)**:
+  - GitHub: two-factor authentication enabled (authenticator app, recovery
+    codes saved by the user). Repo `ginoido/stock-scanner` stays PUBLIC
+    (user agreed after discussion): unlimited free GitHub Actions minutes;
+    estimated need ~1,300 min/month (daily ~30 min + weekly heavy Yahoo
+    ~2.5 h), more with several runs a day — a private repo has only 2,000
+    free. Public means anyone can READ the code, not change it; keys live
+    only in encrypted secrets. TODO at stage 7: branch protection on the
+    main branches and "require approval for fork pull request workflows";
+    never use `pull_request_target` workflows.
+  - Cloudflare: account opened, two-factor authentication recommended and
+    done by the user; R2 enabled; bucket `stock-scanner-data` (automatic
+    location, private, no public access).
+  - Two R2 API tokens:
+    1. `stock-scanner` — "Object Read & Write", only bucket
+       `stock-scanner-data`. Its S3 keys (Access Key ID / Secret Access Key)
+       are kept by the user, NOT stored anywhere by us. It does NOT work
+       with the Cloudflare REST API (tested: authentication error), only
+       with the S3 API, which needs the secret inside the process (the
+       session's proxy cannot sign S3 requests). Possible later use:
+       GitHub Actions via S3 (narrower access).
+    2. `stock-scanner-admin` — "Admin Read & Write" (all R2 buckets of the
+       account; only one exists). Its token value is saved as a network
+       secret for host api.cloudflare.com on the cloud environment
+       `stock-scanner` (entered by the user in the secure form; the proxy
+       adds it to requests; never in code, config, logs or chat). This is
+       what `cloud.py` uses. For GitHub Actions (stage 7) set it as the
+       repository secret `CLOUDFLARE_API_TOKEN`. If more R2 buckets are
+       created later, reconsider its scope.
+  - The Cloudflare account ID is not secret; `cloud.py` reads it from the
+    API (or `SCANNER_R2_ACCOUNT_ID`).
 - Full rebuild takes more than 2 hours (Yahoo step alone ~2h10m). A
   background command is killed at 2 hours, so run long steps detached:
   `setsid nohup python -m scanner yahoo > log 2>&1 &`. Since 2026-11-30 the
@@ -325,7 +364,18 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         extracted; would need a small paid `extract-debt` run).
         Valued 2,709 of 3,099; rankable 2,542.
      Claude API spend so far: ~$2.6 of the $10 monthly cap (2026-11-30).
-   - **next**: discuss the open issues above with the user (the user said
+   - Still open after 2026-12-01 (besides 1-7 above):
+     - Refresh = full 3.5-hour collection; incremental daily update not
+       built yet (issue 8, in progress).
+     - TNK, JOYY, CSTM, BEPC not valued (debt never extracted; small paid
+       `extract-debt` run needed).
+     - Risk: Yahoo may block requests from GitHub Actions servers (only a
+       test will tell); fallback EODHD at stage 3.
+     - Stage 7 security TODO: branch protection, fork PR approval.
+   - **next** (user approved order 2026-12-01): 9 done -> 8 (data home done;
+     now the incremental daily update) -> 3 (extreme results) -> 1 and 2
+     (foreign filers, foreign banks / insurers) -> 7 (text KPIs) -> stage 3.
+   - Earlier plan: discuss the open issues above with the user (the user said
      they want to decide together), then c) text KPIs (same-store sales,
      REIT occupancy, backlog, net revenue retention).
    - `prices_benchmarks` (SPY, QQQ, sector ETFs) is now built by the
