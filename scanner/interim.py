@@ -263,6 +263,8 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
                                                             "ttm_net_income", "total_assets"])
     sector = store.load_table("universe", columns=["cik", "sector"]).drop_duplicates("cik") \
                   .set_index("cik")["sector"]
+    fl = store.load_table("fundamentals_latest", columns=["cik", "period_end", "currency"])
+    currency_now = fl.sort_values("period_end").groupby("cik")["currency"].last()
     # compare with the last ANNUAL statements (the set's last_period_end),
     # not the newest row, which after a build is the interim period itself
     last = last.set_index(["cik", "period_end"])
@@ -279,7 +281,10 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
         for r in d.to_dict("records"):
             r = fix_signs(r)
             r["sector"] = sector.get(r["cik"])
-            doc = store.raw_path("filings_text", f"{r['accessionNumber']}.{r['document']}.txt")
+            # the company's CURRENT reporting currency (it may have switched
+            # since the set was made: YPF ARS -> USD, Genmab DKK -> USD...)
+            r["stmt_currency"] = currency_now.get(r["cik"], r.get("stmt_currency"))
+            doc = _doc_text_path(r["cik"], r["accessionNumber"], r["document"])
             if doc.exists():
                 ts = text_scale(r, doc.read_text())
                 if ts:
@@ -305,8 +310,11 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
             if problem:
                 continue
             tax = tax_of.get(r["cik"], "ifrs-full")
-            doc = store.raw_path("filings_text", f"{r['accessionNumber']}.{r['document']}.txt")
+            doc = _doc_text_path(r["cik"], r["accessionNumber"], r["document"])
             text = doc.read_text().replace("\u202f", " ").replace("\xa0", " ") if doc.exists() else ""
+            if not text:   # no text, no check that the numbers are printed: not used
+                checks[-1]["problem"] = "no report text"
+                continue
             start = (end - pd.DateOffset(months=months)) + pd.Timedelta(days=1)
             prior_end, prior_start = end - pd.DateOffset(years=1), start - pd.DateOffset(years=1)
             fp = {3: "Q1", 6: "Q2", 9: "Q3", 12: "FY"}[months]
@@ -387,6 +395,22 @@ def _indian(a: float) -> str:
         groups.insert(0, head[-2:])
         head = head[:-2]
     return ",".join([head] + groups + [tail]) if head else ",".join(groups + [tail])
+
+
+def _doc_text_path(cik: int, accession: str, document: str):
+    """Cached text of one filing document; downloaded if missing (a new
+    machine has the extraction results but not the texts, and without the
+    text the 'number appears in the report' check cannot run)."""
+    path = store.raw_path("filings_text", f"{accession}.{document}.txt")
+    if not path.exists():
+        base = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-', '')}/"
+        try:
+            page = client().get(base + document)
+            if page.status_code == 200:
+                path.write_text(html_to_text(page.text))
+        except Exception as e:
+            log.warning("%s %s: %s", accession, document, e)
+    return path
 
 
 def fix_signs(r: dict) -> dict:

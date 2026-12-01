@@ -33,7 +33,7 @@ updated.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
 5. Check: `python -m pytest -q` (all pass) and `python -m scanner analyze`
-   (last run 2026-12-01: "Valued 2723 of 3099"; rankable 2,565).
+   (last run 2026-12-01: "Valued 2728 of 3099"; rankable 2,571).
 6. Continue from "OPEN ISSUES" and "**next**" in stage 2 below. Tell the user
    in Hebrew what you found and what you propose; wait for the user's OK.
 7. After any paid Claude run: `python -m scanner snapshot`, then commit and
@@ -391,8 +391,8 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         quarter (no year-to-date; would need 4 quarters), 14 rejected by the
         checks (banks / insurers / fintechs, GSK and Polestar sign errors,
         Infosys reports in crore = 1e7, a scale the code does not know).
-     2. Foreign banks / insurers: the interim revenue check does not fit
-        them (other revenue definition); they need their own check.
+     2. DONE 2026-12-01: foreign financials get their own interim check
+        (total assets and profit instead of revenue), see 3b.
      3. DONE 2026-12-01 (extreme results). Column `review_reason`
         (`valuation.review_reasons`, only for needs_review rows): known
         situations where the models are often wrong — corporate_action,
@@ -451,6 +451,39 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         - HMC, STLA: captive arm not separated (issue 4).
         - Vodafone TTM interest expense from a 6-K is wrong ($63M); it only
           affects the interest add-back in FCFF (small) — OPEN.
+     3b. DONE 2026-12-01 (user: "fix first what can be fixed with high
+        confidence"):
+        - Unusual impairments / restructuring added back (new line item
+          `special_charges`, largest tag of the period, needed a SEC
+          re-collect; `analysis.add_back_special_charges`): only when > 2%
+          of revenue AND > 3x the company's own 10-year median
+          (`special_ratio_10y`), so serial restructurers are not adjusted;
+          to EBIT / EBITDA in full, to net income after 21% tax; reported
+          figure kept in `ttm_net_income_reported`; warning
+          `special_charges_added_back`. 203 companies (APD -95% -> -48%,
+          PFE -15% -> +36%, CARR -36% -> -11%, GM / F / HMC / INTC too).
+        - Interest expense sanity (`analysis.fix_interest`): a > 80% fall in
+          a year with debt within +-30% -> year-ago figure, warning
+          `interest_replaced` (9 companies in the latest snapshot, VOD
+          included; 436 company-periods in all history).
+        - Interim (6-K) build (`interim.build`): `fix_signs` (liabilities in
+          brackets: GSK; liabilities / equity swapped: Polestar), scales
+          `lakh` / `crore` (`extract.SCALES`, `text_scale` when the report
+          says "in ... crore": Infosys), Indian digit grouping in `in_text`
+          (1,63,480), the company's CURRENT reporting currency instead of
+          the one stored in the set (YPF, GMAB, NBIS, JOYY, ECX, SGML had
+          switched), financials (sector Financials) checked on total assets
+          (0.5-2x the annual) and prior year-to-date profit instead of
+          revenue (issue 2), and report texts downloaded when missing
+          (`_doc_text_path`) — on a new machine the "number printed in the
+          report" check was silently SKIPPED before; now a report without
+          text is not used ("no report text").
+          Rejected 14 -> 6 (all justified: ASR probably a quarter read as a
+          half year, BEPC balance does not tie, IVA / NFGC / CSHR / RZLV
+          odd small companies). sec_facts_interim 345 -> 352 companies.
+        - Tests: tests/test_fixes.py.
+        Result: valued 2,728, rankable 2,571, needs_review 159; median
+        upside -10.0%; 308 companies moved > 5 pp (add-backs and peers).
      4. Honda / Stellantis finance arms not separated (no split printed);
         option: estimate from segment data, flagged.
      5. Model questions for stage 3: GM / Toyota look cheap on DCF (high
@@ -493,11 +526,16 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
        old currency (could be converted with FX later).
      - Claude cost tracking is an estimate (x2 safety); actual cost is in
        the logs ("cost ~$"), not stored per run except extract usage json.
-     - Vodafone: valuation fixed (IFRS leases); TTM interest expense from
-       a 6-K still wrong ($63M) — small effect, open.
+     - DONE: Vodafone interest (fix_interest), APD-type one-off charges
+       (add_back_special_charges), GSK / Polestar / Infosys interim, foreign
+       financials' interim check, currency switch in interim sets.
+     - Companies updated from a 6-K press release often have no cash-flow
+       statement for the interim period -> FCF NaN -> no DCF (YPF, INFY...).
+       Possible fix: carry the last annual FCF margin forward, flagged.
+     - PFE +36% after adding back 14.6% of revenue in special charges:
+       check that Pfizer's charges are really one-off (acquired R&D?).
      - Fintech / insurer operating cash flow includes customer funds or
        float (Wise, Oscar, Western Union): open, see issue 3.
-     - APD-type depressed earnings after impairments: open, see issue 3.
      - XBRL instances: ~74 filings with no XBRL are retried every day (15 s,
        harmless; could remember failures).
      - DONE: TNK, JOYY, CSTM, BEPC debt extracted by the daily Claude step.
