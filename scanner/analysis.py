@@ -35,29 +35,54 @@ def equity_risk_premium(as_of: pd.Timestamp) -> float:
     return float(pd.to_numeric(d["Implied ERP (FCFE)"], errors="coerce").dropna().iloc[-1])
 
 
+STALE_DEBT_DAYS = 400  # oldest extracted debt used for a newer period
+
+
 def add_extracted_debt(fund: pd.DataFrame) -> pd.DataFrame:
     """Debt read from the filing text by Claude (table debt_extracted), for
-    companies whose XBRL has no usable debt tag. Joined on company and period
-    end, and only when the currency matches; used only where XBRL debt is
-    missing (see metrics.accounting_metrics)."""
+    companies whose XBRL has no usable debt tag; used only where XBRL debt is
+    missing (see metrics.accounting_metrics). Joined on company and period
+    end. When the statements moved to a newer period with no extracted debt
+    (e.g. a foreign filer updated from a 6-K, which carries no debt lines),
+    the latest earlier extracted debt (at most STALE_DEBT_DAYS older) is used
+    and flagged `debt_extracted_stale`."""
     if not store.has_table("debt_extracted"):
         return fund
     ext = store.load_table("debt_extracted", columns=[
         "cik", "period_end", "currency", "debt_extracted"])
     ext["period_end"] = pd.to_datetime(ext["period_end"])
-    fund = fund.merge(ext.rename(columns={"currency": "_ext_currency"}),
-                      on=["cik", "period_end"], how="left")
+    ext = (ext.dropna(subset=["debt_extracted"])
+              .sort_values("period_end").drop_duplicates(["cik", "period_end"], keep="last")
+              .rename(columns={"currency": "_ext_currency"}))
+    ext["_ext_period"] = ext["period_end"]
+    fund = fund.merge(ext, on=["cik", "period_end"], how="left")
+    fund["debt_extracted_stale"] = False
+    # No debt for this exact period: take the latest earlier one
+    miss = fund["debt_extracted"].isna() & fund["period_end"].notna()
+    if miss.any():
+        left = (fund.loc[miss, ["cik", "period_end"]].reset_index()
+                    .sort_values("period_end"))
+        right = ext.rename(columns={"period_end": "_pe"}).sort_values("_pe")
+        older = pd.merge_asof(left, right, left_on="period_end", right_on="_pe",
+                              by="cik", direction="backward",
+                              tolerance=pd.Timedelta(days=STALE_DEBT_DAYS))
+        older = older.dropna(subset=["debt_extracted"]).set_index("index")
+        for c in ["debt_extracted", "_ext_currency", "_ext_period"]:
+            fund.loc[older.index, c] = older[c]
+        fund.loc[older.index, "debt_extracted_stale"] = True
     # Debt reported in another currency than the statements: convert it at
-    # the period-end rate (e.g. YPF statements in ARS, debt table in USD)
+    # the debt's own period-end rate (e.g. YPF statements in ARS, debt in USD)
     diff = fund["_ext_currency"].notna() & (fund["_ext_currency"] != fund["currency"])
     if diff.any():
         rates = fx.usd_rates()
-        conv = (fx.rate_on(rates, fund.loc[diff, "_ext_currency"], fund.loc[diff, "period_end"])
-                / fx.rate_on(rates, fund.loc[diff, "currency"], fund.loc[diff, "period_end"]))
+        when = pd.to_datetime(fund.loc[diff, "_ext_period"])
+        conv = (fx.rate_on(rates, fund.loc[diff, "_ext_currency"], when)
+                / fx.rate_on(rates, fund.loc[diff, "currency"], when))
         fund.loc[diff, "debt_extracted"] = fund.loc[diff, "debt_extracted"] * conv
-    log.info("Debt from filing text joined for %d companies (%d converted from another currency)",
-             fund["debt_extracted"].notna().sum(), diff.sum())
-    return fund.drop(columns="_ext_currency")
+    log.info("Debt from filing text joined for %d companies (%d from an older period, "
+             "%d converted from another currency)",
+             fund["debt_extracted"].notna().sum(), fund["debt_extracted_stale"].sum(), diff.sum())
+    return fund.drop(columns=["_ext_currency", "_ext_period"])
 
 
 def add_oil_reserves(snap: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:

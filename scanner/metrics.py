@@ -111,6 +111,7 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     from_text = debt.isna() & col(f, "debt_extracted").notna()
     debt = debt.fillna(col(f, "debt_extracted"))
     m["debt_from_text"] = from_text
+    m["debt_stale"] = from_text & col(f, "debt_extracted_stale").fillna(False).astype(bool)
     cash = col(f, "cash").fillna(0) + col(f, "short_term_investments").fillna(0)
     ebit = ebit_of(f)
 
