@@ -18,6 +18,8 @@
     python -m scanner snapshot        # save Claude results to snapshots/ (commit them)
     python -m scanner restore         # copy Claude results from snapshots/ to data/
     python -m scanner status          # what has been collected
+    python -m scanner push            # upload changed data/ files to the R2 bucket
+    python -m scanner pull [NAME|list]  # download the latest (or a named) snapshot
     python -m scanner extract-test prepare|submit|collect   # Claude API test
     python -m scanner extract-debt prepare|submit|collect   # debt for debt-unknown companies
     python -m scanner captive prepare|run|build              # finance arms (Ford Credit...)
@@ -210,6 +212,19 @@ def cmd_restore(args):
     restore()
 
 
+def cmd_push(args):
+    from . import cloud
+    cloud.push()
+
+
+def cmd_pull(args):
+    from . import cloud
+    if args.action == "list":
+        print("\n".join(cloud.snapshots()))
+    else:
+        cloud.pull(args.action)
+
+
 def cmd_status(args):
     from .settings import CLEAN_DIR
     for path in sorted(CLEAN_DIR.glob("*.parquet")):
@@ -230,6 +245,7 @@ COMMANDS = {
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
     "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim,
     "snapshot": cmd_snapshot, "restore": cmd_restore,
+    "push": cmd_push, "pull": cmd_pull,
 }
 
 

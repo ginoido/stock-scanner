@@ -20,7 +20,10 @@ updated.
 2. `pip install -r requirements.txt`
 3. Is the data there? `python -m scanner status`. If it lists tables such as
    `valuation_latest`, `fundamentals_latest`, `prices_daily` -> skip to 5.
-4. No data (new machine): rebuild, detached so the 2-hour limit on background
+   No data: `python -m scanner pull` downloads the latest snapshot from the
+   private R2 bucket (a few minutes; see "Permanent data home"). Only if
+   that fails, rebuild (step 4).
+4. No data and no snapshot: rebuild, detached so the 2-hour limit on background
    commands does not kill it:
    `setsid nohup python -m scanner all > rebuild.log 2>&1 &`
    About 3 hours, free. It first restores the paid Claude results from
@@ -94,6 +97,22 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
   see "Starting a new session"). The paid Claude results are kept in git under
   `snapshots/claude/` (~1.2 MB; `python -m scanner snapshot` / `restore`).
   Stage 7 will give data a permanent home.
+- **Permanent data home (since 2026-12-01, user approved)**: private
+  Cloudflare R2 bucket `stock-scanner-data` (user's free Cloudflare account,
+  10 GB free; a card is on file, expected cost $0). `scanner/cloud.py`:
+  `python -m scanner push` uploads only changed files (content-addressed
+  `objects/<sha256>`, files > 90 MB in parts), writes a manifest per
+  snapshot, keeps snapshots of the last 7 days (at least 3) and one
+  `history/valuation/<date>.parquet` per day forever; `pull` downloads the
+  latest (`pull list`, `pull <manifest>` for an older one). **Run `push`
+  after any run that changes data/.** Access: Cloudflare REST API with an
+  "Admin Read & Write" R2 token saved as a network secret for
+  api.cloudflare.com on this environment (the proxy adds it; never in code
+  or chat). A bucket-scoped "Object Read & Write" token does NOT work with
+  the REST API (S3 only); the user kept that token's S3 keys for later.
+  In GitHub Actions (stage 7) set secret `CLOUDFLARE_API_TOKEN`. Repo stays
+  public (free Actions minutes); user to enable 2FA (done) and we add
+  branch protection + "require approval for fork PR workflows" in stage 7.
 - Full rebuild takes more than 2 hours (Yahoo step alone ~2h10m). A
   background command is killed at 2 hours, so run long steps detached:
   `setsid nohup python -m scanner yahoo > log 2>&1 &`. Since 2026-11-30 the
@@ -281,7 +300,9 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         `extract-debt` must run only on NEW filings; `data/` needs a
         permanent home.
      7. c) text KPIs not started.
-     8. Recommendation to decide with the user: bring a PERMANENT DATA HOME
+     8. IN PROGRESS 2026-12-01 (user approved): permanent data home = R2
+        (see Environment). push / pull done; next: incremental daily
+        updates. Original note: bring a PERMANENT DATA HOME
         forward (before stage 3, not stage 7) — e.g. free object storage or a
         small server + daily incremental updates (new prices, new filings,
         Claude only on new filings). Then no more 3-hour rebuilds after a
