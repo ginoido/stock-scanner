@@ -30,7 +30,7 @@ updated.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
 5. Check: `python -m pytest -q` (all pass) and `python -m scanner analyze`
-   (last run 2026-11-30: "Valued 2697 of 3089").
+   (last run 2026-12-01: "Valued 2702 of 3099").
 6. Continue from "OPEN ISSUES" and "**next**" in stage 2 below. Tell the user
    in Hebrew what you found and what you propose; wait for the user's OK.
 7. After any paid Claude run: `python -m scanner snapshot`, then commit and
@@ -98,7 +98,9 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
   background command is killed at 2 hours, so run long steps detached:
   `setsid nohup python -m scanner yahoo > log 2>&1 &`. Since 2026-11-30 the
   Yahoo step saves every 250 tickers and a re-run within 24h resumes. Last full
-  rebuild: 2026-11-30, all steps OK.
+  rebuild: 2026-12-01 (20:30 -> 00:04, ~3.5h, Yahoo 2h23m), all steps OK,
+  26 tests pass. Valued 2,702 of 3,099; rankable 2,535; needs_review 167
+  (166 extreme); median upside -9.6%; stale_report 111.
 
 ## Stages and status
 1. Data collection — **done**.
@@ -287,6 +289,14 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         valuations. The user asked (2026-11-30) whether every run means
         hours of downloading: answer given = no, only this temporary dev
         machine; the real system downloads everything once.
+     9. NEW (found 2026-12-01): 14 companies `not_valued_debt_unknown` (was
+        2). 10 of them (GRVY, WPM, GAU, SBLK, DQ, BWAY, SNDL, GROY, ONON,
+        KSPI) are foreign filers whose period moved to a 2026 6-K by
+        `interim`, but `interim` extracts no debt and `debt_extracted` is for
+        2025-12-31 -> period mismatch -> no value. Proposed free fix: use
+        the last known debt (older period) with a flag `debt_stale`, or add
+        debt lines to the interim extraction (paid, small). Also TNK, JOYY,
+        CSTM, BEPC have no extracted debt at all.
      Claude API spend so far: ~$2.6 of the $10 monthly cap (2026-11-30).
    - **next**: discuss the open issues above with the user (the user said
      they want to decide together), then c) text KPIs (same-store sales,
