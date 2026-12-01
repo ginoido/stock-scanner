@@ -35,6 +35,7 @@ CHARS_PER_TOKEN = 3.2
 SAFETY = 2.0           # estimates are doubled before checking the budget
 INTERIM_LOOKBACK_DAYS = 30
 DEBT_FORMS = ("10-Q", "10-K", "20-F")
+DEBT_MAX_AGE_MONTHS = 15
 
 
 def _state() -> dict:
@@ -146,7 +147,9 @@ def debt_candidates() -> tuple[set[int], set[str]]:
     w = v["warnings"].fillna("").astype(str)
     who = set(v.loc[(v["model"] == "not_valued_debt_unknown") | w.str.contains("debt_from_filing_text"),
                     "cik"])
-    f = _filings(DEBT_FORMS)
+    f = _filings(DEBT_FORMS + ("40-F",))
+    # recent filings only: an old 20-F of a company that now files 40-F is no use
+    f = f[f["filingDate"] >= pd.Timestamp.today() - pd.DateOffset(months=DEBT_MAX_AGE_MONTHS)]
     latest = f[f["cik"].isin(who)].sort_values("filingDate").groupby("cik").tail(1)
     done = set()
     if store.has_table("debt_extracted"):
@@ -181,7 +184,30 @@ def run_debt(budget: Budget, dry: bool) -> None:
     c = _state()
     c["debt_runs"] = c.get("debt_runs", []) + [name]
     _save_state(c)
-    extract.apply_debt(name, run="v1")   # also rebuilds debt_extracted with all runs
+    got = extract.apply_debt(name, run="v1")   # also rebuilds debt_extracted with all runs
+    # Not found in the main text (balance sheet in an exhibit, 40-F): retry
+    # on SEC's rendered statement pages (R pages), as the full run does
+    left = ciks - set(got.loc[got["run"] == name, "cik"])
+    if left:
+        _debt_retry(budget, left)
+
+
+def _debt_retry(budget: Budget, ciks: set[int]) -> None:
+    from . import extract
+    name = _run_name("debt_retry")
+    s = extract.prepare_debt_retry(name, ciks=ciks)
+    if s.empty:
+        return
+    cost = _estimate(int(s["chars"].sum()), len(s))
+    if not budget.allows(cost, f"debt retry ({len(s)} filings)"):
+        return
+    extract.submit(name, run="v1")
+    extract.collect(name, run="v1")
+    budget.spend(cost)
+    c = _state()
+    c["debt_runs"] = c.get("debt_runs", []) + [name]
+    _save_state(c)
+    extract.apply_debt(name, run="v1")
 
 
 # ---------------------------------------------------------------- captive

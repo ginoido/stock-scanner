@@ -33,7 +33,7 @@ updated.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
 5. Check: `python -m pytest -q` (all pass) and `python -m scanner analyze`
-   (last run 2026-12-01: "Valued 2709 of 3099").
+   (last run 2026-12-01: "Valued 2723 of 3099").
 6. Continue from "OPEN ISSUES" and "**next**" in stage 2 below. Tell the user
    in Hebrew what you found and what you propose; wait for the user's OK.
 7. After any paid Claude run: `python -m scanner snapshot`, then commit and
@@ -158,8 +158,35 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
   Yahoo's all-class market cap (correct); Vodafone interest expense fell
   from $2.6B to $71M after a new 6-K's XBRL (data issue, VOD now
   needs_review). The full `all` should still run about monthly (restated
-  old filings, list changes). NOT yet incremental: the paid Claude steps
-  (`interim`, `extract-debt`, `captive`, `oil`) — next part.
+  old filings, list changes).
+- **Paid Claude steps on new filings only (since 2026-12-01)**:
+  `scanner/claude_daily.py`, run inside `daily` after the SEC step, or alone
+  with `python -m scanner claude-daily [dry]`. interim: foreign filers'
+  6-Ks of the last 30 days newer than their statements, each 6-K checked
+  once (`interim_checked` in state; sets of earlier runs excluded), runs
+  named `interim_dYYYYMMDD`, `interim.build` over all runs; debt: companies
+  with debt from text or unknown whose latest 10-Q/10-K/20-F/40-F (last 15
+  months) is not yet extracted, then an R-pages retry for those not found
+  (`debt_dYYYYMMDD`, `debt_retry_dYYYYMMDD`; `combine_debt` now keeps one
+  row per company AND period); captive: parents with a new 10-Q/10-K/20-F,
+  3 runs on the new filings only (results merged into captive_results_N);
+  oil: producers with a new annual report. Spending guard: estimate x2
+  checked against DAY_BUDGET $0.50 and MONTH_BUDGET $4.00 (state
+  `claude.spent`). Daily run names are snapshotted (`*_dYYYYMMDD*`).
+  First run 2026-12-01: 793 6-Ks checked (one-time backlog, ~25 min of SEC
+  requests), 26 with interim statements sent ($0.051); debt 7 + retry 2
+  ($0.022); actual ~$0.07 (estimate $0.14). sec_facts_interim 334 -> 345
+  companies. Debt unknown -> 0 (TNK 0, CSTM $1.8B, NTNX $1.35B, JOYY
+  $10.7M, BEPC $16.8B).
+- **Reporting currency fix (2026-12-01)**: `fundamentals.reporting_currency`
+  took the most used currency over ALL history, so 12 companies that
+  switched currency (DEO GBP->USD, YPF ARS->USD, RTO, FMS USD->EUR, GMAB,
+  NBIS, VLRS, JOYY, CSTM, OR, SGML, ECX) lost every new number. Now the
+  most used currency of the filings of the last 400 days. Valued 2,709 ->
+  2,723, rankable 2,541 -> 2,553 (e.g. DEO -27%, JOYY +52%, CSTM +84%).
+  Other companies moved through the peer groups (170 by > 1 pp, median ~1
+  pp). Limitation: their history in the old currency is no longer used
+  (10-year features shorter).
 - **Accounts and security (set up by the user 2026-12-01)**:
   - GitHub: two-factor authentication enabled (authenticator app, recovery
     codes saved by the user). Repo `ginoido/stock-scanner` stays PUBLIC
@@ -399,21 +426,27 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         zero, SBLK $1.06B). Still not valued: TNK, JOYY, CSTM, BEPC (never
         extracted; would need a small paid `extract-debt` run).
         Valued 2,709 of 3,099; rankable 2,542.
-     Claude API spend so far: ~$2.6 of the $10 monthly cap (2026-11-30).
+     Claude API spend so far: ~$2.6 in November; December so far ~$0.07
+     (2026-12-01, daily steps).
    - Still open after 2026-12-01 (besides 1-7 above):
-     - Incremental daily update built and tested (40 min); the paid Claude
-       steps are not incremental yet (next part of issue 8).
+     - Issue 8 DONE 2026-12-01: data home (R2), incremental daily update
+       (40 min), paid Claude steps on new filings only. Not scheduled yet
+       by the user's choice (stage 7).
+     - BEPC still has no value: negative equity and losses (model cannot
+       value it; correct, not a data error).
+     - Companies that switched reporting currency lose their history in the
+       old currency (could be converted with FX later).
+     - Claude cost tracking is an estimate (x2 safety); actual cost is in
+       the logs ("cost ~$"), not stored per run except extract usage json.
      - Vodafone: TTM interest expense $71M after a new 6-K (was $2.6B);
        6-K XBRL facts need a check (VOD in needs_review).
      - XBRL instances: ~74 filings with no XBRL are retried every day (15 s,
        harmless; could remember failures).
-     - TNK, JOYY, CSTM, BEPC not valued (debt never extracted; small paid
-       `extract-debt` run needed).
+     - DONE: TNK, JOYY, CSTM, BEPC debt extracted by the daily Claude step.
      - Risk: Yahoo may block requests from GitHub Actions servers (only a
        test will tell); fallback EODHD at stage 3.
      - Stage 7 security TODO: branch protection, fork PR approval.
-   - **next** (user approved order 2026-12-01): 9 done -> 8 (data home done;
-     daily update done; remaining: Claude steps only on new filings) -> 3 (extreme results) -> 1 and 2
+   - **next** (user approved order 2026-12-01): 9 done -> 8 done -> 3 (extreme results) -> 1 and 2
      (foreign filers, foreign banks / insurers) -> 7 (text KPIs) -> stage 3.
    - Earlier plan: discuss the open issues above with the user (the user said
      they want to decide together), then c) text KPIs (same-store sales,

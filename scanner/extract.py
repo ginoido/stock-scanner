@@ -531,12 +531,13 @@ def balance_sheet_seen(d: pd.DataFrame) -> pd.Series:
     return seen.reindex(d.index).fillna(False)
 
 
-def prepare_debt_retry(name: str = "debt_retry") -> pd.DataFrame:
+def prepare_debt_retry(name: str = "debt_retry", ciks: set[int] | None = None) -> pd.DataFrame:
     """Companies still without debt after the first run (40-F filers and
     filings whose balance sheet was not found): latest annual or quarterly
-    filing, statements taken from the R pages."""
+    filing, statements taken from the R pages. `ciks`: only these companies
+    (daily update)."""
     v = store.load_table("valuation_latest", columns=["cik", "ticker", "sector", "model"])
-    v = v[v["model"] == "not_valued_debt_unknown"]
+    v = v[v["cik"].isin(ciks)] if ciks is not None else v[v["model"] == "not_valued_debt_unknown"]
     f = store.load_table("sec_filings", columns=[
         "cik", "accessionNumber", "form", "filingDate", "reportDate", "primaryDocument"])
     f = f[f["form"].isin([x for base in FORMS + ("40-F",) for x in (base, base + "/A")])]

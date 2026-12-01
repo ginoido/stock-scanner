@@ -47,9 +47,22 @@ def line_items() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+CURRENCY_WINDOW_DAYS = 400
+
+
 def reporting_currency(facts: pd.DataFrame) -> pd.Series:
+    """Each company's reporting currency = the most used money unit in its
+    filings of the last CURRENCY_WINDOW_DAYS before its newest filing. Not
+    over all history: a company that switched currency (Diageo GBP -> USD,
+    JOYY CNY -> USD, Constellium EUR -> USD...) would otherwise keep the old
+    one and lose every new number. Older facts in the old currency are then
+    not used (recent filings restate the comparative years)."""
     money = facts[~facts["unit"].str.contains("/", regex=False) &
                   ~facts["unit"].isin(["shares", "pure"])]
+    if "filed" in money:
+        newest = money.groupby("cik")["filed"].transform("max")
+        recent = money[money["filed"] >= newest - pd.Timedelta(days=CURRENCY_WINDOW_DAYS)]
+        money = pd.concat([recent, money[~money["cik"].isin(recent["cik"])]])
     return money.groupby("cik")["unit"].agg(lambda s: s.value_counts().index[0])
 
 
