@@ -33,7 +33,7 @@ updated.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
 5. Check: `python -m pytest -q` (all pass) and `python -m scanner analyze`
-   (last run 2026-12-01: "Valued 2728 of 3099"; rankable 2,571).
+   (last run 2026-12-01: "Valued 2736 of 3099"; rankable 2,575).
 6. Continue from "OPEN ISSUES" and "**next**" in stage 2 below. Tell the user
    in Hebrew what you found and what you propose; wait for the user's OK.
 7. After any paid Claude run: `python -m scanner snapshot`, then commit and
@@ -385,7 +385,7 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
        because several companies near +300% crossed it with new data; no
        data errors found in them).
    - OPEN ISSUES to discuss with the user (state at the end of 2026-11-30):
-     1. 108 foreign filers still have ~11-month-old statements: 57 with no
+     1. (Now 54, see 3c.) 108 foreign filers still had ~11-month-old statements: 57 with no
         interim statements found in their last 12 6-Ks (check why, e.g.
         Novartis, Novo Nordisk, Unilever), 11 that publish only the last
         quarter (no year-to-date; would need 4 quarters), 14 rejected by the
@@ -484,6 +484,56 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         - Tests: tests/test_fixes.py.
         Result: valued 2,728, rankable 2,571, needs_review 159; median
         upside -10.0%; 308 companies moved > 5 pp (add-backs and peers).
+     3c. DONE 2026-12-01 (user: "do everything that can be done now"):
+        - Fintech / health-insurer FCF (`analysis.cap_float_fcf`): for
+          managed care, SIC 6099/6141/6153/6199, and SIC 7389 companies with
+          operating cash flow > 3x net income, FCF capped at net income +
+          D&A - capex (customer funds / claims payable are not theirs).
+          Warning `fcf_capped_customer_funds`, 54 companies. WSE +1124% ->
+          +190%, OSCR +393% -> +116%, CNC +164% -> +51%. WU unchanged
+          (+343%: its cash flow is only 1.4x profit; a model view).
+        - No cash-flow statement in an interim period (`metrics`):
+          operating cash flow and capex at the last known share of revenue,
+          warning `cash_flow_estimated` (48 companies).
+        - Missing capex tag: new tags (IFRS combined PP&E + intangibles tag
+          used by SAP / BP / Sony / Rio, PaymentsToAcquireOtherProductive
+          Assets (Verizon), ...MachineryAndEquipment), and when still
+          missing in a capital-intensive business: change in net PP&E +
+          depreciation (else depreciation), flag `capex_estimated`
+          (Essential Utilities uses a company tag since 2018). YPF now
+          valued (-46%), INFY +95% -> +40%.
+        - Growth capex (`valuation.history_features` fcff_maint_margin_3y,
+          `dcf`): when the 3-y FCF margin is <= 0 only because capex is
+          > 1.5x depreciation, the DCF uses depreciation as maintenance
+          capex; warning `growth_capex_normalized` (87). APD gets a DCF
+          ($26B; fair value $31B vs $71B price, -56%).
+        - Special charges: only the part ABOVE the company's usual level is
+          added back (Pfizer writes off acquired R&D every year, ~4.5% of
+          revenue): PFE +36% -> +20%.
+        - Companies that switched reporting currency keep their history:
+          old-currency facts converted at the period-end rate where no
+          new-currency figure exists (`fundamentals.convert_switched_
+          currency`, only for real switches; 8,150 facts, 16 companies).
+        - IFRS lease payments from SEC's rendered cash-flow page
+          (`scanner/lease_rpages.py`, step `lease-rpages` in `all`, weekly
+          in `daily`, table `sec_facts_rpages`): 32 of 80 IFRS filers with
+          no lease-payment tag (UL EUR 301M, RCI CAD 559M, ZIM $1.44B...).
+          The others show no separate line (Telus puts leases in debt).
+        - Interim search widened (`interim.find_interim`): up to 60 6-Ks
+          (big companies file daily buyback notices), documents < 20 KB
+          skipped by their index size, more wordings ("Q3 2026", "9M",
+          "half year", "nine months"), and several documents of one 6-K
+          sent together when the MD&A and the statements are separate
+          exhibits (Canadian filers: CNQ, PAAS...; `_pick_docs`). Run
+          `interim_more_d20261201`: 49 reports found (SHEL, BP, HSBC, NVO,
+          UL, BTI, EQNR, ERIC, RYAAY, HDB...), cost $0.123. sec_facts_
+          interim 352 -> 388 companies; stale foreign filers 89 -> 54.
+        - XBRL instances without XBRL are remembered for 30 days
+          (`sec-instances-none` in state) instead of retried daily.
+        - Tests: tests/test_fixes.py (8), 42 in all.
+        Result: valued 2,736, rankable 2,575, needs_review 163; median
+        upside -10.1%, >50% 18.9%, <-30% 31.8%.
+        Claude spend December so far ~$0.22 (estimates in state).
      4. Honda / Stellantis finance arms not separated (no split printed);
         option: estimate from segment data, flagged.
      5. Model questions for stage 3: GM / Toyota look cheap on DCF (high
@@ -514,7 +564,7 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         zero, SBLK $1.06B). Still not valued: TNK, JOYY, CSTM, BEPC (never
         extracted; would need a small paid `extract-debt` run).
         Valued 2,709 of 3,099; rankable 2,542.
-     Claude API spend so far: ~$2.6 in November; December so far ~$0.07
+     Claude API spend so far: ~$2.6 in November; December so far ~$0.22
      (2026-12-01, daily steps).
    - Still open after 2026-12-01 (besides 1-7 above):
      - Issue 8 DONE 2026-12-01: data home (R2), incremental daily update
@@ -522,22 +572,31 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
        by the user's choice (stage 7).
      - BEPC still has no value: negative equity and losses (model cannot
        value it; correct, not a data error).
-     - Companies that switched reporting currency lose their history in the
-       old currency (could be converted with FX later).
      - Claude cost tracking is an estimate (x2 safety); actual cost is in
        the logs ("cost ~$"), not stored per run except extract usage json.
      - DONE: Vodafone interest (fix_interest), APD-type one-off charges
        (add_back_special_charges), GSK / Polestar / Infosys interim, foreign
        financials' interim check, currency switch in interim sets.
-     - Companies updated from a 6-K press release often have no cash-flow
-       statement for the interim period -> FCF NaN -> no DCF (YPF, INFY...).
-       Possible fix: carry the last annual FCF margin forward, flagged.
-     - PFE +36% after adding back 14.6% of revenue in special charges:
-       check that Pfizer's charges are really one-off (acquired R&D?).
-     - Fintech / insurer operating cash flow includes customer funds or
-       float (Wise, Oscar, Western Union): open, see issue 3.
-     - XBRL instances: ~74 filings with no XBRL are retried every day (15 s,
-       harmless; could remember failures).
+     - DONE 3c: fintech / insurer FCF, interim cash flow, missing capex,
+       growth capex, Pfizer-type recurring write-offs, currency history,
+       wider interim search, XBRL retry memory.
+     - OPEN — possible double counting of IFRS leases: where "borrowings"
+       already include lease liabilities (Telus, Vodafone), subtracting
+       lease payments from FCF counts leases twice. Fix needs to know, per
+       company, whether lease liabilities are inside the debt figure (e.g.
+       compare LeaseLiabilities with the borrowings note, or read it with
+       Claude). Until then VOD / TU may be undervalued.
+     - OPEN — 54 foreign filers still stale: no interim statements found
+       even with the wider search (e.g. NVS picked a March bond document;
+       Novartis Q3 not found), 8 rejected by the checks (ASR, BEPC, IVA,
+       NFGC, CSHR, RZLV, LKFT, SLGL — all justified).
+     - OPEN — 48 IFRS filers have no lease-payment figure at all (no tag,
+       no separate cash-flow line); FCF may be overstated for the ones not
+       carrying leases in debt.
+     - Model view, not data: oil majors with heavy capex look expensive on
+       mid-cycle margins (EQNR -70%) while BP +65%; stage 3 to judge. WU
+       +343%, ZIM +325%: model views.
+     - ADT: subscriber-acquisition costs may sit outside capex (FCF high).
      - DONE: TNK, JOYY, CSTM, BEPC debt extracted by the daily Claude step.
      - Risk: Yahoo may block requests from GitHub Actions servers (only a
        test will tell); fallback EODHD at stage 3.
