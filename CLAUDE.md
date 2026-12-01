@@ -34,8 +34,9 @@ updated.
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
 5. Check: `python -m pytest -q` (all pass) and `python -m scanner analyze`
    (last run 2026-12-01: "Valued 2736 of 3099"; rankable 2,575).
-6. Continue from "OPEN ISSUES" and "**next**" in stage 2 below. Tell the user
-   in Hebrew what you found and what you propose; wait for the user's OK.
+6. Stage 2 is done (2026-12-01). Next is stage 3: write the user a short
+   plan in Hebrew (data needed, EODHD purchase, costs, method) and wait for
+   the user's OK before starting. Open refinements are under "Still open".
 7. After any paid Claude run: `python -m scanner snapshot`, then commit and
    push `snapshots/` with the code.
 
@@ -542,9 +543,8 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      5. Model questions for stage 3: GM / Toyota look cheap on DCF (high
         real FCF); the model became more pessimistic overall (median upside
         about -10%). Only calibration on history can judge.
-     6. Continuous running (stage 7): `captive`, `oil`, `interim`,
-        `extract-debt` must run only on NEW filings; `data/` needs a
-        permanent home.
+     6. DONE 2026-12-01 — the paid steps run only on new filings
+        (`claude_daily.py`) and data/ has a permanent home (R2).
      7. DONE 2026-12-01 — c) text KPIs (`scanner/kpi.py`, `python -m
         scanner kpi test|run|build`; daily on new filings via
         `claude_daily.run_kpi`). One KPI per sub-industry group from the
@@ -572,17 +572,8 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         are features for stage 3. Missing passages are rebuilt from the
         filing in `kpi.build` (new machine). Snapshot includes kpi tables.
         Coverage limit: ~40% of the group companies.
-     8. IN PROGRESS 2026-12-01 (user approved): permanent data home = R2
-        (see Environment). push / pull DONE and tested; remaining part:
-        incremental daily updates (only new prices / filings; Claude only
-        on new filings) — to plan with the user. Original note: bring a PERMANENT DATA HOME
-        forward (before stage 3, not stage 7) — e.g. free object storage or a
-        small server + daily incremental updates (new prices, new filings,
-        Claude only on new filings). Then no more 3-hour rebuilds after a
-        machine reset, and the system starts keeping a history of its own
-        valuations. The user asked (2026-11-30) whether every run means
-        hours of downloading: answer given = no, only this temporary dev
-        machine; the real system downloads everything once.
+     8. DONE 2026-12-01 — permanent data home (R2), incremental daily
+        update, Claude only on new filings (see Environment).
      9. DONE 2026-12-01: 14 companies were `not_valued_debt_unknown` because
         `interim` moved their period to a 2026 6-K (no debt lines) while
         `debt_extracted` was for 2025-12-31. `analysis.add_extracted_debt`
