@@ -19,10 +19,13 @@ Uses Cloudflare's REST API with a bearer token: CLOUDFLARE_API_TOKEN if set
 """
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import logging
 import os
+import tarfile
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -40,6 +43,8 @@ PART = 90_000_000      # bytes per uploaded part (the REST API takes ~300 MB max
 KEEP_DAYS = 7
 KEEP_MIN = 3
 WORKERS = 8
+PACK_MIN = 200       # a directory with this many files is uploaded as one archive
+PACK_SUFFIX = "_packed.tar.gz"
 SKIP_SUFFIXES = (".tmp", ".lock", ".partial")
 
 
@@ -65,11 +70,21 @@ def _objects_url(key: str = "") -> str:
 
 
 def _call(method: str, url: str, tries: int = 5, **kw) -> requests.Response:
-    for i in range(tries):
+    """One API request with retries. The API allows 1200 requests per 5
+    minutes: on HTTP 429 wait until the window resets (does not count as a
+    try)."""
+    i, waits = 0, 0
+    while i < tries:
         try:
             r = _session.request(method, url, timeout=600, **kw)
             if r.status_code == 404 and method == "GET":
                 return r
+            if r.status_code == 429 and waits < 30:
+                waits += 1
+                wait = _reset_seconds(r)
+                log.warning("R2 rate limit reached, waiting %ds", wait)
+                time.sleep(wait)
+                continue
             if r.status_code < 500 and r.status_code != 429:
                 r.raise_for_status()
                 return r
@@ -79,9 +94,21 @@ def _call(method: str, url: str, tries: int = 5, **kw) -> requests.Response:
                 raise
             err = str(e)
         wait = 2 ** i
+        i += 1
         log.warning("R2 %s %s failed (%s), retry in %ds", method, url.rsplit("/objects", 1)[-1], err, wait)
         time.sleep(wait)
     raise RuntimeError(f"R2 {method} failed after {tries} tries: {url}")
+
+
+def _reset_seconds(r: requests.Response) -> int:
+    """Seconds until the rate-limit window resets (header `Ratelimit: ...;t=N`)."""
+    for part in r.headers.get("Ratelimit", "").split(";"):
+        if part.strip().startswith("t="):
+            try:
+                return min(int(part.strip()[2:]) + 2, 310)
+            except ValueError:
+                break
+    return int(r.headers.get("Retry-After", 60))
 
 
 def put_bytes(key: str, data: bytes) -> None:
@@ -114,11 +141,44 @@ def list_keys(prefix: str) -> list[str]:
 
 # ---------------------------------------------------------------- files
 
-def _local_files() -> dict[str, Path]:
+def _pack_dirs() -> list[Path]:
+    """Directories with many small files (e.g. raw/sec/submissions, ~3,200
+    JSON files) are stored as one archive: one request instead of thousands."""
+    counts: dict[Path, int] = {}
+    for p in DATA_DIR.rglob("*"):
+        if p.is_file():
+            counts[p.parent] = counts.get(p.parent, 0) + 1
+    return sorted(d for d, n in counts.items() if n >= PACK_MIN)
+
+
+def _make_pack(d: Path, out: Path) -> None:
+    """Byte-for-byte reproducible .tar.gz of a directory (sorted names, no
+    times or owners), so an unchanged directory gives the same checksum."""
+    with open(out, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as gz, \
+            tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as tar:
+        for p in sorted(d.rglob("*")):
+            if not p.is_file() or p.name.endswith(SKIP_SUFFIXES):
+                continue
+            info = tarfile.TarInfo(p.relative_to(d).as_posix())
+            info.size, info.mode = p.stat().st_size, 0o644
+            with open(p, "rb") as f:
+                tar.addfile(info, f)
+
+
+def _local_files(tmp: Path | None = None) -> dict[str, Path]:
+    """Relative path -> file. With `tmp`, directories of many small files are
+    replaced by an archive '<dir>/' + PACK_SUFFIX built in `tmp`."""
+    packs = _pack_dirs() if tmp is not None else []
     out = {}
     for p in sorted(DATA_DIR.rglob("*")):
-        if p.is_file() and not p.name.endswith(SKIP_SUFFIXES):
+        if p.is_file() and not p.name.endswith(SKIP_SUFFIXES) and \
+                not any(d in p.parents for d in packs):
             out[p.relative_to(DATA_DIR).as_posix()] = p
+    for d in packs:
+        rel = d.relative_to(DATA_DIR).as_posix()
+        archive = tmp / (rel.replace("/", "__") + PACK_SUFFIX)
+        _make_pack(d, archive)
+        out[rel + "/" + PACK_SUFFIX] = archive
     return out
 
 
@@ -157,7 +217,12 @@ def _download(rel: str, entry: dict) -> None:
     if h.hexdigest() != entry["sha"]:
         tmp.unlink()
         raise RuntimeError(f"checksum mismatch for {rel}")
-    tmp.replace(target)
+    if rel.endswith("/" + PACK_SUFFIX):
+        with tarfile.open(tmp, "r:gz") as tar:
+            tar.extractall(target.parent, filter="data")
+        tmp.unlink()
+    else:
+        tmp.replace(target)
 
 
 def _manifest(name: str = "latest.json") -> dict | None:
@@ -171,7 +236,8 @@ def push() -> None:
     t0 = time.time()
     old = (_manifest() or {}).get("files", {})
     old_by_sha = {e["sha"]: e for e in old.values()}
-    files = _local_files()
+    tmpdir = tempfile.TemporaryDirectory()
+    files = _local_files(Path(tmpdir.name))
     with ThreadPoolExecutor(WORKERS) as ex:
         shas = dict(zip(files, ex.map(_sha, files.values())))
     entries, todo = {}, []
@@ -187,6 +253,7 @@ def push() -> None:
     log.info("Push: %d files, %d new or changed (%.0f MB)", len(files), len(todo), size / 1e6)
     with ThreadPoolExecutor(WORKERS) as ex:
         list(ex.map(lambda pe: _upload(*pe), todo))
+    tmpdir.cleanup()
 
     now = datetime.now(timezone.utc)
     manifest = {"created": now.isoformat(timespec="seconds"), "files": entries}
@@ -227,7 +294,7 @@ def pull(manifest_name: str | None = None) -> None:
     files = m["files"]
     local = _local_files()
     todo = [(rel, e) for rel, e in files.items()
-            if rel not in local or local[rel].stat().st_size != e["size"] or _sha(local[rel]) != e["sha"]]
+            if rel.endswith("/" + PACK_SUFFIX) or rel not in local or local[rel].stat().st_size != e["size"] or _sha(local[rel]) != e["sha"]]
     size = sum(e["size"] for _, e in todo)
     log.info("Pull snapshot %s: %d files, %d to download (%.0f MB)",
              m["created"], len(files), len(todo), size / 1e6)
