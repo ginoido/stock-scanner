@@ -31,6 +31,7 @@ TABLES = [
     "interim_set", "interim_results", "interim_quote_check",
     "interim_test_set", "interim_test_results", "interim_test2_set", "interim_test2_results",
     "extract_test_set", "extract_test_results", "extract_test_v2_results", "extract_test_v3_results",
+    "kpi_latest", "kpi_test_set", "kpi_test_results", "kpi_all_set", "kpi_all_results",
 ]
 
 

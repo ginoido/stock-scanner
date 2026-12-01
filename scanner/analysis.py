@@ -237,6 +237,22 @@ def cap_float_fcf(full: pd.DataFrame) -> pd.DataFrame:
     return full
 
 
+def add_kpis(snap: pd.DataFrame) -> pd.DataFrame:
+    """Operating KPI read from the latest filing (kpi.py): name, value,
+    period. Shown with the analysis; backlog also as a share of revenue."""
+    if not store.has_table("kpi_latest"):
+        return snap
+    k = store.load_table("kpi_latest", columns=["cik", "kpi", "kpi_value", "period", "currency"])
+    k = k.dropna(subset=["kpi_value"]).drop_duplicates("cik", keep="last")
+    k = k.rename(columns={"kpi": "kpi_name", "period": "kpi_period", "currency": "kpi_currency"})
+    snap = snap.merge(k, on="cik", how="left")
+    # revenue in the snapshot is in USD: the ratio only for USD backlogs
+    bl = snap["kpi_name"].eq("backlog") & snap["kpi_currency"].fillna("").str.upper().isin(["USD", "$", "US$"])
+    snap["backlog_to_revenue"] = safe_div(snap["kpi_value"], snap["ttm_revenue"]).where(bl)
+    log.info("Operating KPIs joined for %d companies", int(snap["kpi_value"].notna().sum()))
+    return snap
+
+
 def add_consensus(snap: pd.DataFrame) -> pd.DataFrame:
     """Analysts' revenue growth for the next fiscal year (Yahoo '+1y') and
     the number of analysts, used as the DCF's starting growth."""
@@ -297,6 +313,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
 
     prices = store.load_table("prices_daily")
     snap = add_consensus(snap)
+    snap = add_kpis(snap)
     snap["corporate_action"] = corporate_actions(snap, prices)
     bench = store.load_table("prices_benchmarks")
     snap["beta_raw"] = snap["ticker"].map(V.betas(prices, bench, as_of))

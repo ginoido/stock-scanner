@@ -228,7 +228,8 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
 
 ## Stages and status
 1. Data collection — **done**.
-2. Fundamental analysis by sector — **almost done**:
+2. Fundamental analysis by sector — **done** (2026-12-01; open items under
+   "Still open" are refinements, each recorded):
    - done: clean point-in-time statements (`fundamentals.py`), metrics and
      Piotroski / Altman / Beneish (`metrics.py`), cost of capital, DCF,
      excess-return, fair-multiple regression, cycle normalization, biotech
@@ -544,7 +545,33 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      6. Continuous running (stage 7): `captive`, `oil`, `interim`,
         `extract-debt` must run only on NEW filings; `data/` needs a
         permanent home.
-     7. c) text KPIs not started.
+     7. DONE 2026-12-01 — c) text KPIs (`scanner/kpi.py`, `python -m
+        scanner kpi test|run|build`; daily on new filings via
+        `claude_daily.run_kpi`). One KPI per sub-industry group from the
+        latest 10-Q / 10-K / 20-F / 40-F: same_store_sales (retail,
+        restaurants, apparel, staples / auto / drug retail), occupancy (REITs,
+        real-estate operators), backlog (aerospace & defense, machinery,
+        construction & engineering, homebuilders; money only, never a count
+        of homes), net_revenue_retention (software, internet). Only
+        passages around keywords are sent (40k chars, windows with the most
+        figures first — the first mentions are usually risk factors). Kept
+        only if the value is printed in the passages, Claude's quote is
+        found there (letters / digits compared), within a plausible range,
+        backlog with a currency. Haiku 5.5, effort high.
+        Test on 52 companies (3 tries, ~$0.04): 18 usable, all 18 correct
+        by hand; misses are mostly real (the KPI is not in the 10-Q:
+        Cousins' occupancy is in a supplement, many SaaS 10-Qs give no NRR).
+        Full run `kpi_all`: 763 companies, 476 with KPI passages, 309 usable
+        (backlog 103, occupancy 88, same-store sales 73, NRR 45), cost
+        $0.194. Random hand check of 15: 14 right, 1 doubtful (ARCO: a table
+        row with many columns; 13.0% may be another column) -> ~93%.
+        `analysis.add_kpis` joins kpi_name / kpi_value / kpi_period and
+        backlog_to_revenue (USD backlogs; median 0.94x); warnings
+        comparable_sales_falling (< -3%, 9), low_occupancy (< 85%, 14),
+        net_retention_below_100 (6). KPIs do NOT change fair values yet; they
+        are features for stage 3. Missing passages are rebuilt from the
+        filing in `kpi.build` (new machine). Snapshot includes kpi tables.
+        Coverage limit: ~40% of the group companies.
      8. IN PROGRESS 2026-12-01 (user approved): permanent data home = R2
         (see Environment). push / pull DONE and tested; remaining part:
         incremental daily updates (only new prices / filings; Claude only
@@ -566,7 +593,8 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         zero, SBLK $1.06B). Still not valued: TNK, JOYY, CSTM, BEPC (never
         extracted; would need a small paid `extract-debt` run).
         Valued 2,709 of 3,099; rankable 2,542.
-     Claude API spend so far: ~$2.6 in November; December so far ~$0.22
+     Claude API spend so far: ~$2.6 in November; December so far ~$0.45
+     actual (state estimate x2: $0.65)
      (2026-12-01, daily steps).
    - Still open after 2026-12-01 (besides 1-7 above):
      - Issue 8 DONE 2026-12-01: data home (R2), incremental daily update
@@ -618,10 +646,11 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      - Risk: Yahoo may block requests from GitHub Actions servers (only a
        test will tell); fallback EODHD at stage 3.
      - Stage 7 security TODO: branch protection, fork PR approval.
-   - **next** (user approved order 2026-12-01): 9, 8, 3, 2 done; 1 mostly
-     (54 stale left); lease double counting done -> 7 (text KPIs; test on
-     ~50 filings first, check accuracy) -> stage 3 (needs the user's OK and
-     the EODHD purchase).
+   - **next** (user approved order 2026-12-01): 9, 8, 3, 2, 7 done; 1
+     mostly (54 stale left); lease double counting done. Stage 2 is
+     essentially complete; remaining items are listed under "Still open".
+     Next: stage 3 (backtest and probabilities) — needs the user's OK and
+     the EODHD purchase; explain the plan first.
    - Earlier plan: discuss the open issues above with the user (the user said
      they want to decide together), then c) text KPIs (same-store sales,
      REIT occupancy, backlog, net revenue retention).

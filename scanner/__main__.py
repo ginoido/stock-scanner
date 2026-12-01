@@ -28,6 +28,7 @@
     python -m scanner captive prepare|run|build              # finance arms (Ford Credit...)
     python -m scanner oil xbrl|run|build                     # oil & gas reserves
     python -m scanner interim prepare|run|build              # foreign filers' 6-K results
+    python -m scanner kpi test|run|build                     # operating KPIs from filing text
 """
 from __future__ import annotations
 
@@ -125,6 +126,25 @@ def cmd_trials(args):
     if args.limit:
         hc = hc.head(args.limit)
     other.collect_clinical_trials(hc[["cik", "ticker", "name"]])
+
+
+def cmd_kpi(args):
+    """Claude API: operating KPIs (same-store sales, occupancy, backlog, NRR)."""
+    from . import kpi
+    action = args.action or "test"
+    if action == "test":
+        kpi.prepare("kpi_test", sample=50)
+        kpi.submit("kpi_test")
+        kpi.collect("kpi_test")
+        kpi.build(["kpi_test"])
+    elif action == "run":
+        kpi.prepare("kpi_all")
+        kpi.submit("kpi_all")
+        kpi.collect("kpi_all")
+        kpi.build(["kpi_test", "kpi_all"])
+    elif action == "build":
+        from .daily import load_state
+        kpi.build(["kpi_test", "kpi_all"] + load_state().get("claude", {}).get("kpi_runs", []))
 
 
 def cmd_lease_rpages(args):
@@ -264,7 +284,7 @@ COMMANDS = {
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
     "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim,
     "snapshot": cmd_snapshot, "restore": cmd_restore,
-    "push": cmd_push, "pull": cmd_pull, "daily": cmd_daily, "claude-daily": cmd_claude_daily,
+    "push": cmd_push, "pull": cmd_pull, "daily": cmd_daily, "kpi": cmd_kpi, "claude-daily": cmd_claude_daily,
 }
 
 

@@ -486,6 +486,10 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         "market_cap_all_classes": col(s, "market_cap_replaced").fillna(False).astype(bool),
         # DCF on maintenance capex (growth projects made FCF negative)
         "growth_capex_normalized": (col(s, "fcff_margin_3y") <= 0) & (col(s, "fcff_maint_margin_3y") > 0),
+        # Operating KPIs (kpi.py): signals to read with the valuation
+        "comparable_sales_falling": col(s, "kpi_name").eq("same_store_sales") & (col(s, "kpi_value") < -3),
+        "low_occupancy": col(s, "kpi_name").eq("occupancy") & (col(s, "kpi_value") < 85),
+        "net_retention_below_100": col(s, "kpi_name").eq("net_revenue_retention") & (col(s, "kpi_value") < 100),
         # Lease liabilities taken out of debt (their payments are off FCF)
         "lease_removed_from_debt": col(s, "lease_removed_from_debt").fillna(False).astype(bool),
         # Capex not reported under a standard tag: estimated

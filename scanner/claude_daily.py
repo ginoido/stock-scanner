@@ -272,6 +272,36 @@ def run_oil(budget: Budget, dry: bool) -> None:
     oil.build(["oil_test", "oil_all"] + c["oil_runs"])
 
 
+# ---------------------------------------------------------------- operating KPIs
+
+def run_kpi(budget: Budget, dry: bool) -> None:
+    """KPI of companies in the KPI groups whose latest 10-Q / 10-K / 20-F /
+    40-F is newer than the one already read."""
+    from . import kpi
+    d = kpi.candidates()
+    have = set()
+    if store.has_table("kpi_latest"):
+        have = set(store.load_table("kpi_latest", columns=["accessionNumber"])["accessionNumber"])
+    new = d[~d["accessionNumber"].isin(have)]
+    log.info("KPI: %d companies with a new filing", len(new))
+    if new.empty or dry:
+        return
+    name = _run_name("kpi")
+    s = kpi.prepare(name, tickers=new["ticker"].tolist())
+    if s.empty:
+        return
+    cost = _estimate(int(s["chars"].sum()), len(s))
+    if not budget.allows(cost, f"kpi ({len(s)} filings)"):
+        return
+    kpi.submit(name)
+    kpi.collect(name)
+    budget.spend(cost)
+    c = _state()
+    c["kpi_runs"] = c.get("kpi_runs", []) + [name]
+    _save_state(c)
+    kpi.build(["kpi_test", "kpi_all"] + c["kpi_runs"])
+
+
 # ---------------------------------------------------------------- run
 
 def run(dry: bool = False) -> None:
@@ -279,7 +309,7 @@ def run(dry: bool = False) -> None:
     log.info("Claude daily: month so far ~$%.3f (estimate) of $%.2f", budget.month_spent, MONTH_BUDGET)
     failed = []
     for name, fn in (("interim", run_interim), ("debt", run_debt),
-                     ("captive", run_captive), ("oil", run_oil)):
+                     ("captive", run_captive), ("oil", run_oil), ("kpi", run_kpi)):
         try:
             fn(budget, dry)
         except Exception:
