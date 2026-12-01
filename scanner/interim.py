@@ -160,6 +160,31 @@ def prepare(name: str = "interim", tickers: list[str] | None = None) -> pd.DataF
     return out
 
 
+def prepare_new(name: str, filings: pd.DataFrame) -> pd.DataFrame:
+    """Daily update: `filings` = new 6-Ks (cik, ticker, accessionNumber,
+    filingDate, period_end, currency) of foreign filers, newer than their
+    latest statements. Keeps those that hold interim statements."""
+    rows = []
+    for r in filings.itertuples():
+        try:
+            docs = _docs(r.cik, r.accessionNumber)
+        except Exception as e:
+            log.warning("%s %s: %s", r.ticker, r.accessionNumber, e)
+            continue
+        best = max(docs, key=lambda d: _score(d[1]), default=None)
+        if best and _score(best[1]) >= 60:
+            rows.append({"cik": r.cik, "ticker": r.ticker, "accessionNumber": r.accessionNumber,
+                         "filingDate": r.filingDate, "document": best[0], "chars": len(best[1]),
+                         "stmt_currency": r.currency, "last_period_end": r.period_end})
+    out = pd.DataFrame(rows)
+    if len(out):
+        # one report per company: the newest
+        out = out.sort_values("filingDate").groupby("cik").tail(1).reset_index(drop=True)
+        store.save_table(out, f"{name}_set")
+    log.info("%s: %d new 6-Ks checked, interim statements in %d", name, len(filings), len(out))
+    return out
+
+
 def _text(r) -> str:
     path = store.raw_path("filings_text", f"{r.accessionNumber}.{r.document}.txt")
     return statements_part(path.read_text(), max_chars=200_000)

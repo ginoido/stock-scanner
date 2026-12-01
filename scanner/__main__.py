@@ -19,6 +19,7 @@
     python -m scanner restore         # copy Claude results from snapshots/ to data/
     python -m scanner status          # what has been collected
     python -m scanner daily           # incremental update + valuation + push (see daily.py)
+    python -m scanner claude-daily [dry]  # paid Claude steps on new filings only
     python -m scanner push            # upload changed data/ files to the R2 bucket
     python -m scanner pull [NAME|list]  # download the latest (or a named) snapshot
     python -m scanner extract-test prepare|submit|collect   # Claude API test
@@ -218,6 +219,11 @@ def cmd_daily(args):
     daily.run(push=args.action != "nopush")
 
 
+def cmd_claude_daily(args):
+    from . import claude_daily
+    claude_daily.run(dry=args.action == "dry")
+
+
 def cmd_push(args):
     from . import cloud
     cloud.push()
@@ -251,7 +257,7 @@ COMMANDS = {
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
     "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim,
     "snapshot": cmd_snapshot, "restore": cmd_restore,
-    "push": cmd_push, "pull": cmd_pull, "daily": cmd_daily,
+    "push": cmd_push, "pull": cmd_pull, "daily": cmd_daily, "claude-daily": cmd_claude_daily,
 }
 
 

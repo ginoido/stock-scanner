@@ -172,10 +172,14 @@ RUNS = 3          # independent runs; a number is kept only if 2 runs agree
 AGREE = 0.05      # within 5%
 
 
-def submit(run: int = 1) -> str:
+def submit(run: int = 1, only: set[str] | None = None) -> str:
+    """One batch over the captive_set filings (or only the accessions in
+    `only`, for the daily update)."""
     from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
     from anthropic.types.messages.batch_create_params import Request
     s = store.load_table("captive_set")
+    if only is not None:
+        s = s[s["accessionNumber"].isin(only)]
     reqs = []
     for r in s.itertuples():
         params = {
@@ -217,7 +221,13 @@ def collect(run: int = 1, build_after: bool = True) -> pd.DataFrame:
         rows.append(row)
     out = pd.DataFrame(rows)
     log.info("Captive tokens %d in / %d out, cost ~$%.3f", *tok, tok[0] / 1e6 * 0.05 + tok[1] / 1e6 * 0.25)
-    store.save_table(out.assign(run=run), f"captive_results_{run}")
+    out = out.assign(run=run)
+    # keep earlier results of other filings (the daily update sends only new ones)
+    if store.has_table(f"captive_results_{run}"):
+        old = store.load_table(f"captive_results_{run}")
+        out = pd.concat([old[~old["accessionNumber"].isin(out["accessionNumber"])], out],
+                        ignore_index=True)
+    store.save_table(out, f"captive_results_{run}")
     return build() if build_after else out
 
 

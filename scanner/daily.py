@@ -10,6 +10,7 @@ the cheapest correct way:
   - SEC: only companies that filed something (EDGAR daily index) since the
     last run get their filings list and XBRL facts re-read;
   - XBRL instances: only filings not read before;
+  - Claude (paid): only new filings, within a budget (claude_daily.py);
   - Yahoo details: companies with an earnings date around today or a new
     filing, plus one fifth of the list each weekday (all within a week);
   - slow-moving sources (stock list, insider, 13F, short interest, FDIC,
@@ -316,6 +317,8 @@ def run(push: bool = True) -> None:
     step("prices", update_prices)
     changed = step("sec", update_sec) or set()
     step("sec-instances", update_sec_instances)
+    # Paid Claude steps, only on new filings, within a spending budget
+    step("claude", lambda: __import__("scanner.claude_daily", fromlist=["run"]).run())
     step("yahoo", lambda: update_yahoo(changed))
     step("fundamentals", lambda: cli.COMMANDS["fundamentals"](Args()))
     step("analyze", lambda: cli.COMMANDS["analyze"](Args()))

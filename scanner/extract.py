@@ -477,11 +477,13 @@ def accuracy(name: str = "extract_test", run: str = "v3") -> tuple[pd.DataFrame,
 FORMS = ("10-Q", "10-K", "20-F")
 
 
-def prepare_debt_missing(name: str = "debt_missing") -> pd.DataFrame:
+def prepare_debt_missing(name: str = "debt_missing", ciks: set[int] | None = None) -> pd.DataFrame:
     """Latest 10-Q / 10-K / 20-F of every company left out of the valuation
-    because its debt is unknown (model not_valued_debt_unknown)."""
+    because its debt is unknown (model not_valued_debt_unknown), or of the
+    companies `ciks` (daily update: new filings of companies whose debt is
+    read from the text)."""
     v = store.load_table("valuation_latest", columns=["cik", "ticker", "sector", "model"])
-    v = v[v["model"] == "not_valued_debt_unknown"]
+    v = v[v["cik"].isin(ciks)] if ciks is not None else v[v["model"] == "not_valued_debt_unknown"]
     f = store.load_table("sec_filings", columns=[
         "cik", "accessionNumber", "form", "filingDate", "reportDate", "primaryDocument"])
     f = f[f["form"].isin(FORMS) & f["primaryDocument"].str.lower().str.endswith((".htm", ".html"), na=False)]
@@ -591,11 +593,18 @@ def apply_debt(name: str = "debt_missing", run: str = "v1") -> pd.DataFrame:
 DEBT_RUNS = ["debt_missing", "debt_retry", "debt_retry2"]  # later runs win for the same company
 
 
-def combine_debt() -> pd.DataFrame:
-    """Table debt_extracted = all extraction runs, one row per company."""
+def combine_debt(extra_runs: list[str] | None = None) -> pd.DataFrame:
+    """Table debt_extracted = all extraction runs. One row per company and
+    period end (a later run wins for the same period); older periods are
+    kept so a newer statement without extracted debt can fall back to them."""
+    if extra_runs is None:
+        from .daily import load_state
+        extra_runs = load_state().get("claude", {}).get("debt_runs", [])
     frames = [store.load_table(f"{n}_debt").assign(run=n)
-              for n in DEBT_RUNS if store.has_table(f"{n}_debt")]
-    out = pd.concat(frames, ignore_index=True).drop_duplicates("cik", keep="last")
+              for n in DEBT_RUNS + list(extra_runs) if store.has_table(f"{n}_debt")]
+    out = pd.concat(frames, ignore_index=True)
+    out["period_end"] = pd.to_datetime(out["period_end"])
+    out = out.drop_duplicates(["cik", "period_end"], keep="last").sort_values(["cik", "period_end"])
     store.save_table(out, "debt_extracted")
     log.info("debt_extracted: %d companies (%s)", len(out), out["run"].value_counts().to_dict())
     return out

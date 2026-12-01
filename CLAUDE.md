@@ -48,6 +48,14 @@ updated.
   is Hebrew.
 - The user wants maximum accuracy and honesty. Keep using "הערה כנה" notes for
   limitations; the user likes them. Never present made-up data as real.
+- **Every problem found gets one of two outcomes, never neither** (user's
+  rule, 2026-12-01): it is fixed, or it is written down in this file (under
+  OPEN ISSUES / "Still open") with what it is and what would fix it. No
+  problem may stay open without being recorded. Before ending a session,
+  check that every problem mentioned in it is in one of the two states.
+- Automatic scheduled runs are NOT wanted yet (user, 2026-12-01): the system
+  is still being built; `daily` is run by hand when needed. Scheduling
+  comes at stage 7, when the system is ready.
 - Do not start a new stage before the user agrees. Explain the plan first.
 - Never write the user's email or API keys into code, config, commits or chat.
 - Commit and push work on branch `stage-1-data-collection` (the user's repo

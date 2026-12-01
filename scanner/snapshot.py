@@ -44,6 +44,10 @@ def save() -> int:
             n += 1
         else:
             log.warning("Not in data: %s", t)
+    # runs of the daily update (interim_d20261201_set, debt_d..._v1_results...)
+    for src in CLEAN_DIR.glob("*_d20[0-9][0-9][0-9][0-9][0-9][0-9]*.parquet"):
+        shutil.copy2(src, SNAP_DIR / src.name)
+        n += 1
     for src in (RAW_DIR / "claude").glob("*.json"):   # batch ids and usage
         shutil.copy2(src, SNAP_DIR / "raw" / src.name)
     log.info("Snapshot: %d tables -> %s (commit and push it)", n, SNAP_DIR)
