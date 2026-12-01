@@ -124,6 +124,34 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
     What it does NOT solve yet: refreshing the data (new prices, new
     filings) still means re-running the full 3.5-hour collection — the
     incremental daily update is the next task (open issue 8).
+- **Daily incremental update (since 2026-12-01)**: `python -m scanner daily`
+  (`scanner/daily.py`; `daily nopush` skips the upload). Needs data first
+  (`pull`). Steps: slow sources only when due (`INTERVALS`: universe /
+  insider / 13F / FDIC / trials weekly, short interest 3 days, macro daily;
+  run times in `data/state.json`); prices = last month for all tickers
+  merged into the history (`merge_prices`: split -> full re-download of
+  that ticker, dividend -> old adjusted closes rescaled, new ticker -> full
+  history); universe price / market cap / dollar volume moved to the latest
+  close (`refresh_universe_prices` — before this the valuation used the
+  price of the day the stock list was built!); SEC = only companies in the
+  EDGAR daily form index since the last run (`sec-daily.through` in state)
+  plus companies new to the list, rows replaced with pyarrow
+  (`replace_rows`); XBRL instances only for filings not read before; Yahoo
+  details for 1/5 of the list per weekday (crc32 group) + earnings from 3
+  days before to 1 day after... (EARNINGS_DAYS) + new filers + new tickers,
+  merged into the tables (a ticker Yahoo did not answer keeps its old rows);
+  then fundamentals, analyze, push. Tests: `tests/test_daily.py`.
+  First real run 2026-12-01: 40 min total (prices 2.5 min, SEC 157
+  companies 1 min, XBRL 15 s, Yahoo 804 tickers 33 min, fundamentals 2.3
+  min, analyze 16 s); push 88 s (761 MB changed: prices_daily, sec_facts,
+  sec_filings, fundamentals are rewritten whole each day -> ~5 GB of 7-day
+  snapshots in R2; optimisation later: split big tables by year / cik).
+  Results vs the day before: median upside change 0.5 pp; RSI / OPFI got
+  Yahoo's all-class market cap (correct); Vodafone interest expense fell
+  from $2.6B to $71M after a new 6-K's XBRL (data issue, VOD now
+  needs_review). The full `all` should still run about monthly (restated
+  old filings, list changes). NOT yet incremental: the paid Claude steps
+  (`interim`, `extract-debt`, `captive`, `oil`) — next part.
 - **Accounts and security (set up by the user 2026-12-01)**:
   - GitHub: two-factor authentication enabled (authenticator app, recovery
     codes saved by the user). Repo `ginoido/stock-scanner` stays PUBLIC
@@ -365,15 +393,19 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         Valued 2,709 of 3,099; rankable 2,542.
      Claude API spend so far: ~$2.6 of the $10 monthly cap (2026-11-30).
    - Still open after 2026-12-01 (besides 1-7 above):
-     - Refresh = full 3.5-hour collection; incremental daily update not
-       built yet (issue 8, in progress).
+     - Incremental daily update built and tested (40 min); the paid Claude
+       steps are not incremental yet (next part of issue 8).
+     - Vodafone: TTM interest expense $71M after a new 6-K (was $2.6B);
+       6-K XBRL facts need a check (VOD in needs_review).
+     - XBRL instances: ~74 filings with no XBRL are retried every day (15 s,
+       harmless; could remember failures).
      - TNK, JOYY, CSTM, BEPC not valued (debt never extracted; small paid
        `extract-debt` run needed).
      - Risk: Yahoo may block requests from GitHub Actions servers (only a
        test will tell); fallback EODHD at stage 3.
      - Stage 7 security TODO: branch protection, fork PR approval.
    - **next** (user approved order 2026-12-01): 9 done -> 8 (data home done;
-     now the incremental daily update) -> 3 (extreme results) -> 1 and 2
+     daily update done; remaining: Claude steps only on new filings) -> 3 (extreme results) -> 1 and 2
      (foreign filers, foreign banks / insurers) -> 7 (text KPIs) -> stage 3.
    - Earlier plan: discuss the open issues above with the user (the user said
      they want to decide together), then c) text KPIs (same-store sales,
