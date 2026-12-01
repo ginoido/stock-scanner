@@ -41,22 +41,25 @@ def cash_flow_section(text: str) -> str:
 
 def lease_payment(text: str) -> float | None:
     """Lease principal paid in the current year (a positive number, full
-    units), or None. Takes the first lease-payment line of the cash-flow
-    statement and its first number (the current-year column)."""
+    units), or None. SEC's rendered pages put the row label on one line and
+    each column's value on the following lines ("Repayment of lease
+    liabilities" / "(1,234)" / "(1,100)"): the first value after the label is
+    the current year. Narrative notes (long sentences) are ignored."""
     section = cash_flow_section(text)
     if not section:
         return None
     m = SCALE.search(section[:800])
     scale = SCALES[m.group(1).lower()] if m else 1.0
-    for line in section.splitlines():
-        if LEASE_LINE.search(line) and PAYMENT.search(line) and not NOT_THIS.search(line):
-            nums = [n for n in NUMBER.findall(line) if re.search(r"\d", n)]
-            # drop numbers that are part of the label (e.g. "IFRS 16")
-            nums = [n for n in nums if len(re.sub(r"\D", "", n)) >= 1 and not re.fullmatch(r"\d{1,2}", n.strip())]
-            if not nums:
-                continue
-            val = float(re.sub(r"[^\d.]", "", nums[0]))
-            return abs(val) * scale
+    lines = [l.strip() for l in section.splitlines()]
+    for i, line in enumerate(lines):
+        if len(line) > 120 or not (LEASE_LINE.search(line) and PAYMENT.search(line)) or NOT_THIS.search(line):
+            continue
+        # value on the same line (plain text layout) or on the next line
+        for cand in ([line] if re.search(r"\d[\d,]*\)?\s*$", line) else []) + lines[i + 1:i + 3]:
+            nums = re.findall(r"\(?-?[£$€¥]?\s?\d[\d,]*(?:\.\d+)?\)?", cand)
+            nums = [n for n in nums if not re.fullmatch(r"(19|20)\d\d", re.sub(r"\D", "", n))]
+            if nums:
+                return abs(float(re.sub(r"[^\d.]", "", nums[0]))) * scale
     return None
 
 

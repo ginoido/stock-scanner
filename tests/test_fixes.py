@@ -75,4 +75,12 @@ Interest paid on lease liabilities (150) (140)
 === Consolidated Statements of Financial Position ===
 Lease liabilities 9,999"""
     assert lease_payment(text) == 1234e6
+    rpage = """=== Consolidated cash flow statement ===
+Consolidated cash flow statement - GBP (£)
+£ in Millions
+Repayment of lease liabilities
+(1,234)
+(1,100)
+The total cash outflow for leases is £ 94 million (2024 - £95 million)"""
+    assert lease_payment(rpage) == 1234e6
     assert lease_payment("=== Balance Sheet ===\nLease liabilities 5") is None
