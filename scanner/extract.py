@@ -35,7 +35,8 @@ MODEL = "claude-haiku-5-5"
 MAX_CHARS = 240_000
 # "revenue" means something else for banks, insurers and BDCs
 EXCLUDED_SUB_INDUSTRIES = {"bank", "insurance_property_casualty", "insurance_life", "bdc"}
-SCALES = {"units": 1, "thousands": 1e3, "millions": 1e6, "billions": 1e9}
+SCALES = {"units": 1, "thousands": 1e3, "millions": 1e6, "billions": 1e9,
+          "lakh": 1e5, "crore": 1e7}   # Indian reports: 1 lakh = 1e5, 1 crore = 1e7
 TOLERANCE = 0.01  # within 1% counts as correct
 
 

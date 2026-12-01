@@ -74,6 +74,18 @@ impairments:
   kind: flow
   unit: money
   concepts: [us-gaap:AssetImpairmentCharges, us-gaap:GoodwillImpairmentLoss]
+# Impairments and restructuring ("special charges"), the largest tag of the
+# period (tags overlap). Added back to earnings only when unusual for the
+# company (analysis.add_back_special_charges); Air Products 2026: $3.2B.
+special_charges:
+  kind: flow
+  unit: money
+  pick: largest
+  concepts: [us-gaap:RestructuringSettlementAndImpairmentProvisions, us-gaap:RestructuringCostsAndAssetImpairmentCharges,
+             us-gaap:RestructuringCharges, us-gaap:AssetImpairmentCharges, us-gaap:GoodwillImpairmentLoss,
+             us-gaap:GoodwillAndIntangibleAssetImpairment, us-gaap:ImpairmentOfLongLivedAssetsHeldForUse,
+             us-gaap:ImpairmentOfLongLivedAssetsToBeDisposedOf, us-gaap:ImpairmentOfIntangibleAssetsExcludingGoodwill,
+             ifrs-full:ImpairmentLossRecognisedInProfitOrLoss]
 
 # Cash flow
 operating_cash_flow:

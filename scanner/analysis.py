@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from . import captive, fx, metrics as M, store, valuation as V
+from .metrics import col, safe_div
 
 log = logging.getLogger(__name__)
 
@@ -139,6 +140,47 @@ def fix_market_cap(snap: pd.DataFrame, tolerance: float = 1.5) -> pd.DataFrame:
     return snap
 
 
+SPECIAL_MIN_SHARE = 0.02     # of revenue
+SPECIAL_MULTIPLE = 3.0       # times the company's own 10-year median
+
+
+def add_back_special_charges(snap: pd.DataFrame) -> pd.DataFrame:
+    """Impairments / restructuring that are unusual for the company (above
+    SPECIAL_MULTIPLE x its 10-year median and above SPECIAL_MIN_SHARE of
+    revenue) are added back: to EBIT and EBITDA in full, to net income after
+    a 21% tax. Companies that restructure every year are not adjusted. The
+    reported net income stays in ttm_net_income_reported."""
+    sp = col(snap, "ttm_special_charges").abs()
+    share = safe_div(sp, snap["ttm_revenue"])
+    usual = col(snap, "special_ratio_10y").fillna(0)
+    unusual = (share > SPECIAL_MIN_SHARE) & (share > SPECIAL_MULTIPLE * usual)
+    snap["ttm_net_income_reported"] = snap["ttm_net_income"]
+    snap["special_added_back"] = unusual.fillna(False)
+    add = sp.where(snap["special_added_back"], 0).fillna(0)
+    snap["ttm_net_income"] = snap["ttm_net_income"] + add * 0.79
+    for c in ("ebit", "ebitda"):
+        if c in snap:
+            snap[c] = snap[c] + add
+    log.info("Unusual impairments / restructuring added back for %d companies (%s)",
+             int(unusual.sum()), ", ".join(snap.loc[snap["special_added_back"], "ticker"].head(12)))
+    return snap
+
+
+def fix_interest(fund: pd.DataFrame) -> pd.DataFrame:
+    """Interest expense that fell by more than 80% in a year while debt
+    stayed within +-30% is almost always a wrong figure (Vodafone's 6-K
+    XBRL: $2.6B -> $63M): use the year-ago figure, flag interest_replaced."""
+    f = fund.sort_values(["cik", "period_end"]).reset_index(drop=True)
+    p = M.year_ago(f)
+    ie, ie_p = col(f, "ttm_interest_expense").abs(), col(p, "ttm_interest_expense").abs()
+    debt, debt_p = M.total_debt(f), M.total_debt(p)
+    bad = (ie < 0.2 * ie_p) & (ie_p > 0) & safe_div(debt, debt_p).between(0.7, 1.3)
+    f["interest_replaced"] = bad.fillna(False)
+    f.loc[f["interest_replaced"], "ttm_interest_expense"] = ie_p[f["interest_replaced"]]
+    log.info("Interest expense replaced by last year's for %d company-periods", int(bad.sum()))
+    return f
+
+
 def add_consensus(snap: pd.DataFrame) -> pd.DataFrame:
     """Analysts' revenue growth for the next fiscal year (Yahoo '+1y') and
     the number of analysts, used as the DCF's starting growth."""
@@ -173,7 +215,7 @@ def corporate_actions(snap: pd.DataFrame, prices: pd.DataFrame, max_days: int = 
 
 def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFrame:
     as_of = as_of or pd.Timestamp.today().normalize()
-    fund = add_extracted_debt(store.load_table("fundamentals_latest"))
+    fund = fix_interest(add_extracted_debt(store.load_table("fundamentals_latest")))
     fund["statement_currency"] = fund["currency"]
     fund = fx.to_usd(fund, money_columns(fund))
     acc = M.accounting_metrics(fund)
@@ -186,6 +228,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap = snap.merge(u[["cik", "ticker", "name", "sector", "sub_industry", "market_cap",
                          "market_cap_source", "price", "avg_dollar_volume"]], on="cik")
     snap = fix_market_cap(snap)
+    snap = add_back_special_charges(snap)
     snap = add_oil_reserves(snap, as_of)
     snap = captive.adjust_snapshot(snap)   # finance arms valued apart
     snap = M.valuation_multiples(snap)

@@ -260,7 +260,9 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
     rates = fx.usd_rates()
     concepts = _concepts()
     last = store.load_table("fundamentals_latest", columns=["cik", "period_end", "ttm_revenue",
-                                                            "ttm_net_income"])
+                                                            "ttm_net_income", "total_assets"])
+    sector = store.load_table("universe", columns=["cik", "sector"]).drop_duplicates("cik") \
+                  .set_index("cik")["sector"]
     # compare with the last ANNUAL statements (the set's last_period_end),
     # not the newest row, which after a build is the interim period itself
     last = last.set_index(["cik", "period_end"])
@@ -275,6 +277,13 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
         d = store.load_table(f"{n}_set").merge(store.load_table(f"{n}_results"), on="accessionNumber")
         d = d[d["status"].eq("succeeded") & d["found"].fillna(False).astype(bool)]
         for r in d.to_dict("records"):
+            r = fix_signs(r)
+            r["sector"] = sector.get(r["cik"])
+            doc = store.raw_path("filings_text", f"{r['accessionNumber']}.{r['document']}.txt")
+            if doc.exists():
+                ts = text_scale(r, doc.read_text())
+                if ts:
+                    r["scale"] = ts
             end = pd.to_datetime(r.get("period_end"), errors="coerce")
             months = int(r.get("months_ytd") or 0)
             if pd.isna(end) or months not in (3, 6, 9, 12) or end <= r["last_period_end"]:
@@ -364,7 +373,49 @@ def in_text(value, text: str) -> bool:
     forms = {f.format(a) for f in ("{:,.0f}", "{:,.1f}", "{:,.2f}", "{:,.3f}", "{:.0f}", "{:.1f}", "{:.2f}")}
     forms |= {t.replace(",", ".") for t in forms if "," in t and "." not in t}
     forms.add("{:,.0f}".format(a).replace(",", " "))
+    forms.add(_indian(a))   # 1,63,480 (Indian digit grouping)
     return any(t in text for t in forms if t not in ("0", "0.0", "0.00"))
+
+
+def _indian(a: float) -> str:
+    s = "{:.0f}".format(a)
+    if len(s) <= 3:
+        return s
+    head, tail = s[:-3], s[-3:]
+    groups = []
+    while len(head) > 2:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    return ",".join([head] + groups + [tail]) if head else ",".join(groups + [tail])
+
+
+def fix_signs(r: dict) -> dict:
+    """Balance-sheet signs as printed in some reports: liabilities shown in
+    brackets (GSK: -53,337 with assets 71,699 and equity 18,754), or both
+    liabilities and equity swapped (Polestar, whose equity is negative).
+    Kept only when the corrected numbers balance within 2% of assets."""
+    num = lambda k: float(r[k]) if r.get(k) is not None and r.get(k) == r.get(k) else np.nan
+    a, l_, e = num("total_assets_current"), num("total_liabilities_current"), num("equity_current")
+    if np.isnan(a) or np.isnan(l_) or l_ >= 0 or a <= 0:
+        return r
+    ok = lambda l2, e2: np.isnan(e) or abs(a - (l2 + e2)) <= 0.02 * a
+    for l2, e2 in ((-l_, e), (-l_, -e if not np.isnan(e) else e)):
+        if ok(l2, e2):
+            return {**r, "total_liabilities_current": l2, "equity_current": e2, "signs_fixed": True}
+    return r
+
+
+def text_scale(r: dict, text: str) -> str | None:
+    """Indian reports print in crore / lakh; when the report says so, that is
+    the scale (Infosys: 97,454 crore, read as 'millions')."""
+    t = text.lower()[:400_000]
+    for name in ("crore", "lakh"):
+        if re.search(rf"in\s+(?:\S+\s+){{0,2}}{name}", t) and r.get("scale") in (None, "units", "millions"):
+            return name
+    return None
+
+
+FINANCIAL_SECTORS = {"Financials"}
 
 
 def sanity(r: dict, scale: float, last: pd.DataFrame) -> str:
@@ -390,6 +441,18 @@ def sanity(r: dict, scale: float, last: pd.DataFrame) -> str:
     if prev is None:
         return ""
     months = int(r.get("months_ytd") or 0)
+    if r.get("sector") in FINANCIAL_SECTORS:
+        # Banks, insurers, fintechs define revenue differently from our
+        # annual figure; check the size of the balance sheet and profit
+        # instead (a wrong scale or column fails here too)
+        ta_fy = prev.get("total_assets", np.nan)
+        if not np.isnan(a) and ta_fy == ta_fy and ta_fy > 0 and not 0.5 <= a / ta_fy <= 2:
+            return f"financial: total assets {a:.3g} vs last year {ta_fy:.3g}"
+        ni_p, ni_fy = g("net_income_prior"), prev.get("ttm_net_income", np.nan)
+        if not np.isnan(ni_p) and ni_fy == ni_fy and abs(ni_fy) > 0 and 0 < months < 12 \
+                and abs(ni_p) > 1.5 * abs(ni_fy):
+            return f"financial: prior year-to-date profit {ni_p:.3g} vs last year {ni_fy:.3g}"
+        return ""
     rev_c, rev_p, rev_fy = g("revenue_current"), g("revenue_prior"), prev["ttm_revenue"]
     if rev_fy == rev_fy and rev_fy > 0:
         if not np.isnan(rev_p) and 0 < months < 12 and not (0.3 * rev_fy * months / 12 <= rev_p <= 1.05 * rev_fy):

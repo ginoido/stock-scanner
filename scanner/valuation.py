@@ -103,6 +103,9 @@ def history_features(acc: pd.DataFrame) -> pd.DataFrame:
         a[name + "_3y"] = _rolling_median(a, name + "_h", WINDOW_3Y)
         a[name + "_10y"] = _rolling_median(a, name + "_h", WINDOW_10Y)
     a["roe_3y"] = _rolling_median(a, "roe", WINDOW_3Y) if "roe" in a else np.nan
+    # Usual level of impairments / restructuring for this company
+    a["special_ratio_h"] = safe_div(col(a, "ttm_special_charges").abs().fillna(0), rev_)
+    a["special_ratio_10y"] = _rolling_median(a, "special_ratio_h", WINDOW_10Y)
     # Revenue 3 years earlier (the period closest to 3 years back, within
     # ~6 months), growth per year over the actual time between them
     rev = col(a, "ttm_revenue")
@@ -120,7 +123,8 @@ def history_features(acc: pd.DataFrame) -> pd.DataFrame:
         a["revenue_cagr_3y"] = np.nan
     return a[["cik", "period_end", "fcff", "fcff_margin", "fcff_margin_3y", "fcff_margin_10y",
               "roe_3y", "revenue_cagr_3y", "net_margin_3y", "net_margin_10y",
-              "ebitda_margin_3y", "ebitda_margin_10y", "ebit_margin_3y", "ebit_margin_10y"]]
+              "ebitda_margin_3y", "ebitda_margin_10y", "ebit_margin_3y", "ebit_margin_10y",
+              "special_ratio_10y"]]
 
 
 # ---------------------------------------------------------------- cost of capital
@@ -468,6 +472,10 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         "debt_stale": col(s, "debt_stale").fillna(False).astype(bool),
         # several share classes / units, or share count changed by a merger
         "market_cap_all_classes": col(s, "market_cap_replaced").fillna(False).astype(bool),
+        # Unusual impairments / restructuring added back to earnings
+        "special_charges_added_back": col(s, "special_added_back").fillna(False).astype(bool),
+        # Interest expense fell > 80% with stable debt: last year's used
+        "interest_replaced": col(s, "interest_replaced").fillna(False).astype(bool),
         # A split or spin-off after the latest statements: the share count
         # and the statements may no longer match the price (Corteva 2026)
         "corporate_action_after_statements": col(s, "corporate_action").fillna(False).astype(bool),
