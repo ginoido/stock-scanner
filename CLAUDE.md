@@ -34,11 +34,11 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (all pass) and `python -m scanner analyze`
-   (last run 2026-12-01: "Valued 2736 of 3099"; rankable 2,575).
-6. Stage 2 is done (2026-12-01). Next is stage 3: write the user a short
-   plan in Hebrew (data needed, EODHD purchase, costs, method) and wait for
-   the user's OK before starting. Open refinements are under "Still open".
+5. Check: `python -m pytest -q` (45 pass) and `python -m scanner analyze`
+   (last run 2026-12-01 evening: "Valued 2737 of 3099").
+6. Stage 2 is done (2026-12-01). Next is stage 3: a short Hebrew plan was
+   given to the user on 2026-12-01 evening; waiting for the user's decision
+   (see "Stage 3 plan" under stage 3). Do not start before the OK. Open refinements are under "Still open".
 7. After any paid Claude run: `python -m scanner snapshot`, then commit and
    push `snapshots/` with the code.
 
@@ -162,6 +162,18 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
   from $2.6B to $71M after a new 6-K's XBRL (data issue, VOD now
   needs_review). The full `all` should still run about monthly (restated
   old filings, list changes).
+- **Daily run 2026-12-01 evening — bug found and fixed**: `daily` was killed
+  for lack of memory (14 GB) in the fundamentals step. Cause: the weekly
+  `lease-rpages` step only re-read companies with NO lease figure, so on its
+  second run it saved an empty table over the 32 figures of the first run;
+  the empty all-null table then turned sec_facts' date columns into Python
+  objects when concatenated (> 14 GB). Fixed: `lease_rpages.candidates`
+  re-reads companies found earlier, `collect` keeps earlier figures it did
+  not find again and saves typed columns; `fundamentals` adds the extra fact
+  tables (`EXTRA_FACT_TABLES`) only when not empty, cast to sec_facts'
+  types. The 32 figures were restored (20 re-read, identical; 14 from the
+  R2 backup). fundamentals now 85 s. Test in tests/test_fixes.py (45 tests).
+  After the fix: valued 2,737 of 3,099; data pushed to R2.
 - **Paid Claude steps on new filings only (since 2026-12-01)**:
   `scanner/claude_daily.py`, run inside `daily` after the SEC step, or alone
   with `python -m scanner claude-daily [dry]`. interim: foreign filers'
@@ -664,6 +676,17 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
        vs peers; the market prices beer-volume decline).
 3. Backtest and probabilities (needs EODHD purchase; pre-2009 statements via
    Claude API extraction, ~$100-150 one-time, needs a higher spend cap).
+   Stage 3 plan given to the user 2026-12-01 (waiting for OK): (1) buy EODHD
+   EOD All World ($20/month), key via secure form; prices incl. delisted
+   since 2009; (2) rebuild the valuation monthly as of past dates from
+   `fundamentals_pit` (only filings filed before that date, history growth
+   instead of consensus, past market caps); (3) measure the return 6 / 12 /
+   24 months later vs SPY and sector ETF, by upside bucket, sector, warning
+   flags; (4) calibrate a probability that "cheap" / "expensive" is right
+   (isotonic / logistic, train on old years, test on newer); (5) show it
+   per stock; (6) check model views (GM, oil, Tesla, median -10%).
+   Open decisions for the user: EODHD Fundamentals month ($60) now or later;
+   pre-2009 Claude extraction ($100-150) or start from 2009 (free).
 4. Technical analysis: today, this week, 2 weeks, 1 month, 6 months, 2 years;
    direction, target / price range, probability, if-then scenarios; macro and
    earnings days widen the range. Also for indices and sector ETFs.

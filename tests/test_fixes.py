@@ -102,3 +102,23 @@ def test_negative_liabilities_made_positive():
     assert out["long_term_debt_noncurrent"].tolist() == [21.7e9, 5e9]
     assert out["debt_current"].tolist() == [2e9, 1e9]
     assert out["minority_interest"].tolist() == [-1e8, 2e8]     # can be negative, untouched
+
+
+def test_lease_rpages_rerun_keeps_earlier_figures(tmp_path, monkeypatch):
+    """A second weekly run must not erase figures found by the first one."""
+    from scanner import lease_rpages, store
+    monkeypatch.setattr(store, "CLEAN_DIR", tmp_path)
+    old = pd.DataFrame([(1, "x", "y", "EUR", 5.0, pd.Timestamp("2025-01-01"), pd.Timestamp("2025-12-31"),
+                         2025, "FY", "20-F", pd.Timestamp("2026-03-01"), "a1", None)],
+                       columns=["cik", "taxonomy", "concept", "unit", "val", "start", "end",
+                                "fy", "fp", "form", "filed", "accn", "frame"])
+    store.save_table(old, "sec_facts_rpages")
+    monkeypatch.setattr(lease_rpages, "candidates", lambda: {1})
+    monkeypatch.setattr(lease_rpages, "latest_annual", lambda ciks: pd.DataFrame(
+        columns=["cik", "accessionNumber", "form", "filingDate", "reportDate"]))
+    monkeypatch.setattr(store, "load_table", lambda name, columns=None: (
+        pd.read_parquet(tmp_path / f"{name}.parquet") if name == "sec_facts_rpages"
+        else pd.DataFrame({"cik": [1], "period_end": [pd.Timestamp("2025-12-31")], "currency": ["EUR"]})))
+    out = lease_rpages.collect()
+    assert list(out["cik"]) == [1] and out["val"].iloc[0] == 5.0
+    assert out["end"].dtype.kind == "M"

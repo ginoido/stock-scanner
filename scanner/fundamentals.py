@@ -25,6 +25,11 @@ from . import store
 log = logging.getLogger(__name__)
 
 KEYS = ["cik", "item"]
+# History of companies that got a new CIK (predecessors), filings companyfacts
+# leaves out (instances), foreign interim results read from 6-K text (interim),
+# IFRS lease payments from SEC's rendered cash-flow page (rpages)
+EXTRA_FACT_TABLES = ["sec_facts_interim", "sec_facts_instances", "sec_facts_rpages",
+                     "sec_facts_predecessors"]
 FACT_COLUMNS = ["cik", "taxonomy", "concept", "unit", "val", "start", "end", "fp", "form", "filed"]
 # A value first published more than this many days after the period's own
 # report is not treated as known on the report date (strict point-in-time).
@@ -298,19 +303,12 @@ def build_fundamentals(facts: pd.DataFrame | None = None, save: bool = True):
         # History of companies that got a new CIK (holding reorganizations)
         # Filings that companyfacts leaves out, read from the filing itself
         # Interim results of foreign filers read from 6-K text (interim.py)
-        if store.has_table("sec_facts_interim"):
-            facts = pd.concat([facts, store.load_table("sec_facts_interim", columns=FACT_COLUMNS)],
-                              ignore_index=True)
-        if store.has_table("sec_facts_instances"):
-            facts = pd.concat([facts, store.load_table("sec_facts_instances", columns=FACT_COLUMNS)],
-                              ignore_index=True)
-        # IFRS lease payments read from SEC's rendered cash-flow statement
-        if store.has_table("sec_facts_rpages"):
-            facts = pd.concat([facts, store.load_table("sec_facts_rpages", columns=FACT_COLUMNS)],
-                              ignore_index=True)
-        if store.has_table("sec_facts_predecessors"):
-            facts = pd.concat([facts, store.load_table("sec_facts_predecessors", columns=FACT_COLUMNS)],
-                              ignore_index=True)
+        # Small extra tables: added only when not empty, with sec_facts' types
+        # (an empty all-null table turned the date columns into objects: > 14 GB)
+        extra = [store.load_table(t, columns=FACT_COLUMNS) for t in EXTRA_FACT_TABLES if store.has_table(t)]
+        extra = [x.astype(facts.dtypes.to_dict()) for x in extra if len(x.dropna(subset=["val"]))]
+        if extra:
+            facts = pd.concat([facts, *extra], ignore_index=True)
     # Memory: keep only needed columns, strings as categories
     facts = facts[[c for c in FACT_COLUMNS if c in facts]].copy()
     for c in ("taxonomy", "concept", "unit", "form"):

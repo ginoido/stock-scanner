@@ -22,8 +22,8 @@ git fetch origin stage-1-data-collection && git checkout stage-1-data-collection
 pip install -r requirements.txt
 python -m scanner pull            # downloads ALL data from the private R2 bucket (~1 GB, < 1 min)
 python -m scanner status          # should list valuation_latest, fundamentals_latest, prices_daily...
-python -m pytest -q               # 44 tests, all pass
-python -m scanner analyze         # expect "Valued 2736 of 3099" (rankable 2,575)
+python -m pytest -q               # 45 tests, all pass
+python -m scanner analyze         # expect "Valued 2737 of 3099"
 ```
 - `pull` uses the Cloudflare token saved as a network secret for
   api.cloudflare.com on the cloud environment `stock-scanner`; the proxy adds
@@ -95,6 +95,14 @@ snapshots; split big tables later).
   higher Claude spend cap; only if the user agrees.
 - The user buys; we never handle payment details. API keys go in through the
   secure form (request_credential) or the environment settings, never chat.
+
+## 5b. Session 2026-12-01 evening
+- Daily run done; it crashed for memory in fundamentals (lease-rpages bug,
+  see CLAUDE.md "Daily run 2026-12-01 evening"); fixed, re-run, pushed.
+- The local branch of a fresh clone may be OLD (remote was force-updated):
+  compare with origin and move to origin's version (old one kept in branch
+  `backup-old-local` locally, not pushed).
+- Stage 3 plan given to the user; waiting for the decision.
 
 ## 6. What comes next
 1. Start of the next session: steps 1-2 above, then tell the user in Hebrew

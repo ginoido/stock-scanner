@@ -117,7 +117,15 @@ def candidates() -> set[int]:
     facts = store.load_table("sec_facts", columns=["cik", "taxonomy"])
     ifrs = set(facts.loc[facts["taxonomy"] == "ifrs-full", "cik"].unique())
     universe = set(store.load_table("universe", columns=["cik"])["cik"])
-    return (ifrs & universe) - have
+    # Companies whose figure came from an earlier run of this step are read again
+    # (their figure counts as "have" above, but must be refreshed, not dropped).
+    earlier = set(_existing()["cik"]) if store.has_table("sec_facts_rpages") else set()
+    return ((ifrs & universe) - have) | (earlier & universe)
+
+
+def _existing() -> pd.DataFrame:
+    old = store.load_table("sec_facts_rpages")
+    return old.dropna(subset=["cik", "val"]) if len(old) else old
 
 
 def collect() -> pd.DataFrame:
@@ -141,6 +149,14 @@ def collect() -> pd.DataFrame:
                      r.form, r.filingDate, r.accessionNumber, None))
     out = pd.DataFrame(rows, columns=["cik", "taxonomy", "concept", "unit", "val", "start", "end",
                                       "fy", "fp", "form", "filed", "accn", "frame"])
+    # Keep earlier figures for companies not found this time (an SEC error must not erase them)
+    if store.has_table("sec_facts_rpages"):
+        old = _existing()
+        old = old[~old["cik"].isin(out["cik"])]
+        if len(old):
+            out = pd.concat([out, old], ignore_index=True) if len(out) else old
+    out = out.astype({"cik": "int64", "val": "float64", "start": "datetime64[ns]",
+                      "end": "datetime64[ns]", "filed": "datetime64[ns]"})
     store.save_table(out, "sec_facts_rpages")
     log.info("Lease payments from rendered cash-flow statements: %d of %d IFRS filers without a tag",
              found, len(filings))
