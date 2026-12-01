@@ -534,6 +534,8 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
         Result: valued 2,736, rankable 2,575, needs_review 163; median
         upside -10.1%, >50% 18.9%, <-30% 31.8%.
         Claude spend December so far ~$0.22 (estimates in state).
+        Then lease double counting and negative liabilities fixed (see
+        "Still open" below): rankable 2,575, median -10.1%.
      4. Honda / Stellantis finance arms not separated (no split printed);
         option: estimate from segment data, flagged.
      5. Model questions for stage 3: GM / Toyota look cheap on DCF (high
@@ -580,12 +582,27 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      - DONE 3c: fintech / insurer FCF, interim cash flow, missing capex,
        growth capex, Pfizer-type recurring write-offs, currency history,
        wider interim search, XBRL retry memory.
-     - OPEN — possible double counting of IFRS leases: where "borrowings"
-       already include lease liabilities (Telus, Vodafone), subtracting
-       lease payments from FCF counts leases twice. Fix needs to know, per
-       company, whether lease liabilities are inside the debt figure (e.g.
-       compare LeaseLiabilities with the borrowings note, or read it with
-       Claude). Until then VOD / TU may be undervalued.
+     - DONE 2026-12-01 — IFRS lease double counting: `lease_rpages.
+       collect_presentation` reads each IFRS filer's balance-sheet R page
+       (table `lease_presentation`, 281 filers): no lease line on the face
+       = leases inside a debt line (109; Telus, Vodafone, Unilever, SAP);
+       BP shows them apart. Where leases are inside debt AND their payments
+       are off FCF, lease liabilities are taken out of debt
+       (`metrics`, warning `lease_removed_from_debt`, 79 companies). VOD
+       +65% -> +91%. Runs with step `lease-rpages`.
+     - DONE 2026-12-01 — negative liabilities: some UK filers tag
+       liabilities as negative numbers (GSK borrowings -21.7B, Pearson,
+       WPP, IHG, Polestar), so their debt counted as CASH and inflated the
+       value. `analysis.fix_liability_signs` makes debt / liability items
+       positive (382 values in all history; minority interest untouched,
+       it can be negative). WPP +250% -> +69%, IHG -20% -> -39%, PSO
+       +34% -> +14%. Test in tests/test_fixes.py.
+     - OPEN — GSK's "non-current borrowings" tag (21.7B GBP) is larger than
+       its total borrowings tag (14.5B): one of them holds another figure.
+       A general rule "use the total when the non-current part is larger"
+       was tried and REVERTED: for US filers the "total" tag is often a
+       partial figure (Marriott 0, Digital Realty 1.6B of ~16B, Capital
+       One 11B of ~48B). Needs a per-company check (GSK).
      - OPEN — 54 foreign filers still stale: no interim statements found
        even with the wider search (e.g. NVS picked a March bond document;
        Novartis Q3 not found), 8 rejected by the checks (ASR, BEPC, IVA,
@@ -601,8 +618,10 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      - Risk: Yahoo may block requests from GitHub Actions servers (only a
        test will tell); fallback EODHD at stage 3.
      - Stage 7 security TODO: branch protection, fork PR approval.
-   - **next** (user approved order 2026-12-01): 9 done -> 8 done -> 3 done -> 1 and 2
-     (foreign filers, foreign banks / insurers) -> 7 (text KPIs) -> stage 3.
+   - **next** (user approved order 2026-12-01): 9, 8, 3, 2 done; 1 mostly
+     (54 stale left); lease double counting done -> 7 (text KPIs; test on
+     ~50 filings first, check accuracy) -> stage 3 (needs the user's OK and
+     the EODHD purchase).
    - Earlier plan: discuss the open issues above with the user (the user said
      they want to decide together), then c) text KPIs (same-store sales,
      REIT occupancy, backlog, net revenue retention).

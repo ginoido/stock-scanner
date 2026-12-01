@@ -93,3 +93,12 @@ def test_leases_on_balance_sheet_face():
     assert leases_on_balance_sheet_face(bp) is True
     assert leases_on_balance_sheet_face(vod) is False
     assert leases_on_balance_sheet_face("=== Cash flows ===\nx") is None
+
+
+def test_negative_liabilities_made_positive():
+    f = pd.DataFrame({"long_term_debt_noncurrent": [-21.7e9, 5e9], "debt_current": [-2e9, 1e9],
+                      "minority_interest": [-1e8, 2e8]})
+    out = analysis.fix_liability_signs(f)
+    assert out["long_term_debt_noncurrent"].tolist() == [21.7e9, 5e9]
+    assert out["debt_current"].tolist() == [2e9, 1e9]
+    assert out["minority_interest"].tolist() == [-1e8, 2e8]     # can be negative, untouched

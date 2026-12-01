@@ -169,6 +169,27 @@ def add_back_special_charges(snap: pd.DataFrame) -> pd.DataFrame:
     return snap
 
 
+LIABILITY_ITEMS = ["long_term_debt_noncurrent", "long_term_debt_total", "debt_current",
+                   "short_term_borrowings", "current_liabilities", "total_liabilities",
+                   "accounts_payable", "lease_liabilities", "operating_lease_liability",
+                   "deferred_revenue"]
+
+
+def fix_liability_signs(fund: pd.DataFrame) -> pd.DataFrame:
+    """Some UK filers tag liabilities as negative numbers (GSK borrowings
+    -21.7B, Pearson, WPP, IHG, Polestar): debt then counted as cash and
+    inflated the value by its full amount. A liability is never negative:
+    absolute value."""
+    n = 0
+    for c in LIABILITY_ITEMS:
+        if c in fund:
+            neg = fund[c] < 0
+            n += int(neg.sum())
+            fund.loc[neg, c] = -fund.loc[neg, c]
+    log.info("Negative liabilities turned positive: %d values", n)
+    return fund
+
+
 def fix_interest(fund: pd.DataFrame) -> pd.DataFrame:
     """Interest expense that fell by more than 80% in a year while debt
     stayed within +-30% is almost always a wrong figure (Vodafone's 6-K
@@ -250,7 +271,7 @@ def corporate_actions(snap: pd.DataFrame, prices: pd.DataFrame, max_days: int = 
 
 def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFrame:
     as_of = as_of or pd.Timestamp.today().normalize()
-    fund = fix_interest(add_extracted_debt(store.load_table("fundamentals_latest")))
+    fund = fix_interest(add_extracted_debt(fix_liability_signs(store.load_table("fundamentals_latest"))))
     if store.has_table("lease_presentation"):   # leases inside a debt line (IFRS)
         lp = store.load_table("lease_presentation").drop_duplicates("cik", keep="last")
         fund["leases_in_debt"] = fund["cik"].map(lp.set_index("cik")["leases_separate"].eq(False))
