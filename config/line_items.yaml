@@ -104,6 +104,17 @@ lease_payments:
   kind: flow
   unit: money
   concepts: [ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities, ifrs-full:PaymentsOfLeaseLiabilities]
+# Fallback when the lease payments are under a company-specific tag
+# (Vodafone): new leases taken on in the period, about equal to the
+# repayments for a business whose lease book is stable. Flagged as estimate.
+new_lease_liabilities:
+  kind: flow
+  unit: money
+  concepts: [ifrs-full:IncreaseThroughNewLeasesLiabilitiesArisingFromFinancingActivities]
+lease_liabilities:
+  kind: stock
+  unit: money
+  concepts: [ifrs-full:LeaseLiabilities]
 capex_intangibles:
   kind: flow
   unit: money

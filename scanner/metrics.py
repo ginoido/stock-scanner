@@ -153,8 +153,13 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     m["ebitda"] = ebitda(f)
     # IFRS: lease payments and intangible investment off free cash flow
     # (see config/line_items.yaml lease_payments / capex_intangibles)
-    m["fcf"] = ocf - capex - _carry(f, "ttm_capex_intangibles").abs().fillna(0) \
-        - _carry(f, "ttm_lease_payments").abs().fillna(0)
+    lease = _carry(f, "ttm_lease_payments").abs()
+    # Lease payments under a company tag: new leases of the period instead
+    # (IFRS, lease liabilities reported); flagged lease_payments_estimated
+    est = lease.isna() & col(f, "lease_liabilities").gt(0)
+    lease = lease.fillna(_carry(f, "ttm_new_lease_liabilities").abs().where(est))
+    m["lease_payments_estimated"] = est & lease.notna()
+    m["fcf"] = ocf - capex - _carry(f, "ttm_capex_intangibles").abs().fillna(0) - lease.fillna(0)
     m["fcf_after_sbc"] = m["fcf"] - col(f, "ttm_stock_based_comp").fillna(0)
     m["tangible_equity"] = equity - col(f, "goodwill").fillna(0) - col(f, "intangibles").fillna(0)
 
