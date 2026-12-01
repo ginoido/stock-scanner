@@ -139,9 +139,42 @@ def fix_market_cap(snap: pd.DataFrame, tolerance: float = 1.5) -> pd.DataFrame:
     return snap
 
 
+def add_consensus(snap: pd.DataFrame) -> pd.DataFrame:
+    """Analysts' revenue growth for the next fiscal year (Yahoo '+1y') and
+    the number of analysts, used as the DCF's starting growth."""
+    snap["consensus_revenue_growth"] = np.nan
+    snap["consensus_analysts"] = 0.0
+    if not store.has_table("yahoo_revenue_estimate"):
+        return snap
+    r = store.load_table("yahoo_revenue_estimate", columns=["ticker", "period", "growth", "numberOfAnalysts"])
+    r = r[r["period"] == "+1y"].drop_duplicates("ticker", keep="last").set_index("ticker")
+    g = pd.to_numeric(r["growth"].replace("nan", np.nan), errors="coerce")
+    n = pd.to_numeric(r["numberOfAnalysts"].replace("nan", np.nan), errors="coerce")
+    snap["consensus_revenue_growth"] = snap["ticker"].map(g)
+    snap["consensus_analysts"] = snap["ticker"].map(n).fillna(0)
+    log.info("Consensus revenue growth for %d companies (>= 3 analysts: %d)",
+             snap["consensus_revenue_growth"].notna().sum(), int((snap["consensus_analysts"] >= 3).sum()))
+    return snap
+
+
+def corporate_actions(snap: pd.DataFrame, prices: pd.DataFrame, max_days: int = 400) -> pd.Series:
+    """True when Yahoo shows a split (or a spin-off, which Yahoo books as a
+    split) after the period of the latest statements: the statements and the
+    share count may no longer match the price."""
+    sp = prices.loc[prices["stock_splits"].fillna(0) > 0, ["ticker", "date"]]
+    sp = sp[pd.to_datetime(sp["date"]) >= pd.Timestamp.today() - pd.Timedelta(days=max_days)]
+    last = pd.to_datetime(sp.groupby("ticker")["date"].max())
+    when = snap["ticker"].map(last)
+    out = when.notna() & (when > snap["period_end"])
+    log.info("Split / spin-off after the latest statements: %d companies (%s)", int(out.sum()),
+             ", ".join(snap.loc[out, "ticker"].head(15)))
+    return out
+
+
 def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFrame:
     as_of = as_of or pd.Timestamp.today().normalize()
     fund = add_extracted_debt(store.load_table("fundamentals_latest"))
+    fund["statement_currency"] = fund["currency"]
     fund = fx.to_usd(fund, money_columns(fund))
     acc = M.accounting_metrics(fund)
     full = fund.merge(acc.drop(columns=["available_date", "currency"]), on=["cik", "period_end"])
@@ -160,6 +193,8 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
         snap = snap.merge(V.pipeline_features(store.load_table("clinical_trials")), on="cik", how="left")
 
     prices = store.load_table("prices_daily")
+    snap = add_consensus(snap)
+    snap["corporate_action"] = corporate_actions(snap, prices)
     bench = store.load_table("prices_benchmarks")
     snap["beta_raw"] = snap["ticker"].map(V.betas(prices, bench, as_of))
     rf, erp = risk_free(as_of), equity_risk_premium(as_of)
@@ -172,8 +207,10 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
                       V.biotech(snap)], axis=1)
     snap = pd.concat([snap, V.combine(snap)], axis=1)
     # captive finance arm not separated: value unreliable, keep out of rankings
-    snap["needs_review"] = snap["needs_review"].fillna(False).astype(bool) | snap["captive_unadjusted"]
+    snap["needs_review"] = snap["needs_review"].fillna(False).astype(bool) | snap["captive_unadjusted"] \
+        | snap["corporate_action"]
     snap["warnings"] = V.warnings(snap)
+    snap["review_reason"] = V.review_reasons(snap)
     snap["fx_missing"] = snap["currency"] != "USD"
     for c in [c for c in snap.columns if c.startswith("fair_value") or c in ("upside",)]:
         snap.loc[snap["fx_missing"], c] = np.nan

@@ -95,6 +95,19 @@ capex:
   pick: largest
   concepts: [us-gaap:PaymentsToAcquirePropertyPlantAndEquipment, us-gaap:PaymentsToAcquireProductiveAssets,
              ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities, us-gaap:PaymentsToAcquireOtherPropertyPlantAndEquipment, us-gaap:PaymentsToAcquireOilAndGasPropertyAndEquipment, us-gaap:PaymentsToAcquireOilAndGasProperty, us-gaap:PaymentsForCapitalImprovements, us-gaap:PaymentsForConstructionInProcess]
+# IFRS only. Under IFRS 16 lease payments sit in financing, not in operating
+# cash flow (US GAAP operating leases stay in operating cash flow), and
+# capitalized intangibles (telecom spectrum, software) are a separate line:
+# both are taken off free cash flow so IFRS filers compare with US filers
+# (Vodafone FCF margin 36% before, ~10% real).
+lease_payments:
+  kind: flow
+  unit: money
+  concepts: [ifrs-full:PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities, ifrs-full:PaymentsOfLeaseLiabilities]
+capex_intangibles:
+  kind: flow
+  unit: money
+  concepts: [ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities, ifrs-full:PurchaseOfIntangibleAssets]
 depreciation_amortization:
   kind: flow
   unit: money

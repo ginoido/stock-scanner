@@ -51,6 +51,17 @@ def year_ago(df: pd.DataFrame) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- building blocks
 
+def _carry(f: pd.DataFrame, name: str, periods: int = 4) -> pd.Series:
+    """A flow carried forward from the company's previous periods (up to
+    `periods`) where the latest has none: interim reports read from 6-K text
+    give no lease payments, the last annual figure is the best estimate."""
+    x = col(f, name)
+    if "cik" not in f or "period_end" not in f or x.isna().all():
+        return x
+    order = f.sort_values(["cik", "period_end"]).index
+    return x.loc[order].groupby(f.loc[order, "cik"]).ffill(limit=periods).reindex(f.index)
+
+
 def total_debt(df):
     noncurrent = col(df, "long_term_debt_noncurrent")
     total_lt = col(df, "long_term_debt_total")
@@ -140,7 +151,10 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     m["cash_and_investments"] = cash
     m["net_debt"] = debt.fillna(0) - cash
     m["ebitda"] = ebitda(f)
-    m["fcf"] = ocf - capex
+    # IFRS: lease payments and intangible investment off free cash flow
+    # (see config/line_items.yaml lease_payments / capex_intangibles)
+    m["fcf"] = ocf - capex - _carry(f, "ttm_capex_intangibles").abs().fillna(0) \
+        - _carry(f, "ttm_lease_payments").abs().fillna(0)
     m["fcf_after_sbc"] = m["fcf"] - col(f, "ttm_stock_based_comp").fillna(0)
     m["tangible_equity"] = equity - col(f, "goodwill").fillna(0) - col(f, "intangibles").fillna(0)
 

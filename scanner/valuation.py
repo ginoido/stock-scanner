@@ -163,7 +163,14 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10) -> pd.DataFrame:
     # the 3-year median, so a boom does not look like the normal level
     cyc_margin = pd.concat([s["fcff_margin_10y"], s["fcff_margin_3y"]], axis=1).min(axis=1)
     margin = cyc_margin.where(cyc, s["fcff_margin_3y"]).fillna(s["fcff_margin"])
-    growth = s["revenue_cagr_3y"].fillna(s["revenue_growth"]).clip(-0.05, 0.25).fillna(0.03)
+    # Starting growth: analysts' revenue growth for next fiscal year when at
+    # least 3 analysts cover it; otherwise the 3-year history. History alone
+    # extrapolated acquisitions as if organic (ONEOK +35%/yr, Cigna +15%/yr
+    # -> DCF 5-7x the market). For backtests no past consensus exists, so
+    # the history is used there.
+    hist = s["revenue_cagr_3y"].fillna(s["revenue_growth"])
+    cons = col(s, "consensus_revenue_growth").where(col(s, "consensus_analysts") >= 3)
+    growth = cons.fillna(hist).clip(-0.05, 0.25).fillna(0.03)
     # Long-run growth: at most inflation-like 3% (and the risk-free rate);
     # a shrinking business (revenue falling for 3 years) does not jump back
     # to 3% forever: its own growth + 2%, between 0 and that cap (Molson
@@ -438,12 +445,49 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         "debt_stale": col(s, "debt_stale").fillna(False).astype(bool),
         # several share classes / units, or share count changed by a merger
         "market_cap_all_classes": col(s, "market_cap_replaced").fillna(False).astype(bool),
+        # A split or spin-off after the latest statements: the share count
+        # and the statements may no longer match the price (Corteva 2026)
+        "corporate_action_after_statements": col(s, "corporate_action").fillna(False).astype(bool),
         "commodity_price_dependent": s["sub_industry"].isin(
             ["oil_gas_exploration_production", "oil_integrated_or_refining", "oil_gas_services",
              "coal", "metals_mining"]),
     }
     f = pd.DataFrame(flags).fillna(False)
     return f.apply(lambda r: ",".join(k for k, v in r.items() if v), axis=1)
+
+
+REVIEW_REASONS = [
+    # (reason, test on the snapshot) — the first that apply are listed
+    ("corporate_action", lambda s: col(s, "corporate_action").fillna(False).astype(bool)),
+    ("captive_not_separated", lambda s: col(s, "captive_unadjusted").fillna(False).astype(bool)),
+    ("negative_equity", lambda s: s["equity"] <= 0),
+    # the models give the equity nothing: debt above the business value
+    ("value_below_debt", lambda s: s["fair_value_base"] <= 0),
+    # positive but under 10% of the price: priced for growth the models do not see
+    ("far_below_price", lambda s: (s["fair_value_base"] > 0) & (s["fair_value_base"] <= 0.1 * s["market_cap"])),
+    # free cash flow > 15% of market cap: the DCF extends it, the market doubts it lasts
+    ("very_high_fcf_yield", lambda s: safe_div(s["fcf"], s["market_cap"]) > 0.15),
+    ("losses_or_negative_fcf", lambda s: (s["ttm_net_income"] <= 0) | (s["fcf"] <= 0)),
+    ("depressed_earnings", lambda s: (safe_div(s["ttm_net_income"], s["ttm_revenue"]) <
+                                      0.5 * col(s, "net_margin_10y"))
+                                     & (col(s, "net_margin_10y") > 0)),
+    ("models_disagree", lambda s: s["warnings"].str.contains("models_disagree")),
+    ("stale_report", lambda s: s["warnings"].str.contains("stale_report")),
+    ("foreign_statements", lambda s: s["statement_currency"].ne("USD")),
+    ("commodity_cycle", lambda s: s["warnings"].str.contains("commodity_price_dependent")),
+    ("debt_from_text", lambda s: s["warnings"].str.contains("debt_from_filing_text|debt_stale")),
+]
+
+
+def review_reasons(s: pd.DataFrame) -> pd.Series:
+    """Why a result needs review (only for needs_review rows): the known
+    situations in which the models are often wrong. 'unexplained' = none of
+    them applies, a hand check is needed most."""
+    flags = pd.DataFrame({k: f(s).reindex(s.index).fillna(False).astype(bool)
+                          for k, f in REVIEW_REASONS if True}, index=s.index)
+    text = flags.apply(lambda r: ",".join(k for k, v in r.items() if v), axis=1)
+    text = text.where(text != "", "unexplained")
+    return text.where(s["needs_review"].fillna(False).astype(bool), "")
 
 
 def combine(s: pd.DataFrame) -> pd.DataFrame:
