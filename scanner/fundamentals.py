@@ -66,6 +66,40 @@ def reporting_currency(facts: pd.DataFrame) -> pd.Series:
     return money.groupby("cik")["unit"].agg(lambda s: s.value_counts().index[0])
 
 
+def convert_switched_currency(f: pd.DataFrame, currency: pd.Series) -> pd.DataFrame:
+    """Companies that switched reporting currency (Diageo GBP -> USD, YPF
+    ARS -> USD...) keep their history: money facts in the old currency are
+    converted at the rate of the period's end date (an approximation for
+    flows), only for periods that have no figure in the new currency."""
+    money = (f["unit_kind"] == "money") & f["unit"].str.fullmatch(r"[A-Z]{3}") & (f["unit"] != f["currency"])
+    if not money.any():
+        return f
+    # only companies whose most used currency over all history differs from
+    # today's (a real switch), not companies with a few foreign-currency
+    # facts (a euro bond tagged in EUR)
+    m_all = f[(f["unit_kind"] == "money") & f["unit"].str.fullmatch(r"[A-Z]{3}")]
+    allmode = m_all.groupby("cik")["unit"].agg(lambda u: u.value_counts().index[0])
+    switched = allmode[allmode != currency.reindex(allmode.index)].index
+    old = f[money & f["cik"].isin(switched)]
+    if old.empty:
+        return f
+    try:
+        from . import fx
+        rates = fx.usd_rates()
+    except Exception as e:  # no FX data yet (first build): skip
+        log.warning("Currency history not converted: %s", e)
+        return f
+    conv = fx.rate_on(rates, old["unit"], old["end"]) / fx.rate_on(rates, old["currency"], old["end"])
+    old = old.assign(val=old["val"] * conv, unit=old["currency"]).dropna(subset=["val"])
+    key = ["cik", "concept", "start", "end"]
+    have = f.loc[~money, key].drop_duplicates()
+    old = old.merge(have.assign(_have=True), on=key, how="left")
+    old = old[old["_have"].isna()].drop(columns="_have")
+    log.info("Facts converted from a previous reporting currency: %d (%d companies)",
+             len(old), old["cik"].nunique())
+    return pd.concat([f[~(money & f["cik"].isin(switched))], old], ignore_index=True)
+
+
 def _select_units(f: pd.DataFrame) -> pd.DataFrame:
     cur = f["currency"]
     ok = ((f["unit_kind"] == "money") & (f["unit"] == cur)) | \
@@ -270,6 +304,10 @@ def build_fundamentals(facts: pd.DataFrame | None = None, save: bool = True):
         if store.has_table("sec_facts_instances"):
             facts = pd.concat([facts, store.load_table("sec_facts_instances", columns=FACT_COLUMNS)],
                               ignore_index=True)
+        # IFRS lease payments read from SEC's rendered cash-flow statement
+        if store.has_table("sec_facts_rpages"):
+            facts = pd.concat([facts, store.load_table("sec_facts_rpages", columns=FACT_COLUMNS)],
+                              ignore_index=True)
         if store.has_table("sec_facts_predecessors"):
             facts = pd.concat([facts, store.load_table("sec_facts_predecessors", columns=FACT_COLUMNS)],
                               ignore_index=True)
@@ -287,6 +325,7 @@ def build_fundamentals(facts: pd.DataFrame | None = None, save: bool = True):
     f["unit"] = f["unit"].astype(str)
     currency = reporting_currency(f)
     f["currency"] = f["cik"].map(currency)
+    f = convert_switched_currency(f, currency)
     f = _select_units(f.dropna(subset=["val", "end", "filed"]))
     log.info("Facts used: %d rows, %d companies", len(f), f["cik"].nunique())
 

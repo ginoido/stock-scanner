@@ -12,6 +12,7 @@
     python -m scanner macro           # FRED + EIA + Damodaran
     python -m scanner fdic
     python -m scanner trials
+    python -m scanner lease-rpages    # IFRS lease payments from SEC's rendered cash-flow pages
     python -m scanner fundamentals    # clean financial statements (stage 2)
     python -m scanner analyze         # metrics + fair value ranges (stage 2)
     python -m scanner all             # everything above, in order (restores Claude results first)
@@ -124,6 +125,11 @@ def cmd_trials(args):
     if args.limit:
         hc = hc.head(args.limit)
     other.collect_clinical_trials(hc[["cik", "ticker", "name"]])
+
+
+def cmd_lease_rpages(args):
+    from .lease_rpages import collect
+    collect()
 
 
 def cmd_fundamentals(args):
@@ -245,11 +251,11 @@ def cmd_status(args):
         print(f"{path.stem:45s} {len(df):>12,d} rows  {size:8.1f} MB")
 
 
-STEPS = ["restore", "universe", "sec", "sec-instances", "prices", "macro", "fdic", "short-interest",
+STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "prices", "macro", "fdic", "short-interest",
          "insider", "13f", "trials", "yahoo", "fundamentals", "analyze"]
 COMMANDS = {
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances,
-    "prices": cmd_prices,
+    "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,
     "insider": cmd_insider, "13f": cmd_13f, "short-interest": cmd_short_interest,
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,

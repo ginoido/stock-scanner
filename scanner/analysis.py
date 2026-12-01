@@ -147,7 +147,7 @@ SPECIAL_MULTIPLE = 3.0       # times the company's own 10-year median
 def add_back_special_charges(snap: pd.DataFrame) -> pd.DataFrame:
     """Impairments / restructuring that are unusual for the company (above
     SPECIAL_MULTIPLE x its 10-year median and above SPECIAL_MIN_SHARE of
-    revenue) are added back: to EBIT and EBITDA in full, to net income after
+    revenue): the part above its usual level is added back: to EBIT and EBITDA in full, to net income after
     a 21% tax. Companies that restructure every year are not adjusted. The
     reported net income stays in ttm_net_income_reported."""
     sp = col(snap, "ttm_special_charges").abs()
@@ -156,7 +156,10 @@ def add_back_special_charges(snap: pd.DataFrame) -> pd.DataFrame:
     unusual = (share > SPECIAL_MIN_SHARE) & (share > SPECIAL_MULTIPLE * usual)
     snap["ttm_net_income_reported"] = snap["ttm_net_income"]
     snap["special_added_back"] = unusual.fillna(False)
-    add = sp.where(snap["special_added_back"], 0).fillna(0)
+    # only the part above the company's usual level: a drug maker that
+    # writes off acquired research every year (Pfizer, ~4.5% of revenue)
+    # keeps that usual cost in its earnings
+    add = (sp - usual * snap["ttm_revenue"]).clip(lower=0).where(snap["special_added_back"], 0).fillna(0)
     snap["ttm_net_income"] = snap["ttm_net_income"] + add * 0.79
     for c in ("ebit", "ebitda"):
         if c in snap:
@@ -179,6 +182,38 @@ def fix_interest(fund: pd.DataFrame) -> pd.DataFrame:
     f.loc[f["interest_replaced"], "ttm_interest_expense"] = ie_p[f["interest_replaced"]]
     log.info("Interest expense replaced by last year's for %d company-periods", int(bad.sum()))
     return f
+
+
+FLOAT_SUB_INDUSTRIES = {"managed_care"}           # claims payable grow with premiums
+FLOAT_SIC = {"6099", "6141", "6153", "6199"}       # payments / consumer-credit fintechs
+CASH_CONVERSION_LIMIT = 3.0
+
+
+def cap_float_fcf(full: pd.DataFrame) -> pd.DataFrame:
+    """Operating cash flow of health insurers and payment / fintech companies
+    includes money that is not theirs to keep: growth in claims payable,
+    customer balances (Wise: cash flow 15x its profit, Oscar 5x). For them,
+    and for 'business services' (SIC 7389) companies whose cash flow is over
+    CASH_CONVERSION_LIMIT x their profit, free cash flow is capped at the
+    earnings-based figure: net income + depreciation - capex. Flag
+    fcf_capped_customer_funds."""
+    u = store.load_table("universe", columns=["cik", "sic", "sub_industry"]).drop_duplicates("cik")
+    sub = full["cik"].map(u.set_index("cik")["sub_industry"])
+    sic = full["cik"].map(u.set_index("cik")["sic"]).astype(str)
+    ni = col(full, "ttm_net_income")
+    ocf = col(full, "ttm_operating_cash_flow")
+    earn = ni + col(full, "ttm_depreciation_amortization").fillna(0) - col(full, "ttm_capex").abs().fillna(0)
+    group = sub.isin(FLOAT_SUB_INDUSTRIES) | sic.isin(FLOAT_SIC) | \
+        ((sic == "7389") & (ni > 0) & (ocf > CASH_CONVERSION_LIMIT * ni))
+    cap = group & earn.notna() & (col(full, "fcf_after_sbc") > earn)
+    sbc = col(full, "ttm_stock_based_comp").fillna(0)
+    full.loc[cap, "fcf_after_sbc"] = earn[cap]
+    full.loc[cap, "fcf"] = earn[cap] + sbc[cap]
+    full["fcf_capped_customer_funds"] = cap
+    latest = full.sort_values("period_end").groupby("cik").tail(1)
+    log.info("Free cash flow capped at earnings for float / fintech businesses: %d companies (latest)",
+             int(latest["fcf_capped_customer_funds"].sum()))
+    return full
 
 
 def add_consensus(snap: pd.DataFrame) -> pd.DataFrame:
@@ -221,6 +256,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     acc = M.accounting_metrics(fund)
     full = fund.merge(acc.drop(columns=["available_date", "currency"]), on=["cik", "period_end"])
     full["gross_profit"] = full["gross_margin"] * full["ttm_revenue"]
+    full = cap_float_fcf(full)
     full = full.merge(V.history_features(full), on=["cik", "period_end"])
 
     snap = M.latest_as_of(full, as_of)

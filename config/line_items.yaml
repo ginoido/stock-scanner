@@ -106,7 +106,9 @@ capex:
   # companies split capex across several tags: take the largest one, not the first
   pick: largest
   concepts: [us-gaap:PaymentsToAcquirePropertyPlantAndEquipment, us-gaap:PaymentsToAcquireProductiveAssets,
-             ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities, us-gaap:PaymentsToAcquireOtherPropertyPlantAndEquipment, us-gaap:PaymentsToAcquireOilAndGasPropertyAndEquipment, us-gaap:PaymentsToAcquireOilAndGasProperty, us-gaap:PaymentsForCapitalImprovements, us-gaap:PaymentsForConstructionInProcess]
+             ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities, us-gaap:PaymentsToAcquireOtherPropertyPlantAndEquipment, us-gaap:PaymentsToAcquireOilAndGasPropertyAndEquipment, us-gaap:PaymentsToAcquireOilAndGasProperty, us-gaap:PaymentsForCapitalImprovements, us-gaap:PaymentsForConstructionInProcess,
+             ifrs-full:PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets,
+             us-gaap:PaymentsToAcquireOtherProductiveAssets, us-gaap:PaymentsToAcquireMachineryAndEquipment]
 # IFRS only. Under IFRS 16 lease payments sit in financing, not in operating
 # cash flow (US GAAP operating leases stay in operating cash flow), and
 # capitalized intangibles (telecom spectrum, software) are a separate line:

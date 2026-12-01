@@ -31,7 +31,7 @@ def test_special_charges_added_back_only_when_unusual():
         "ebit": [1e9, 1.5e9], "ebitda": [3e9, 2e9]})
     out = analysis.add_back_special_charges(snap)
     assert out.loc[0, "special_added_back"] and not out.loc[1, "special_added_back"]
-    assert abs(out.loc[0, "ttm_net_income"] - (0.5e9 + 3.2e9 * 0.79)) < 1
+    assert abs(out.loc[0, "ttm_net_income"] - (0.5e9 + (3.2e9 - 0.01 * 13e9) * 0.79)) < 1
     assert out.loc[1, "ttm_net_income"] == 1e9
     assert out.loc[0, "ttm_net_income_reported"] == 0.5e9
 
@@ -43,3 +43,36 @@ def test_fix_interest_replaces_collapse_with_stable_debt():
     out = analysis.fix_interest(f)
     assert out["interest_replaced"].tolist() == [False, True]
     assert out.loc[1, "ttm_interest_expense"] == 2.6e9
+
+
+def test_switched_currency_history_converted(monkeypatch):
+    from scanner import fundamentals as F, fx
+    f = pd.DataFrame({
+        "cik": [1, 1, 1, 2, 2], "concept": ["Revenue"] * 5, "unit_kind": ["money"] * 5,
+        "unit": ["GBP", "GBP", "USD", "USD", "EUR"],
+        "start": pd.to_datetime(["2020-07-01", "2021-07-01", "2024-07-01", "2024-01-01", "2024-01-01"]),
+        "end": pd.to_datetime(["2021-06-30", "2022-06-30", "2025-06-30", "2024-12-31", "2024-12-31"]),
+        "val": [10.0, 11.0, 20.0, 100.0, 5.0]})
+    currency = pd.Series({1: "USD", 2: "USD"})
+    f["currency"] = f["cik"].map(currency)
+    rates = pd.DataFrame({"GBP": [1.25], "USD": [1.0], "EUR": [1.1]}, index=pd.to_datetime(["2019-01-01"]))
+    monkeypatch.setattr(fx, "usd_rates", lambda: rates)
+    out = F.convert_switched_currency(f, currency)
+    c1 = out[out["cik"] == 1].sort_values("end")
+    assert c1["unit"].tolist() == ["USD", "USD", "USD"] and c1["val"].tolist()[:2] == [12.5, 13.75]
+    # company 2 did not switch: its single EUR fact is left alone (then dropped by unit selection)
+    assert sorted(out.loc[out["cik"] == 2, "unit"]) == ["EUR", "USD"]
+
+
+def test_lease_payment_from_rendered_cash_flow():
+    from scanner.lease_rpages import lease_payment
+    text = """=== Consolidated Statements of Cash Flows ===
+CAD ($) in Millions | 12 Months Ended Dec. 31, 2025 | Dec. 31, 2024
+Cash from operations 5,100 4,900
+Lease principal payments received (12) (10)
+Repayment of lease liabilities (1,234) (1,100)
+Interest paid on lease liabilities (150) (140)
+=== Consolidated Statements of Financial Position ===
+Lease liabilities 9,999"""
+    assert lease_payment(text) == 1234e6
+    assert lease_payment("=== Balance Sheet ===\nLease liabilities 5") is None

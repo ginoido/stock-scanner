@@ -83,7 +83,10 @@ SCHEMA = {
 }
 
 BS = re.compile(r"(balance sheets?|statements? of financial position|financial condition)", re.I)
-MONTHS = re.compile(r"(three|six|nine|3|6|9)[- ]months? (period )?ended", re.I)
+MONTHS = re.compile(r"(three|six|nine|3|6|9)[- ]months? (period )?ended|"
+                    r"\b(nine|six|three) months\b|\b(first|1st) half\b|\bhalf[- ]year\b|"
+                    r"\b(Q[1-3]|9M|H1|6M) ?20\d\d\b", re.I)
+MIN_DOC_BYTES = 20_000    # smaller documents are notices, not interim statements
 
 
 def stale_foreign(as_of: pd.Timestamp | None = None) -> pd.DataFrame:
@@ -106,8 +109,12 @@ def _docs(cik: int, accession: str) -> list[tuple[str, str]]:
     resp = client().get(base + "index.json")
     if resp.status_code != 200:
         return []
-    names = [i["name"] for i in resp.json().get("directory", {}).get("item", [])
-             if i["name"].lower().endswith((".htm", ".html")) and not re.match(r"R\d+\.htm", i["name"])]
+    items = resp.json().get("directory", {}).get("item", [])
+    # skip small documents (buyback / director dealing notices) without
+    # downloading them; the index gives their size
+    names = [i["name"] for i in items
+             if i["name"].lower().endswith((".htm", ".html")) and not re.match(r"R\d+\.htm", i["name"])
+             and int(i.get("size") or MIN_DOC_BYTES) >= MIN_DOC_BYTES]
     out = []
     for n in names:
         path = store.raw_path("filings_text", f"{accession}.{n}.txt")
@@ -118,6 +125,23 @@ def _docs(cik: int, accession: str) -> list[tuple[str, str]]:
     return out
 
 
+STATEMENTS = re.compile(r"statements? of (cash flows|income|earnings|operations|comprehensive)|"
+                        r"cash flows? statements?|income statements?", re.I)
+
+
+def _pick_docs(docs: list[tuple[str, str]]) -> tuple[str, int] | None:
+    """Documents of a 6-K that hold the interim report. Canadian filers put
+    the MD&A and the financial statements in separate exhibits: the MD&A
+    scores higher but has no statements, so every document scoring >= 60
+    is kept (best first, up to 3), joined with '|'. Returns (names, chars)."""
+    good = sorted([d for d in docs if _score(d[1]) >= 60], key=lambda d: -_score(d[1]))[:3]
+    if not good:
+        return None
+    # the statements document first when the best one is only an MD&A
+    good.sort(key=lambda d: (not STATEMENTS.search(d[1]), -_score(d[1])))
+    return "|".join(d[0] for d in good), sum(len(d[1]) for d in good)
+
+
 def _score(text: str) -> int:
     """How much the text looks like interim financial statements."""
     if not BS.search(text) or not MONTHS.search(text):
@@ -125,17 +149,17 @@ def _score(text: str) -> int:
     return len(re.findall(r"\d{1,3}(,\d{3})+", text))
 
 
-def find_interim(r, max_filings: int = 12) -> dict | None:
+def find_interim(r, max_filings: int = 60) -> dict | None:
     """Newest 6-K after the last statements that holds interim statements."""
     f = store.load_table("sec_filings", columns=["cik", "accessionNumber", "form", "filingDate"])
     k = f[(f["cik"] == r.cik) & f["form"].isin(["6-K", "6-K/A"])]
     k = k[pd.to_datetime(k["filingDate"]) > r.period_end + pd.Timedelta(days=45)]
     for row in k.sort_values("filingDate", ascending=False).head(max_filings).itertuples():
         docs = _docs(r.cik, row.accessionNumber)
-        best = max(docs, key=lambda d: _score(d[1]), default=None)
-        if best and _score(best[1]) >= 60:
+        pick = _pick_docs(docs)
+        if pick:
             return {"cik": r.cik, "ticker": r.ticker, "accessionNumber": row.accessionNumber,
-                    "filingDate": row.filingDate, "document": best[0], "chars": len(best[1])}
+                    "filingDate": row.filingDate, "document": pick[0], "chars": pick[1]}
     return None
 
 
@@ -171,10 +195,10 @@ def prepare_new(name: str, filings: pd.DataFrame) -> pd.DataFrame:
         except Exception as e:
             log.warning("%s %s: %s", r.ticker, r.accessionNumber, e)
             continue
-        best = max(docs, key=lambda d: _score(d[1]), default=None)
-        if best and _score(best[1]) >= 60:
+        pick = _pick_docs(docs)
+        if pick:
             rows.append({"cik": r.cik, "ticker": r.ticker, "accessionNumber": r.accessionNumber,
-                         "filingDate": r.filingDate, "document": best[0], "chars": len(best[1]),
+                         "filingDate": r.filingDate, "document": pick[0], "chars": pick[1],
                          "stmt_currency": r.currency, "last_period_end": r.period_end})
     out = pd.DataFrame(rows)
     if len(out):
@@ -186,6 +210,10 @@ def prepare_new(name: str, filings: pd.DataFrame) -> pd.DataFrame:
 
 
 def _text(r) -> str:
+    if "|" in str(r.document):   # several documents (statements + MD&A)
+        parts = [store.raw_path("filings_text", f"{r.accessionNumber}.{d}.txt").read_text()
+                 for d in r.document.split("|")]
+        return statements_part("\n\n".join(parts), max_chars=200_000)
     path = store.raw_path("filings_text", f"{r.accessionNumber}.{r.document}.txt")
     return statements_part(path.read_text(), max_chars=200_000)
 
@@ -401,6 +429,12 @@ def _doc_text_path(cik: int, accession: str, document: str):
     """Cached text of one filing document; downloaded if missing (a new
     machine has the extraction results but not the texts, and without the
     text the 'number appears in the report' check cannot run)."""
+    if "|" in str(document):
+        path = store.raw_path("filings_text", f"{accession}.combined.txt")
+        if not path.exists():
+            texts = [_doc_text_path(cik, accession, d) for d in document.split("|")]
+            path.write_text("\n\n".join(t.read_text() for t in texts if t.exists()))
+        return path
     path = store.raw_path("filings_text", f"{accession}.{document}.txt")
     if not path.exists():
         base = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-', '')}/"

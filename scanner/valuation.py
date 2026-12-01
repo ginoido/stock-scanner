@@ -77,6 +77,7 @@ def multiple_set(sub: str) -> list[str]:
 # ---------------------------------------------------------------- history features
 
 WINDOW_3Y, WINDOW_10Y = "1100D", "3660D"   # by date, not by row count
+GROWTH_CAPEX_RATIO = 1.5   # capex above 1.5x depreciation counts as growth
 
 
 def _rolling_median(a: pd.DataFrame, column: str, window: str) -> pd.Series:
@@ -95,6 +96,13 @@ def history_features(acc: pd.DataFrame) -> pd.DataFrame:
     a["fcff"] = fcff
     a["fcff_margin"] = safe_div(fcff, col(a, "ttm_revenue"))
     a["fcff_margin_3y"] = _rolling_median(a, "fcff_margin", WINDOW_3Y)
+    # Maintenance-capex view: capex far above depreciation is mostly growth
+    # (new plants: Air Products); replace it by depreciation
+    capex_, da_ = col(a, "ttm_capex").abs(), col(a, "ttm_depreciation_amortization").abs()
+    growth_heavy = capex_ > GROWTH_CAPEX_RATIO * da_
+    a["fcff_maint_margin"] = safe_div(fcff + (capex_ - da_).where(growth_heavy, 0).fillna(0),
+                                      col(a, "ttm_revenue"))
+    a["fcff_maint_margin_3y"] = _rolling_median(a, "fcff_maint_margin", WINDOW_3Y)
     a["fcff_margin_10y"] = _rolling_median(a, "fcff_margin", WINDOW_10Y)
     rev_ = col(a, "ttm_revenue")
     for name, num in (("net_margin", col(a, "ttm_net_income")), ("ebitda_margin", col(a, "ebitda")),
@@ -124,7 +132,7 @@ def history_features(acc: pd.DataFrame) -> pd.DataFrame:
     return a[["cik", "period_end", "fcff", "fcff_margin", "fcff_margin_3y", "fcff_margin_10y",
               "roe_3y", "revenue_cagr_3y", "net_margin_3y", "net_margin_10y",
               "ebitda_margin_3y", "ebitda_margin_10y", "ebit_margin_3y", "ebit_margin_10y",
-              "special_ratio_10y"]]
+              "special_ratio_10y", "fcff_maint_margin_3y"]]
 
 
 # ---------------------------------------------------------------- cost of capital
@@ -190,6 +198,10 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10) -> pd.DataFrame:
     # the 3-year median, so a boom does not look like the normal level
     cyc_margin = pd.concat([s["fcff_margin_10y"], s["fcff_margin_3y"]], axis=1).min(axis=1)
     margin = cyc_margin.where(cyc, s["fcff_margin_3y"]).fillna(s["fcff_margin"])
+    # Negative only because of growth capex: value on maintenance capex
+    # (flag growth_capex_normalized, set in analysis)
+    maint = col(s, "fcff_maint_margin_3y")
+    margin = margin.where(~((margin <= 0) & (maint > 0)), maint)
     # Starting growth: analysts' revenue growth for next fiscal year when at
     # least 3 analysts cover it; otherwise the 3-year history. History alone
     # extrapolated acquisitions as if organic (ONEOK +35%/yr, Cigna +15%/yr
@@ -472,6 +484,14 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         "debt_stale": col(s, "debt_stale").fillna(False).astype(bool),
         # several share classes / units, or share count changed by a merger
         "market_cap_all_classes": col(s, "market_cap_replaced").fillna(False).astype(bool),
+        # DCF on maintenance capex (growth projects made FCF negative)
+        "growth_capex_normalized": (col(s, "fcff_margin_3y") <= 0) & (col(s, "fcff_maint_margin_3y") > 0),
+        # Capex not reported under a standard tag: estimated
+        "capex_estimated": col(s, "capex_estimated").fillna(False).astype(bool),
+        # Cash flow of a float / fintech business capped at earnings
+        "fcf_capped_customer_funds": col(s, "fcf_capped_customer_funds").fillna(False).astype(bool),
+        # No cash-flow statement for the period: estimated from the last one
+        "cash_flow_estimated": col(s, "cash_flow_estimated").fillna(False).astype(bool),
         # Unusual impairments / restructuring added back to earnings
         "special_charges_added_back": col(s, "special_added_back").fillna(False).astype(bool),
         # Interest expense fell > 80% with stable debt: last year's used

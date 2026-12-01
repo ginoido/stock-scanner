@@ -101,11 +101,29 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     rev, rev_p = col(f, "ttm_revenue"), col(p, "ttm_revenue")
     ni, ni_p = col(f, "ttm_net_income"), col(p, "ttm_net_income")
     ocf = col(f, "ttm_operating_cash_flow")
+    # Interim period with no cash-flow statement (a 6-K press release):
+    # operating cash flow and capex at the last known share of revenue
+    # (up to 4 periods back), flagged cash_flow_estimated
+    est_cf = ocf.isna() & rev.notna()
+    ocf_share = _carry(f.assign(_r=safe_div(ocf, rev)), "_r")
+    capex_share = _carry(f.assign(_r=safe_div(col(f, "ttm_capex"), rev)), "_r")
+    ocf = ocf.fillna(rev * ocf_share.where(est_cf))
+    est_cf = est_cf & ocf.notna()
+    m["cash_flow_estimated"] = est_cf
+    f = f.assign(ttm_capex=col(f, "ttm_capex").fillna(rev * capex_share.where(est_cf)))
     # Missing capex is only treated as zero for asset-light companies; for
     # capital-intensive ones (fixed assets > 5% of assets) free cash flow
     # stays unknown rather than overstated.
     asset_light = (safe_div(col(f, "ppe_net"), col(f, "total_assets")).fillna(0) <= 0.05)
+    # No capex tag at all in a capital-intensive business (company-specific
+    # tag: Essential Utilities since 2018): estimate it as the change in net
+    # fixed assets over the year plus depreciation, else depreciation alone
+    # (flag capex_estimated)
+    dep_ = col(f, "ttm_depreciation_amortization").abs()
+    capex_est = ((col(f, "ppe_net") - col(p, "ppe_net")) + dep_).clip(lower=0).fillna(dep_)
+    no_capex = col(f, "ttm_capex").isna() & ~asset_light
     capex = col(f, "ttm_capex").where(col(f, "ttm_capex").notna(), np.where(asset_light, 0.0, np.nan))
+    capex = capex.fillna(capex_est.where(no_capex))
     capex = capex.where(ocf.notna())
     # Capex far below depreciation in an asset-heavy business usually means
     # the real capex is under a company-specific tag (e.g. rental fleets):
@@ -142,7 +160,7 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     debt = debt.where(~no_debt, 0.0)
 
     m["ebit"] = ebit
-    m["capex_estimated"] = suspect
+    m["capex_estimated"] = suspect | (no_capex & capex.notna())
     # Minority (non-controlling) interest: reported directly, or the gap
     # between total equity and the parent's equity
     m["minority"] = col(f, "minority_interest").fillna(

@@ -45,10 +45,11 @@ STATE_FILE = DATA_DIR / "state.json"
 DAILY_INDEX = "https://www.sec.gov/Archives/edgar/daily-index/{y}/QTR{q}/form.{d:%Y%m%d}.idx"
 PRICE_WINDOW = "1mo"         # re-downloaded each day; covers missed days too
 SPLIT_TOLERANCE = 0.002      # raw close changed more than this on old days = split
+NO_XBRL_RETRY_DAYS = 30    # a filing without XBRL is retried after a month
 YAHOO_GROUPS = 5             # Yahoo details: one group per weekday
 EARNINGS_DAYS = (-3, 1)      # refresh details from 3 days after to 1 day before earnings
 # How often the slow sources are refreshed (days)
-INTERVALS = {"universe": 7, "insider": 7, "13f": 7, "short-interest": 3, "fdic": 7,
+INTERVALS = {"universe": 7, "lease-rpages": 7, "insider": 7, "13f": 7, "short-interest": 3, "fdic": 7,
              "trials": 7, "macro": 1}
 
 
@@ -247,10 +248,20 @@ def update_sec_instances() -> None:
     todo = xi.missing_filings()
     if old is not None and len(old):
         todo = todo[~todo["accessionNumber"].isin(set(old["accn"]))]
+    # filings found without XBRL are retried only after NO_XBRL_RETRY_DAYS
+    tried = load_state().get("sec-instances-none", {})
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=NO_XBRL_RETRY_DAYS)).date().isoformat()
+    todo = todo[~todo["accessionNumber"].map(lambda a: tried.get(a, "") >= cutoff)]
     log.info("XBRL instances: %d new filings to read", len(todo))
     if todo.empty:
         return
     new = xi.collect_missing_instances(todo=todo, save=False)
+    none = set(todo["accessionNumber"]) - set(new["accn"]) if len(new) else set(todo["accessionNumber"])
+    today = datetime.now(timezone.utc).date().isoformat()
+    tried = {a: d for a, d in tried.items() if d >= cutoff} | {a: today for a in none}
+    state = load_state()
+    state["sec-instances-none"] = tried
+    STATE_FILE.write_text(json.dumps(state, indent=1))
     out = pd.concat([old, new], ignore_index=True) if old is not None else new
     store.save_table(out, "sec_facts_instances")
 
