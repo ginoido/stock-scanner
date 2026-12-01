@@ -486,6 +486,8 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         "market_cap_all_classes": col(s, "market_cap_replaced").fillna(False).astype(bool),
         # DCF on maintenance capex (growth projects made FCF negative)
         "growth_capex_normalized": (col(s, "fcff_margin_3y") <= 0) & (col(s, "fcff_maint_margin_3y") > 0),
+        # Lease liabilities taken out of debt (their payments are off FCF)
+        "lease_removed_from_debt": col(s, "lease_removed_from_debt").fillna(False).astype(bool),
         # Capex not reported under a standard tag: estimated
         "capex_estimated": col(s, "capex_estimated").fillna(False).astype(bool),
         # Cash flow of a float / fintech business capped at earnings

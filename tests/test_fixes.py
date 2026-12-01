@@ -84,3 +84,12 @@ Repayment of lease liabilities
 The total cash outflow for leases is £ 94 million (2024 - £95 million)"""
     assert lease_payment(rpage) == 1234e6
     assert lease_payment("=== Balance Sheet ===\nLease liabilities 5") is None
+
+
+def test_leases_on_balance_sheet_face():
+    from scanner.lease_rpages import leases_on_balance_sheet_face
+    bp = "=== Group balance sheet ===\nBorrowings\n50,000\nCurrent lease liabilities\n2,000"
+    vod = "=== Consolidated statement of financial position ===\nBorrowings\n55,000\nTrade payables\n9,000"
+    assert leases_on_balance_sheet_face(bp) is True
+    assert leases_on_balance_sheet_face(vod) is False
+    assert leases_on_balance_sheet_face("=== Cash flows ===\nx") is None

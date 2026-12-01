@@ -63,6 +63,45 @@ def lease_payment(text: str) -> float | None:
     return None
 
 
+def leases_on_balance_sheet_face(text: str) -> bool | None:
+    """True when the balance sheet shows lease liabilities on their own line
+    (BP); False when it has no lease line, so the leases sit inside a debt
+    line (Telus "long-term debt", Vodafone "borrowings", Unilever / SAP
+    "financial liabilities"); None when no balance sheet page was found."""
+    parts = re.split(r"(?m)^=== ", text)
+    bs = [p for p in parts if re.search(r"financial position|balance sheet|financial condition",
+                                        p.split("\n", 1)[0], re.I)]
+    if not bs:
+        return None
+    return bool(re.search(r"lease (liabilit|obligation)", bs[0], re.I))
+
+
+def collect_presentation() -> pd.DataFrame:
+    """For every IFRS filer with lease liabilities: are they a separate
+    balance-sheet line or inside debt? Table lease_presentation. Used to
+    avoid counting leases twice (lease payments already off free cash flow
+    AND lease liabilities inside debt)."""
+    fl = store.load_table("fundamentals_latest", columns=["cik", "period_end", "lease_liabilities"])
+    have = set(fl.loc[fl["lease_liabilities"] > 0, "cik"])
+    facts = store.load_table("sec_facts", columns=["cik", "taxonomy"])
+    ifrs = set(facts.loc[facts["taxonomy"] == "ifrs-full", "cik"].unique())
+    universe = set(store.load_table("universe", columns=["cik"])["cik"])
+    rows = []
+    for r in latest_annual(have & ifrs & universe).itertuples():
+        try:
+            sep = leases_on_balance_sheet_face(r_pages_text(r.cik, r.accessionNumber))
+        except Exception as e:
+            log.warning("%s: %s", r.accessionNumber, e)
+            continue
+        if sep is not None:
+            rows.append({"cik": r.cik, "accessionNumber": r.accessionNumber, "leases_separate": sep})
+    out = pd.DataFrame(rows, columns=["cik", "accessionNumber", "leases_separate"])
+    store.save_table(out, "lease_presentation")
+    log.info("Lease presentation: %d IFRS filers, leases inside a debt line for %d",
+             len(out), int((~out["leases_separate"].astype(bool)).sum()) if len(out) else 0)
+    return out
+
+
 def latest_annual(ciks: set[int]) -> pd.DataFrame:
     f = store.load_table("sec_filings", columns=["cik", "accessionNumber", "form", "filingDate", "reportDate"])
     f = f[f["cik"].isin(ciks) & f["form"].isin(["20-F", "40-F", "10-K"])]

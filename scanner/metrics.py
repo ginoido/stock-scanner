@@ -178,6 +178,15 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     lease = lease.fillna(_carry(f, "ttm_new_lease_liabilities").abs().where(est))
     m["lease_payments_estimated"] = est & lease.notna()
     m["fcf"] = ocf - capex - _carry(f, "ttm_capex_intangibles").abs().fillna(0) - lease.fillna(0)
+    # Leases inside a debt line (no lease line on the balance sheet: Telus,
+    # Vodafone) while their payments are already off free cash flow: take
+    # the lease liabilities out of debt, or the leases count twice
+    inside = col(f, "leases_in_debt").fillna(False).astype(bool) & lease.notna() & (lease > 0)
+    ll = _carry(f, "lease_liabilities").where(inside)
+    debt = debt.where(~(inside & ll.notna()), (debt - ll).clip(lower=0))
+    m["lease_removed_from_debt"] = inside & ll.notna()
+    m["total_debt"] = debt
+    m["net_debt"] = debt.fillna(0) - cash
     m["fcf_after_sbc"] = m["fcf"] - col(f, "ttm_stock_based_comp").fillna(0)
     m["tangible_equity"] = equity - col(f, "goodwill").fillna(0) - col(f, "intangibles").fillna(0)
 

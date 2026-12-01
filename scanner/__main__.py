@@ -128,8 +128,9 @@ def cmd_trials(args):
 
 
 def cmd_lease_rpages(args):
-    from .lease_rpages import collect
+    from .lease_rpages import collect, collect_presentation
     collect()
+    collect_presentation()
 
 
 def cmd_fundamentals(args):

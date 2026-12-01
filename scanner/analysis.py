@@ -251,6 +251,9 @@ def corporate_actions(snap: pd.DataFrame, prices: pd.DataFrame, max_days: int = 
 def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFrame:
     as_of = as_of or pd.Timestamp.today().normalize()
     fund = fix_interest(add_extracted_debt(store.load_table("fundamentals_latest")))
+    if store.has_table("lease_presentation"):   # leases inside a debt line (IFRS)
+        lp = store.load_table("lease_presentation").drop_duplicates("cik", keep="last")
+        fund["leases_in_debt"] = fund["cik"].map(lp.set_index("cik")["leases_separate"].eq(False))
     fund["statement_currency"] = fund["currency"]
     fund = fx.to_usd(fund, money_columns(fund))
     acc = M.accounting_metrics(fund)
