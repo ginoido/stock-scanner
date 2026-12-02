@@ -258,6 +258,12 @@ def cmd_backtest(args):
     backtest.run(args.action)
 
 
+def cmd_equity_income(args):
+    """Free: is investee income inside operating income (XBRL calc tree)?"""
+    from . import equity_income
+    equity_income.collect()
+
+
 def cmd_contingent(args):
     """Claude API: contingent liabilities from the filing notes."""
     from . import contingent
@@ -303,7 +309,7 @@ COMMANDS = {
     "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim,
     "snapshot": cmd_snapshot, "restore": cmd_restore,
     "push": cmd_push, "pull": cmd_pull, "daily": cmd_daily, "kpi": cmd_kpi, "claude-daily": cmd_claude_daily,
-    "backtest": cmd_backtest, "eodhd": cmd_eodhd, "contingent": cmd_contingent,
+    "backtest": cmd_backtest, "eodhd": cmd_eodhd, "contingent": cmd_contingent, "equity-income": cmd_equity_income,
 }
 
 

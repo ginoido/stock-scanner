@@ -139,7 +139,9 @@ def _versions(df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
 
 def period_type(days: pd.Series) -> pd.Series:
     return pd.Series(np.select(
-        [days.between(80, 100), days.between(170, 195), days.between(260, 285),
+        # 52/53-week years: quarters of 12-16 weeks (PepsiCo's Q4 is 16
+        # weeks = 112 days), halves of 24-28, nine months of 36-40 weeks
+        [days.between(80, 115), days.between(165, 197), days.between(250, 287),
          days.between(350, 380), days.between(381, 500)], ["Q", "H", "9M", "FY", "TP"],
         default=""), index=days.index)
 

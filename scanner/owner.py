@@ -45,9 +45,9 @@ BRIDGE_ITEMS = ["preferred_stock", "equity_method_investments", "long_term_inves
 # its share of net profit ("earnings"); "pb" = book x the company's P/B,
 # used only when the profit split is unknown
 MINORITY_RULE = "earnings"
-# proposal (v3.3, waiting for the user's approval): tax contingencies at
-# the company's historical paid share, full amount only in the bad case
-TAX_PAID_SHARE_RULE = False
+# method v3.3 (approved 2026-12-02): tax contingencies at the company's
+# historical paid share, the full amount only in the bad case
+TAX_PAID_SHARE_RULE = True
 OPERATING_CASH = 0.02        # of sales, kept in the business (step 5)
 INFLATION = 0.025          # long-run inflation for replacing old plants (step 3)
 ASSET_HEAVY = 0.15         # net PP&E / total assets above this = asset heavy
@@ -326,6 +326,12 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     backed = (col(s, "policy_liabilities_c").fillna(0) > 0) | (col(s, "claims_reserve").fillna(0) > 0) \
         | (col(s, "deposits").fillna(0) > 0)
     lti = lti.where(~backed)
+    # investee income inside operating income (XBRL calculation tree,
+    # equity_income.py): the DCF already values the investees; only
+    # long-term securities beyond them are added
+    inside = col(s, "equity_income_in_ebit").fillna(False).astype(bool)
+    emi = emi.where(~inside, 0)
+    lti = lti.where(~inside, (lti - col(s, "equity_method_investments_c").clip(lower=0).fillna(0)).clip(lower=0))
     inv = pd.concat([emi, lti], axis=1).max(axis=1).fillna(0)
     # no operating-income line: EBIT = pre-tax income + interest, which
     # already holds the investees' and the securities' income

@@ -4,13 +4,13 @@ Read this first in every new session. It holds what was agreed with the user,
 where the work stands, and what comes next.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v3.2, 2026-12-02) is the system's valuation
+`docs/valuation_method.md` (v3.3, 2026-12-02) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
-material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1 and v3.2 changes approved the same day).** Build in the order of its
+material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1, v3.2 and v3.3 changes approved the same day).** Build in the order of its
 part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 
 ## CONTROL CHECKLIST — to verify in the method's control step (part 7.6)
@@ -64,10 +64,14 @@ this list in the same session whenever such a choice is made.
     liabilities (policy_liabilities, claims_reserve, deposits) or no
     operating-income line (EBIT from pre-tax income already holds their
     income: GE). MEASURED 2026-12-02: 498 dcf companies add investments,
-    77 > 10% of EV, 31 > 25%. OPEN: some put investee income INSIDE
-    operating income (e.g. Worthington's WAVE JV) -> double count; fix
-    needs the IncomeLossFromEquityMethodInvestments tag and a check of
-    where it sits; to do in the control step.
+    77 > 10% of EV, 31 > 25%. FIXED 2026-12-02: `scanner/equity_income.py`
+    (`python -m scanner equity-income`, free) reads each company's XBRL
+    calculation tree (_cal.xml, or the .xsd where newer filings embed it)
+    and checks whether investee income is a descendant of operating
+    income -> table `equity_income_position`: 620 companies, inside 23
+    (TAP, SBUX, MPC, CARR, QSR, MPLX...), outside 391, not in the
+    calculation 202, no linkbase 4. Inside -> investees not added again
+    (only securities beyond them). Re-run it when annual reports change.
 18. Contingent liabilities (contingent.py): accrued amounts subtracted in
     every case, incl. uncertain tax positions (META $11.2B, AMZN, NVDA).
     MEASURED 2026-12-02 (user asked to check how much is really paid):
@@ -75,8 +79,7 @@ this list in the same session whenever such a choice is made.
     decreases, annual reports since 2016, `analysis.tax_paid_share`):
     1,722 companies; amount-weighted 39% of closed tax reserves was PAID,
     company median 10% (INTC 83%, GOOGL 64%, META 42%, AAPL 34%, MSFT
-    29%, IBM 13%). PROPOSAL v3.3 (`owner.TAX_PAID_SHARE_RULE`, OFF until
-    the user approves): tax contingencies at the company's own paid share
+    29%, IBM 13%). v3.3 APPROVED and ON 2026-12-02 (`owner.TAX_PAID_SHARE_RULE`): tax contingencies at the company's own paid share
     (>= 3 years of roll-forward, else the market's 39%), the full amount
     only in the bad case; effect small (30 companies > 1 pp; only 257
     companies have tax items from the notes). Settlement amounts are
@@ -133,8 +136,8 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (61 pass) and `python -m scanner analyze`
-   (last run 2026-12-02: "Valued 2483 of 3099" with the new owner-earnings DCF; it also adds the stage 3
+5. Check: `python -m pytest -q` (62 pass) and `python -m scanner analyze`
+   (last run 2026-12-02: "Valued 2485 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
    2026-12-02 (cancel Fundamentals around 2027-01-02). The key goes in the
@@ -1055,8 +1058,12 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    Result: valued 2,483, rankable 2,145, median upside -30.1%; 287 moved
    > 2 pp vs v3.2. 61 tests. NEXT: 7.3 quality (business type, moat score,
    red flags, "$1 test", life-cycle) — show the user first.
-   OPEN: PepsiCo has no TTM revenue (52/53-week quarters: Q2/Q3 TTM not
-   built in fundamentals) — pre-existing, needs a fix in build_flows.
+   FIXED 2026-12-02: PepsiCo had no TTM revenue: its 16-week Q4 (112
+   days), 24-week half and 36-week nine months fell outside
+   `fundamentals.period_type` ranges; now Q 80-115, H 165-197, 9M 250-287
+   days. PEP valued again (+10%); 3 more companies got TTM revenue.
+   Still 455 latest rows without TTM revenue: mostly banks / insurers
+   (no revenue tag; valued by their own models).
    **DECIDED by the user 2026-12-02 (after the backtest): STOP code work.**
    The backtest is useful but not the main point. The main point is the
    company's TRUE value from its business, financials, macro and micro

@@ -124,3 +124,12 @@ def test_finance_leases_and_convertibles():
     inc = owner.bridge(pd.DataFrame([{**base, "debt_includes_finance_leases": True,
                                       "convertible_conversion_price_c": 30.0}])).iloc[0]
     assert inc["bridge_debt"] == 100.0 and inc["dilution_ratio"] == 0.0   # out of the money
+
+
+def test_investees_not_added_when_their_income_is_in_ebit():
+    base = {"total_debt": 0.0, "cash_and_investments": 0.0, "ttm_revenue": 100.0,
+            "equity_method_investments_c": 30.0, "long_term_investments_c": 50.0,
+            "ttm_operating_income": 10.0}
+    assert owner.bridge(pd.DataFrame([base]))["bridge_investments"].iloc[0] == 50.0
+    inside = owner.bridge(pd.DataFrame([{**base, "equity_income_in_ebit": True}]))
+    assert inside["bridge_investments"].iloc[0] == 20.0     # securities beyond the investees only
