@@ -240,6 +240,10 @@ long_term_debt_noncurrent:
 long_term_debt_total:
   kind: stock
   unit: money
+  # several candidate tags are each the total or a part of it (Realty
+  # Income: LongTermDebt $37M of one loan vs NotesPayable $26.5B): take the
+  # largest, not the first
+  pick: largest
   concepts: [us-gaap:LongTermDebt, us-gaap:DebtLongtermAndShorttermCombinedAmount, us-gaap:LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities, us-gaap:SecuredDebt, us-gaap:DebtAndCapitalLeaseObligations, us-gaap:ConvertibleDebt, us-gaap:NotesPayable, us-gaap:DebtInstrumentCarryingAmount, ifrs-full:Borrowings]
 debt_current:
   kind: stock

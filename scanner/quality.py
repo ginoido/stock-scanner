@@ -122,7 +122,7 @@ def dollar_test(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> 
     y = _yearly(full, as_of, years=5)
     kept = (col(y, "ttm_net_income") - col(y, "ttm_dividends_paid").abs().fillna(0)
             - col(y, "ttm_buybacks").abs().fillna(0)).groupby(y["cik"]).sum(min_count=3)
-    v = _table("bt_valuations", ["as_of", "cik", "market_cap"])
+    v = _table("bt_market_panel", ["as_of", "cik", "market_cap"])
     then = pd.Series(dtype=float)
     if len(v):
         past = v[(v["as_of"] <= as_of - pd.DateOffset(years=5)) & (v["as_of"] > as_of - pd.DateOffset(years=5, months=2))]

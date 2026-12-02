@@ -34,7 +34,11 @@ this list in the same session whenever such a choice is made.
 7. RONIC: historical capped at 50%, floored at WACC; long-run share of
    the gap 50% / 25% / 0% by moat; "grew without capital" = 50%.
 8. Growth investment charged on every NOPAT rise (also margin recovery),
-   none released when NOPAT falls (conservative choice).
+   none released when NOPAT falls (conservative choice). MEASURED in 7.6
+   (consistency): WACC +1 pt lowers the value for 99.5% (median -15%);
+   growth +1 pt raises it for 98% (median +3.6%); 32 companies FALL with
+   more growth (median -1%, worst -21%) because of this asymmetry when
+   RONIC = WACC.
 9. Tax: 3-y median effective rate clipped 15-30%, default 21%.
 10. Scenario definitions (bad: half growth, q25 margins, all capex,
     WACC+1%, RONIC = WACC; good: +2% growth, q75 margins, WACC-0.5%).
@@ -131,6 +135,17 @@ this list in the same session whenever such a choice is made.
     >= 36 monthly points; reverse-DCF ranges growth -10%..40%, margin
     0.5%..90%; tangible equity as reproduction cost (no asset
     adjustments).
+26. FIXED in 7.6 (20-company check vs EODHD's independent figures):
+    the total-debt item took the FIRST tag in order, so Realty Income had
+    $1.5B instead of $28B (LongTermDebt = one $37M loan, NotesPayable =
+    $26.5B); now `pick: largest` for long_term_debt_total: 27 companies
+    corrected, all upward (O, KIM, MAA, FR, UHAL 0 -> $8.2B, RF, FLG...;
+    ETSY $3.0B -> $4.3B to verify). Other gaps in the 20-company check
+    were explained: captive arms (CAT, GM), insurers' investments, TSM in
+    TWD at EODHD, leases counted differently, real one-offs (CHTR Q3 2026
+    operating loss $3.5B, MRK acquired R&D). NVIDIA's latest quarter
+    (Oct 2026) is not in our data: we use filed 10-Qs, not earnings
+    press releases (8-K) — data lags results by a few weeks.
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing reported, no threshold yet.

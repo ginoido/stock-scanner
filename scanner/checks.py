@@ -31,8 +31,8 @@ _PANEL: dict[str, pd.DataFrame] = {}
 
 def _panel() -> pd.DataFrame:
     if "v" not in _PANEL:
-        _PANEL["v"] = store.load_table("bt_valuations", columns=["as_of", "cik", "earnings_yield", "ev_ebitda"]) \
-            if store.has_table("bt_valuations") else pd.DataFrame()
+        _PANEL["v"] = store.load_table("bt_market_panel", columns=["as_of", "cik", "earnings_yield", "ev_ebitda"]) \
+            if store.has_table("bt_market_panel") else pd.DataFrame()
     return _PANEL["v"]
 
 
