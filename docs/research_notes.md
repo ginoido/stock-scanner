@@ -87,3 +87,23 @@ Damodaran's own pages, McKinsey's book) win where they differ.
 - Macro in valuation: rates, inflation, cycle; regulation / policy risk
   as scenarios with probabilities.
 - Quality / accounting red flags (accruals, Beneish), short interest.
+
+## 8. Read 2026-12-02 (primary texts, see valuation_method.md for use)
+- Owner's Manual: intrinsic value = "the discounted value of the cash that
+  can be taken out of a business during its remaining life"; an estimate
+  that changes with rates and forecasts; principles 7 (little debt), 9
+  ($1 retained -> >= $1 value), 10 (issue stock only for full value).
+- 1986 letter appendix: owner earnings (a)+(b)-(c), (c) "must be a guess";
+  "cash flow" without (c) misleads; acquisition criteria (consistent
+  earning power, good ROE with little or no debt, simple business...).
+- 1987: Mr. Market. 1992: value and growth "joined at the hip"; growth
+  helps only when incremental returns are enticing; margin of safety.
+- 2007: moat, great / good / gruesome (See's, FlightSafety, airlines),
+  options are expenses, pension return assumptions, reserves are guesses.
+- 1977 Fortune: stocks as ~12% "equity coupon"; five ways to raise ROE;
+  unfunded pensions as debt; inflation consumes reinvestment.
+- 1984 Superinvestors: price vs value, margin of safety (bridge analogy).
+- Secondary: Old School Value wrongly calls D&A "Greenwald's method";
+  StableBread discounts at the 10-y Treasury with 50-70% margin; Dividend
+  Line: value as a bad / base / good range; Wise Academy: 15-25% / 25-35%
+  / 40%+ margins by stability; DeepValue: owner-earnings yield on price.

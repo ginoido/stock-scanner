@@ -122,6 +122,8 @@ grep -- "--- daily\|FAILED\|Traceback\|Daily update done" daily.log
    CLAUDE.md "Backtest built"). Result: weak signal (12m: expensive call
    right ~52%, cheap ~52-53%; out-of-sample AUC 0.52-0.54). Probabilities
    per stock are in valuation_latest (p_call_right_6m/12m/24m...).
+   UPDATE 2026-12-02: method document v1 written (`docs/valuation_method.md`),
+   waiting for the user's approval; then build in the order of its part 7.
    UPDATE 2026-12-02: the user STOPPED code work. Next = a valuation
    method document (research + Buffett articles the user uploads), see
    CLAUDE.md stage 3 "DECIDED ... STOP code work". Then back to code.

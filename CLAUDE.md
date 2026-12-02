@@ -840,6 +840,25 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    changes by sector, data needed per step and its source, what exists vs
    what is missing, priorities. The user reviews / approves it; only then
    back to the software.
+   DONE 2026-12-02: `docs/valuation_method.md` v1 (Hebrew, draft for the
+   user's approval) written from the user's uploads (Owner's Manual,
+   Superinvestors 1984, Inflation Swindles 1977, 2007 letter), the 1986 /
+   1987 / 1992 letters (fetched), Damodaran / McKinsey / Greenwald and the
+   secondary articles (funder.co.il blocked 403; YouTube transcripts not
+   reachable). Content: 10 principles, 10-step process (classify, clean
+   accounting, owner earnings with 3 maintenance-capex methods, quality /
+   moat / "great-good-gruesome", full equity bridge incl. pensions /
+   preferred / dilution / contingencies, story->forecast with reinvestment =
+   growth / incremental ROIC and ROIC fade, risk-adjusted discount rate +
+   "Buffett view" check, DCF primary with EPV / multiples / reverse DCF as
+   CHECKS only, weighted scenarios, certainty grade A-D with required
+   margin of safety, explained output), sector table, data table, gap list
+   vs today's code, proposed build order. WAITING for the user's review /
+   approval before any code change.
+   Network: added hosts www.berkshirehathaway.com, berkshirehathaway.com,
+   www.oldschoolvalue.com, stablebread.com, dividend-line.com,
+   www.wiseacademy.co.il, deepvalue.co.il, www.funder.co.il,
+   www.bizportal.co.il, www.youtube.com (user's article links, approved).
 4. Technical analysis: today, this week, 2 weeks, 1 month, 6 months, 2 years;
    direction, target / price range, probability, if-then scenarios; macro and
    earnings days widen the range. Also for indices and sector ETFs.
