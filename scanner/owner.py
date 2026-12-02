@@ -38,7 +38,11 @@ from .metrics import col, safe_div
 W3, W5, W10 = "1100D", "1830D", "3660D"
 BRIDGE_ITEMS = ["preferred_stock", "equity_method_investments", "long_term_investments",
                 "pension_funded_status", "pension_net_liability", "options_outstanding",
-                "options_strike", "rsu_unvested", "debt_due_year2"]
+                "options_strike", "rsu_unvested", "debt_due_year2", "pension_liability_bs",
+                "opeb_liability_bs", "policy_liabilities"]
+# "pb" = method v3.1 text (book x the company's P/B); "earnings" = proposal:
+# the minority's share of the value = its share of net profit
+MINORITY_RULE = "pb"
 OPERATING_CASH = 0.02        # of sales, kept in the business (step 5)
 INFLATION = 0.025          # long-run inflation for replacing old plants (step 3)
 ASSET_HEAVY = 0.15         # net PP&E / total assets above this = asset heavy
@@ -277,14 +281,28 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     b["bridge_debt"] = bridge_debt(s)
     # pension / OPEB deficit after tax: US GAAP funded status (assets -
     # obligation, negative = deficit); IFRS net defined-benefit liability
-    us = (-col(s, "pension_funded_status_c")).clip(lower=0)
+    # (the funded-status tag is often reported only per plan, so the
+    # balance-sheet pension + retiree-health liabilities are the fallback;
+    # the larger of the two when both exist)
+    funded = (-col(s, "pension_funded_status_c")).clip(lower=0)
+    bs = col(s, "pension_liability_bs_c").clip(lower=0) + col(s, "opeb_liability_bs_c").clip(lower=0).fillna(0)
+    bs = bs.fillna(col(s, "opeb_liability_bs_c").clip(lower=0))
+    us = pd.concat([funded, bs], axis=1).max(axis=1)
     ifrs = col(s, "pension_net_liability_c").clip(lower=0)
     b["bridge_pension"] = us.fillna(ifrs).fillna(0) * (1 - tax)
     b["bridge_preferred"] = col(s, "preferred_stock_c").clip(lower=0).fillna(0)
     # minority interest at the company's own price-to-book
     eqv = col(s, "equity")
     pb = safe_div(col(s, "market_cap"), eqv.where(eqv > 0)).clip(0.5, 10).fillna(1.0)
-    b["bridge_minority"] = col(s, "minority").fillna(0).clip(lower=0) * pb
+    mino = col(s, "minority").fillna(0).clip(lower=0)
+    # Up-C / several classes: the market cap already covers all holders
+    # (analysis.fix_market_cap), so the "minority" units are in it
+    mino = mino.where(~col(s, "market_cap_replaced").fillna(False).astype(bool), 0)
+    b["bridge_minority"] = mino * pb
+    nci = col(s, "ttm_nci_income")
+    ni = col(s, "ttm_net_income")
+    share = safe_div(nci, ni + nci).where((nci >= 0) & (ni + nci > 0))
+    b["minority_profit_share"] = share.clip(0, 0.9).where(mino > 0, 0)
     # cash beyond what the business needs to run (2% of sales)
     cash = col(s, "cash_and_investments").fillna(0)
     b["bridge_cash"] = (cash - OPERATING_CASH * rev).clip(lower=0)
@@ -292,7 +310,14 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     # tags: LongTermInvestments often already includes the investees)
     emi = col(s, "equity_method_investments_c").clip(lower=0)
     lti = col(s, "long_term_investments_c").clip(lower=0)
-    b["bridge_investments"] = pd.concat([emi, lti], axis=1).max(axis=1).fillna(0)
+    # securities held against insurance / deposit obligations are not free
+    backed = (col(s, "policy_liabilities_c").fillna(0) > 0) | (col(s, "claims_reserve").fillna(0) > 0) \
+        | (col(s, "deposits").fillna(0) > 0)
+    lti = lti.where(~backed)
+    inv = pd.concat([emi, lti], axis=1).max(axis=1).fillna(0)
+    # no operating-income line: EBIT = pre-tax income + interest, which
+    # already holds the investees' and the securities' income
+    b["bridge_investments"] = inv.where(col(s, "ttm_operating_income").notna(), 0)
     b["bridge_net_claims"] = (b["bridge_debt"] + b["bridge_pension"] + b["bridge_preferred"]
                               + b["bridge_minority"] - b["bridge_cash"] - b["bridge_investments"])
     # dilution (USD statements only: strike prices are per statement share,
@@ -319,6 +344,12 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     refi = b["bridge_debt"] * col(s, "cost_of_debt_pretax").fillna(0.08)
     b["stress_interest_cover_refi"] = safe_div(col(s, "ebit_adj"), refi.where(refi > 0))
     b["stress_fail"] = (b["stress_cover_2y"] > 1) & (due2 > 0)
+    # captive finance arms: the consolidated current debt is mostly the
+    # arm's (funded by its receivables): no industrial stress test here
+    capt = col(s, "captive_adjusted").fillna(False).astype(bool)
+    for c in ("stress_due_2y", "stress_cover_2y"):
+        b[c] = b[c].where(~capt)
+    b["stress_fail"] = b["stress_fail"] & ~capt
     return b
 
 
@@ -392,7 +423,15 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
         ev = pv + tv / (1 + w) ** years
         # step 5: equity = operations - claims + extra assets, per existing
         # share after dilution (so it compares with today's market cap)
-        eq = (ev - br["bridge_net_claims"]) / (1 + br["dilution_ratio"])
+        if MINORITY_RULE == "earnings":
+            # minority's stake = its share of the profit, of everything
+            # left after the other claims (book x P/B when no profit split)
+            total = ev - (br["bridge_net_claims"] - br["bridge_minority"])
+            share = br["minority_profit_share"]
+            mino = (total.clip(lower=0) * share).where(share.notna(), br["bridge_minority"])
+            eq = (total - mino) / (1 + br["dilution_ratio"])
+        else:
+            eq = (ev - br["bridge_net_claims"]) / (1 + br["dilution_ratio"])
         ok = (m_norm > 0) & (rev0 > 0)
         out[f"dcf_{case}"] = eq.where(ok)
         if case == "base":

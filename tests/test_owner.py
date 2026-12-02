@@ -80,7 +80,8 @@ def test_bridge_claims_assets_and_dilution():
         "long_term_investments_c": 20.0, "shares_outstanding_bs": 100.0, "price": 20.0,
         "options_outstanding_c": 10.0, "options_strike_c": 10.0, "rsu_unvested_c": 2.0,
         "statement_currency": "USD", "debt_current": 10.0, "debt_due_year2_c": 20.0,
-        "owner_earnings": 50.0, "ebit_adj": 80.0, "cost_of_debt_pretax": 0.06}])
+        "owner_earnings": 50.0, "ebit_adj": 80.0, "cost_of_debt_pretax": 0.06,
+        "ttm_operating_income": 80.0}])
     b = owner.bridge(s).iloc[0]
     assert abs(b["bridge_pension"] - 30.0) < 1e-9          # 40 x (1 - 25%)
     assert abs(b["bridge_minority"] - 10.0) < 1e-9         # 5 x P/B 2
@@ -91,3 +92,20 @@ def test_bridge_claims_assets_and_dilution():
     assert abs(b["dilution_ratio"] - 0.07) < 1e-9
     assert abs(b["stress_cover_2y"] - 30 / (50 + 100)) < 1e-9
     assert not b["stress_fail"]
+
+
+def test_bridge_skips_investments_backing_insurance_or_inside_ebit():
+    base = {"total_debt": 0.0, "cash_and_investments": 0.0, "ttm_revenue": 100.0,
+            "long_term_investments_c": 50.0, "ttm_operating_income": 10.0}
+    assert owner.bridge(pd.DataFrame([base]))["bridge_investments"].iloc[0] == 50.0
+    ins = owner.bridge(pd.DataFrame([{**base, "policy_liabilities_c": 40.0}]))
+    assert ins["bridge_investments"].iloc[0] == 0.0
+    no_op = owner.bridge(pd.DataFrame([{**base, "ttm_operating_income": np.nan}]))
+    assert no_op["bridge_investments"].iloc[0] == 0.0
+
+
+def test_upc_minority_already_in_market_cap():
+    s = pd.DataFrame([{"total_debt": 0.0, "cash_and_investments": 0.0, "ttm_revenue": 100.0,
+                       "minority": 50.0, "market_cap": 300.0, "equity": 100.0,
+                       "market_cap_replaced": True}])
+    assert owner.bridge(s)["bridge_minority"].iloc[0] == 0.0

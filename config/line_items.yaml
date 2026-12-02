@@ -389,3 +389,25 @@ debt_due_year2:
   kind: stock
   unit: money
   concepts: [us-gaap:LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo]
+# Pension / retiree-health deficit on the balance sheet (the funded-status
+# tag is mostly reported by plan, with dimensions, so it is often missing)
+pension_liability_bs:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent, us-gaap:DefinedBenefitPensionPlanLiabilitiesNoncurrent, us-gaap:PensionAndOtherPostretirementAndPostemploymentBenefitPlansLiabilitiesNoncurrent]
+opeb_liability_bs:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:OtherPostretirementDefinedBenefitPlanLiabilitiesNoncurrent]
+# Insurance / policyholder obligations: investments held against them are
+# not free assets of the shareholders
+policy_liabilities:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:LiabilityForFuturePolicyBenefits, us-gaap:PolicyholderContractDeposits, ifrs-full:InsuranceContractsIssuedThatAreLiabilities, ifrs-full:LiabilitiesUnderInsuranceContractsAndReinsuranceContractsIssued]
+# Profit that belongs to minority (non-controlling) holders: values their
+# stake by its share of earnings (step 5 proposal)
+nci_income:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:NetIncomeLossAttributableToNoncontrollingInterest, ifrs-full:ProfitLossAttributableToNoncontrollingInterests]
