@@ -146,6 +146,13 @@ this list in the same session whenever such a choice is made.
     operating loss $3.5B, MRK acquired R&D). NVIDIA's latest quarter
     (Oct 2026) is not in our data: we use filed 10-Qs, not earnings
     press releases (8-K) — data lags results by a few weeks.
+27. 20-company decision review (7.6): DAL counts as "great" (10-y median
+    ROIC 21%) although Buffett calls airlines gruesome — tangible invested
+    capital leaves out the leased fleet (operating leases), inflating
+    ROIC for lease-heavy businesses; consider adding capitalized operating
+    leases to invested capital. MRK value $116B vs $351B: acquired R&D
+    write-offs depress its margins; check the normalization. CHTR / AXON
+    too_hard (debt, losses) — consistent with the method.
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing reported, no threshold yet.
