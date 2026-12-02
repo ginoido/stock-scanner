@@ -1,0 +1,115 @@
+"""Scenarios, certainty score and decision (docs/valuation_method.md steps
+8-9; build order part 7.4).
+
+Scenario weights (step 8): bad 25%, base 50%, good 25%. Cyclicals add a
+recession case (10%, taken from the base); a company that fails the
+stress test adds "raise or fail" (10% / 20% / 30% by Altman Z'', taken
+from the base; value = half the base value after a 50% dilutive raise,
+or 0 when Z'' is in the distress zone).
+weighted value = sum(probability x value); width = (good - bad) / base.
+
+Certainty score 0-100 (step 9): 100 minus the deductions of the method's
+table; grade A >= 75, B 55-74, C 35-54, D < 35.
+
+Decision table (step 9):
+  grade  cheap if price <=          expensive if price >=  (and above the good case)
+  A      weighted x 0.75            weighted x 1.5
+  B      weighted x 0.65            weighted x 1.75
+  C      weighted x 0.5 and <= bad  weighted x 2
+  D      no call ("too hard")
+plus: a cheap call that would lose > 40% of the price in the bad case
+needs grade A ("never lose money"); a great business with moat 4-5 gets
+5 points less margin of safety ("wonderful business at a fair price").
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from .metrics import col, safe_div
+
+P_BAD, P_BASE, P_GOOD, P_RECESSION = 0.25, 0.50, 0.25, 0.10
+DATA_WARNINGS = ["capex_estimated", "cash_flow_estimated", "stale_report", "debt_from_filing_text",
+                 "debt_stale", "lease_payments_estimated", "interest_replaced", "dilution_suspect"]
+CYCLICAL_OR_COMMODITY = None   # filled from valuation.CYCLICAL at call time
+STAGE_DEDUCTION = {1: 30, 2: 20, 3: 10, 5: 10}
+CHEAP = {"A": 0.75, "B": 0.65, "C": 0.50}
+DEAR = {"A": 1.5, "B": 1.75, "C": 2.0}
+
+
+def scenarios(s: pd.DataFrame) -> pd.DataFrame:
+    bad, base, good = s["fair_value_low"], s["fair_value_base"], s["fair_value_high"]
+    out = pd.DataFrame(index=s.index)
+    rec = col(s, "dcf_recession").clip(lower=0)
+    p_rec = pd.Series(np.where(rec.notna() & base.notna(), P_RECESSION, 0.0), index=s.index)
+    z = col(s, "altman_z2")
+    stress = col(s, "stress_fail").fillna(False).astype(bool) & base.notna()
+    p_fail = pd.Series(np.where(stress, np.select([z < 1.1, z < 2.6], [0.30, 0.20], 0.10), 0.0), index=s.index)
+    fail_value = pd.Series(np.where(z < 1.1, 0.0, 0.5), index=s.index) * base
+    p_base = (P_BASE - p_rec - p_fail).clip(lower=0.10)
+    out["p_bad"], out["p_base"], out["p_good"] = P_BAD, p_base, P_GOOD
+    out["p_recession"], out["p_raise_or_fail"] = p_rec, p_fail
+    out["value_recession"], out["value_raise_or_fail"] = rec.where(p_rec > 0), fail_value.where(p_fail > 0)
+    total = P_BAD + p_base + P_GOOD + p_rec + p_fail
+    out["fair_value_weighted"] = (P_BAD * bad + p_base * base + P_GOOD * good
+                                  + p_rec * rec.fillna(0) + p_fail * fail_value.fillna(0)) / total
+    out["fair_value_weighted"] = out["fair_value_weighted"].where(base.notna())
+    out["scenario_width"] = safe_div(good - bad, base.where(base > 0))
+    return out
+
+
+def certainty(s: pd.DataFrame, cyclical: set) -> pd.DataFrame:
+    d = pd.DataFrame(index=s.index)
+    w = col(s, "scenario_width")
+    d["width"] = np.select([w > 2.0, w > 1.0, w > 0.5], [45, 25, 10], 0)
+    bt = col(s, "business_type").fillna("")
+    d["business_type"] = np.select([bt.eq("gruesome"), bt.isin(["other", "unknown_short_history"])], [20, 10], 0)
+    d["cyclical"] = np.where(s["sub_industry"].isin(cyclical), 10, 0)
+    warn = col(s, "warnings").fillna("").astype(str)
+    n_data = sum(warn.str.contains(k).astype(int) for k in DATA_WARNINGS)
+    d["data_warnings"] = (5 * n_data).clip(upper=20)
+    d["red_flags"] = 10 * (col(s, "red_flag_count").fillna(0) + col(s, "leverage_driven").fillna(False).astype(int))
+    d["short_history"] = np.where(col(s, "history_years") < 5, 15, 0)
+    d["stress_test"] = np.where(col(s, "stress_fail").fillna(False).astype(bool), 20, 0)
+    d["operating_loss"] = np.where(col(s, "dcf_margin_norm") <= 0, 25, 0)
+    d["life_stage"] = col(s, "life_stage").map(STAGE_DEDUCTION).fillna(0)
+    score = (100 - d.sum(axis=1)).clip(lower=0)
+    out = pd.DataFrame(index=s.index)
+    out["certainty_score"] = score
+    out["certainty_grade"] = np.select([score >= 75, score >= 55, score >= 35], ["A", "B", "C"], "D")
+    out["certainty_deductions"] = d.apply(lambda r: ",".join(f"{k}-{int(v)}" for k, v in r.items() if v), axis=1)
+    return out
+
+
+def decide(s: pd.DataFrame) -> pd.DataFrame:
+    price = s["market_cap"]
+    wv, bad, good = col(s, "fair_value_weighted"), s["fair_value_low"], s["fair_value_high"]
+    grade = col(s, "certainty_grade")
+    wonderful = col(s, "business_type").eq("great") & (col(s, "moat_score") >= 4)
+    cheap_k = grade.map(CHEAP) + np.where(wonderful, 0.05, 0.0)
+    dear_k = grade.map(DEAR)
+    cheap = (price <= wv * cheap_k) & ((grade != "C") | (price <= bad))
+    # never lose money: a cheap call with > 40% loss in the bad case needs A
+    big_loss = bad < 0.6 * price
+    cheap_blocked = cheap & big_loss & (grade != "A")
+    cheap = cheap & ~cheap_blocked
+    dear = (price >= wv * dear_k) & (price > good)
+    out = pd.DataFrame(index=s.index)
+    out["decision"] = np.select([wv.isna(), grade.eq("D"), cheap, dear], ["no_value", "too_hard", "cheap", "expensive"],
+                                "fair")
+    out["decision_reason"] = np.select(
+        [wv.isna(), grade.eq("D"), cheap, dear, cheap_blocked],
+        ["no fair value", "certainty grade D", "price below the required margin of safety",
+         "price far above value and above the good case", "cheap but the bad case loses > 40% (needs grade A)"],
+        "inside the margin of safety band")
+    out["margin_of_safety"] = 1 - safe_div(price, wv)
+    return out
+
+
+def run(s: pd.DataFrame, cyclical: set) -> pd.DataFrame:
+    s = s.copy()
+    sc = scenarios(s)
+    s = pd.concat([s, sc], axis=1)
+    ce = certainty(s, cyclical)
+    s = pd.concat([s, ce], axis=1)
+    return pd.concat([sc, ce, decide(s)], axis=1)

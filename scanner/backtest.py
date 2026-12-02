@@ -249,7 +249,8 @@ KEEP = ["as_of", "cik", "code", "name", "sector", "sub_industry", "foreign_filer
         "review_reason", "warnings", "rankable", "beta_raw", "cost_of_equity", "wacc",
         "piotroski_f", "altman_z", "beneish_m", "fcf_yield", "earnings_yield", "pb", "ev_ebitda",
         "revenue_cagr_3y", "net_margin_3y", "roe", "moat_score", "roic_10y", "ronic_5y",
-        "maint_gap_ratio", "check_peers_vs_value"]
+        "maint_gap_ratio", "check_peers_vs_value", "fair_value_weighted", "certainty_score",
+        "certainty_grade", "decision", "business_type", "life_stage", "red_flag_count"]
 STALE_DAYS = 450        # no statements for ~15 months: company stopped filing
 
 
@@ -380,6 +381,8 @@ def snapshot(as_of: pd.Timestamp, full: pd.DataFrame, info: pd.DataFrame, month:
     snap["needs_review"] = snap["needs_review"].fillna(False).astype(bool)
     snap["warnings"] = V.warnings(snap)
     snap["review_reason"] = V.review_reasons(snap)
+    from . import decision
+    snap = pd.concat([snap, decision.run(snap, V.CYCLICAL)], axis=1)
     snap["rankable"] = snap["fair_value_base"].notna() & ~snap["needs_review"]
     snap["as_of"] = as_of
     return snap[[c for c in KEEP if c in snap.columns]]

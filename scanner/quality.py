@@ -197,8 +197,12 @@ def life_stage(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> p
         else:
             stage[cik] = np.nan   # decided below with the payout
     s = snap["cik"].map(stage)
-    payout = (col(snap, "ttm_dividends_paid").abs().fillna(0) + col(snap, "ttm_buybacks").abs().fillna(0))
-    pays = payout > 0.10 * col(snap, "ttm_net_income").clip(lower=0)
+    # payout over the last 3 years (one year of paused buybacks is not a
+    # change of stage): dividends + buybacks > 10% of the profit
+    y3 = y[y["period_end"] > as_of - pd.DateOffset(years=3)]
+    paid3 = (col(y3, "ttm_dividends_paid").abs().fillna(0) + col(y3, "ttm_buybacks").abs().fillna(0)).groupby(y3["cik"]).sum()
+    ni3 = col(y3, "ttm_net_income").clip(lower=0).groupby(y3["cik"]).sum()
+    pays = snap["cik"].map(paid3 > 0.10 * ni3).fillna(False).astype(bool).values
     m_now = safe_div(col(snap, "ebit_adj"), col(snap, "ttm_revenue").where(col(snap, "ttm_revenue") > 0))
     m3 = snap["cik"].map(g["ebit_adj"].first() / g["ttm_revenue"].first().where(g["ttm_revenue"].first() > 0))
     profitable = s.isna() & (m_now > 0)

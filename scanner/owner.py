@@ -49,6 +49,8 @@ MINORITY_RULE = "earnings"
 # historical paid share, the full amount only in the bad case
 TAX_PAID_SHARE_RULE = True
 OPERATING_CASH = 0.02        # of sales, kept in the business (step 5)
+COMMODITY = {"oil_gas_exploration_production", "oil_integrated_or_refining", "oil_gas_services",
+             "coal", "metals_mining"}
 INFLATION = 0.025          # long-run inflation for replacing old plants (step 3)
 ASSET_HEAVY = 0.15         # net PP&E / total assets above this = asset heavy
 RONIC_CAP = 0.50           # step 6: historical RONIC used between WACC and 50%
@@ -167,6 +169,7 @@ def history(full: pd.DataFrame) -> pd.DataFrame:
     a["op_margin_3y"] = _roll(a, "op_margin_adj", W3)
     a["op_margin_10y"] = _roll(a, "op_margin_adj", W10, min_periods=3)
     a["op_margin_q25_10y"] = _roll(a, "op_margin_adj", W10, how="quantile", min_periods=3, q=0.25)
+    a["op_margin_min_10y"] = _roll(a, "op_margin_adj", W10, how="min", min_periods=3)
     a["op_margin_q75_10y"] = _roll(a, "op_margin_adj", W10, how="quantile", min_periods=3, q=0.75)
     # margin above its 10-year median in each of the last 3 years (yearly
     # points 0, 1, 2 years back): a structural, not a passing, improvement
@@ -186,7 +189,7 @@ def history(full: pd.DataFrame) -> pd.DataFrame:
             "roic_3y", "roic_10y", "ronic_5y", "capex_total", "maint_capex_greenwald",
             "maint_capex_dep", "maint_capex", "maint_gap_ratio", "capex_gap_ratio",
             "maint_to_sales_3y", "capex_to_dep_10y", "owner_earnings", "op_margin_3y",
-            "op_margin_10y", "op_margin_q25_10y", "op_margin_q75_10y", "history_years",
+            "op_margin_10y", "op_margin_q25_10y", "op_margin_q75_10y", "op_margin_min_10y", "history_years",
             "building_ahead", "margin_up_3y"] + [i + "_c" for i in BRIDGE_ITEMS]
     return a[keep]
 
@@ -448,6 +451,15 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
         "high": dict(g0=g0 + 0.02, m=pd.concat([q75, m_norm], axis=1).max(axis=1),
                      gap=gap, dw=-0.005, ronic="base"),
     }
+    # step 8 recession (cyclicals only): sales down in year 1 (30% for
+    # commodity producers, 20% for other cyclicals), then the base path;
+    # margin starts at its 10-year low and recovers to normal in 5 years
+    commodity = s["sub_industry"].isin(COMMODITY)
+    drop = pd.Series(np.where(commodity, -0.30, -0.20), index=s.index)
+    base_path = _growth_path(g0, g_term, years)
+    trough = pd.concat([col(s, "op_margin_min_10y"), m_now], axis=1).min(axis=1).fillna(m_now)
+    cases["recession"] = dict(g0=g0, m=m_norm, gap=gap, dw=0.0, ronic="base",
+                              path=[drop, drop * 0] + base_path[2:], m0=trough)
     br = bridge(s)
     out = {c: br[c] for c in br.columns}
     for case, p in cases.items():
@@ -457,13 +469,14 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
         else:
             r1 = r_long.fillna(w).clip(lower=w)
             r0 = r_hist.clip(lower=w, upper=RONIC_CAP).fillna(r1)
-        path = _growth_path(p["g0"], g_term, years)
+        path = p.get("path") or _growth_path(p["g0"], g_term, years)
+        m_start = p.get("m0", m_now)
         # NOPAT path for years 1..11 (11 = first year of the terminal value)
         revs, nopats = [], []
         rev = rev0.copy()
         for t in range(1, years + 2):
             rev = rev * (1 + (path[t - 1] if t <= years else g_term))
-            m_t = m_now + (p["m"] - m_now) * min(t, 5) / 5
+            m_t = m_start + (p["m"] - m_start) * min(t, 5) / 5
             revs.append(rev)
             nopats.append(rev * m_t * (1 - tax))
         pv = 0.0
@@ -492,6 +505,8 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
         ok = (m_norm > 0) & (rev0 > 0)
         if case == "low":
             eq = eq - br["bridge_contingent_bad_extra"] / (1 + br["dilution_ratio"])
+        if case == "recession":
+            ok = ok & cyc
         out[f"dcf_{case}"] = eq.where(ok)
         if case == "base":
             out["dcf_ev"] = ev.where(ok)

@@ -438,10 +438,17 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
         | snap["corporate_action"]
     snap["warnings"] = V.warnings(snap)
     snap["review_reason"] = V.review_reasons(snap)
+    from . import decision   # method steps 8-9: scenarios, certainty, decision
+    snap = pd.concat([snap, decision.run(snap, V.CYCLICAL)], axis=1)
     snap["fx_missing"] = snap["currency"] != "USD"
     for c in [c for c in snap.columns if c.startswith("fair_value") or c in ("upside",)]:
         snap.loc[snap["fx_missing"], c] = np.nan
     snap["rankable"] = snap["fair_value_base"].notna() & ~snap["needs_review"].fillna(False).astype(bool)
+    # no call where the value is missing (currency) or flagged for review
+    snap.loc[snap["fx_missing"], ["decision", "decision_reason"]] = ["no_value", "no exchange rate"]
+    review = snap["needs_review"].fillna(False).astype(bool) & snap["decision"].isin(["cheap", "expensive", "fair"])
+    snap.loc[review, "decision"] = "too_hard"
+    snap.loc[review, "decision_reason"] = "needs review: " + snap.loc[review, "review_reason"].astype(str)
     snap["as_of"] = as_of
     # stage 3: calibrated chance that the cheap / expensive call is right
     from . import backtest

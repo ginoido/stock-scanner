@@ -113,6 +113,19 @@ this list in the same session whenever such a choice is made.
 22. Stage 3 valued on the margin already reached (no further rise): the
     method says "future margins" without a formula; this is the
     conservative reading (319 companies in stage 3; +42 valued).
+23. Scenario / decision choices (part 7.4): recession drop 30% / 20% and
+    trough = 10-y minimum margin; raise-or-fail probabilities by Z''
+    (10 / 20 / 30%) and value (half the base or 0); base weight floor 10%;
+    certainty: data-warning list (capex / cash flow estimated, stale
+    report, debt from text / stale, lease payments estimated, interest
+    replaced), leverage_driven counted as a red flag (-10), unknown short
+    history counted like "other" (-10) plus short history (-15);
+    needs_review -> too_hard. Grade A is common (1,007 of 2,527 valued):
+    the bad / good spread is narrow for stable companies — check whether
+    A-grade calls are really more reliable in the backtest.
+24. Companies profitable now, buying back shares, but loss-making on the
+    10-year median (BILL-type) are stage 4 by the payout rule and get no
+    value; the method's stage definitions overlap here.
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing reported, no threshold yet.
@@ -148,8 +161,8 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (64 pass) and `python -m scanner analyze`
-   (last run 2026-12-02: "Valued 2527 of 3099" with the new owner-earnings DCF; it also adds the stage 3
+5. Check: `python -m pytest -q` (67 pass) and `python -m scanner analyze`
+   (last run 2026-12-02: "Valued 2522 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
    2026-12-02 (cancel Fundamentals around 2027-01-02). The key goes in the
@@ -1086,8 +1099,29 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    reached instead of a loss-heavy 10-y median (method step 1): valued
    2,485 -> 2,527. Quality does not change values except via the moat
    (RONIC) and stage 3; certainty / decision use it in part 7.4.
-   Tests tests/test_quality.py (64 tests). NEXT: 7.4 scenarios with
-   probabilities, certainty score 0-100 -> A-D, decision table.
+   Tests tests/test_quality.py (64 tests). Dollar test fallback: 5-year-old
+   market value = EODHD split-adjusted shares x split-adjusted close
+   (unknown 954 -> 381). Life stage payout over 3 years, not TTM (META /
+   GOOGL paused buybacks -> were stage 3, now 4).
+   **Part 7.4 — built 2026-12-02** (user: "yes"): `scanner/decision.py`,
+   run in `analyze` and backtest snapshots. Recession case in owner.dcf
+   (cyclicals: year-1 sales -30% commodity / -20% other, margin from the
+   10-y low back to normal in 5 years). Weights bad 25 / base 50 / good
+   25, recession 10 and raise-or-fail 10-30 (Altman Z'' >= 2.6 / >= 1.1 /
+   < 1.1; value half the base, 0 in distress) taken from the base (floor
+   10%) -> fair_value_weighted, scenario_width. Certainty 0-100 per the
+   method's table -> grade A/B/C/D; decision table + "never lose money"
+   + "wonderful business" 5-point relief -> decision cheap / fair /
+   expensive / too_hard / no_value with decision_reason and
+   margin_of_safety; needs_review rows -> too_hard. Result: grades of
+   valued companies A 1,007 / B 791 / C 459 / D 270; decisions cheap 203,
+   fair 914, expensive 841, too_hard 564, no_value 577. Cheap examples:
+   UNH, CVS, CI, CMCSA, ADBE, AON, GM, CB, MPLX, foreign banks (SAN,
+   BBVA, BCS, NWG); expensive: AAPL, AMZN, AVGO, LLY, WMT, V, MA, COST,
+   KO, HD. Tests tests/test_decision.py (67 tests).
+   NEXT: 7.5 checks (asset value, EPV, multiples vs peers and own
+   history, reverse DCF), then 7.6 control (backtest + 20 companies by
+   hand + the CONTROL CHECKLIST).
    FIXED 2026-12-02: PepsiCo had no TTM revenue: its 16-week Q4 (112
    days), 24-week half and 36-week nine months fell outside
    `fundamentals.period_type` ranges; now Q 80-115, H 165-197, 9M 250-287
