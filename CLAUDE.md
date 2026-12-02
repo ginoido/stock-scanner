@@ -855,6 +855,17 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    margin of safety, explained output), sector table, data table, gap list
    vs today's code, proposed build order. WAITING for the user's review /
    approval before any code change.
+   v2 (2026-12-02, user: "you be the expert, make it right"): exact
+   formulas and decision rules per step (NOPAT, invested capital, ROIC /
+   RONIC, Greenwald maintenance capex, terminal value NOPAT x (1-g/RONIC)
+   / (WACC-g) with RONIC by moat score, Damodaran bottom-up beta /
+   implied ERP / synthetic rating, full equity bridge + stress test,
+   defined bad / base / good / recession / distress scenarios, certainty
+   score 0-100 -> A-D and the buy / short table), sector formulas, checks
+   (asset value, EPV, multiples, reverse DCF, sum of parts / private
+   buyer), control plan (unit tests with See's / FlightSafety numbers, 20
+   hand-checked companies, backtest as control). Funder text came as a
+   Word upload (10 rules) and its lessons are in part A.
    Network: added hosts www.berkshirehathaway.com, berkshirehathaway.com,
    www.oldschoolvalue.com, stablebread.com, dividend-line.com,
    www.wiseacademy.co.il, deepvalue.co.il, www.funder.co.il,
