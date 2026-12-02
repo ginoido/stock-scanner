@@ -30,6 +30,7 @@
     python -m scanner interim prepare|run|build              # foreign filers' 6-K results
     python -m scanner kpi test|run|build                     # operating KPIs from filing text
     python -m scanner backtest prices|map|sec|fundamentals|run|calibrate   # stage 3 (backtest.py)
+    python -m scanner eodhd econ|fundamentals|parse|all   # keep EODHD data before the cancel
 """
 from __future__ import annotations
 
@@ -257,6 +258,11 @@ def cmd_backtest(args):
     backtest.run(args.action)
 
 
+def cmd_eodhd(args):
+    from . import eodhd_extra
+    eodhd_extra.run(args.action)
+
+
 def cmd_push(args):
     from . import cloud
     cloud.push()
@@ -291,7 +297,7 @@ COMMANDS = {
     "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim,
     "snapshot": cmd_snapshot, "restore": cmd_restore,
     "push": cmd_push, "pull": cmd_pull, "daily": cmd_daily, "kpi": cmd_kpi, "claude-daily": cmd_claude_daily,
-    "backtest": cmd_backtest,
+    "backtest": cmd_backtest, "eodhd": cmd_eodhd,
 }
 
 

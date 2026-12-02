@@ -33,7 +33,7 @@ git fetch origin stage-1-data-collection && git checkout stage-1-data-collection
 pip install -r requirements.txt            # now includes scikit-learn
 python -m scanner pull                     # data from R2 (~2.2 GB incl. backtest tables)
 python -m scanner status
-python -m pytest -q                        # 49 tests pass
+python -m pytest -q                        # 51 tests pass
 python -m scanner analyze                  # "Valued 2737 of 3099" + stage-3 probabilities
 ```
 - Long jobs detached: `setsid nohup python -m scanner <cmd> > x.log 2>&1 &`.
@@ -62,8 +62,12 @@ python -m scanner analyze                  # "Valued 2737 of 3099" + stage-3 pro
 4. Network: article hosts added to the environment (list in CLAUDE.md).
 
 ## 3. NEXT (in this order)
-1. **Get the user's approval of `docs/valuation_method.md` v3.0** (they may
-   ask for changes; update the doc, bump the version, commit).
+0. **Finish the EODHD download before cancelling Fundamentals (~2027-01-02)**:
+   `setsid nohup python -m scanner eodhd fundamentals > f.log 2>&1 &`
+   (4,313 of 10,713 left on 2026-12-03; stops at the daily limit, resumes),
+   then `python -m scanner eodhd parse` and `python -m scanner push`.
+   Macro calendar already done (CLAUDE.md "EODHD data kept").
+1. DONE 2026-12-02: the user APPROVED `docs/valuation_method.md` v3.0.
 2. Then build in the order of the doc's part 7:
    a. core: NOPAT, invested capital, ROIC / RONIC, maintenance capex (3
       methods), owner earnings, new DCF with reinvestment = growth / RONIC and

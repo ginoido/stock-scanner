@@ -10,8 +10,8 @@ decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
-material counts less. Status: waiting for the user's approval of v3.0;
-then build in the order of its part 7 (see HANDOFF.md section 3).
+material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0).** Build in the order of its
+part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 
 ## Keep this file up to date (user's standing instruction)
 **Every time something important is decided, changed or finished, update this
@@ -44,7 +44,7 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (49 pass) and `python -m scanner analyze`
+5. Check: `python -m pytest -q` (51 pass) and `python -m scanner analyze`
    (last run 2026-12-02: "Valued 2737 of 3099"; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
@@ -837,6 +837,36 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      quality (Piotroski, accruals) as separate signals, re-centre upside
      by the month's median, the 1,568 unmatched codes, pre-2012 via EODHD
      fundamentals (less reliable).
+   **EODHD data kept before the Fundamentals cancel (2026-12-02, user
+   asked "finish stage 3 data collection")** — `scanner/eodhd_extra.py`,
+   `python -m scanner eodhd econ|fundamentals|parse|all`. What EODHD is
+   used for (user asked for order): RELIABLE and used = prices incl.
+   delisted, splits, macro calendar, analysts' EPS estimate history, CIK /
+   ISIN / sector, share-count history; LESS reliable = financial
+   statements (often restated -> look-ahead), kept raw, only for pre-2009
+   gaps. Our statements stay SEC.
+   - `econ` DONE: economic calendar 2019-01 .. today, 9 countries (US, EU,
+     DE, UK, FR, IT, JP, CN, CA) -> `eodhd_econ_events` (69,903 rows, 37,633
+     with a consensus estimate; US 28,360: CPI / core inflation, payrolls,
+     unemployment, GDP, Fed, ISM, retail sales, PCE from 2019). Nothing
+     before 2019 (EODHD has none).
+   - `fundamentals`: full JSON of every backtest code (bt_cik_map, listed
+     first, then delisted newest first) + universe = 10,713 codes, raw in
+     `data/raw/eodhd/fundamentals/part_*.jsonl.gz` (~40 KB each gz). Costs
+     10 calls each; stops near the 100,000 daily limit and resumes.
+     2026-12-02: 6,400 done, **4,313 left -> run again on 2026-12-03 (and
+     after if needed), then `eodhd parse` and `push`. Must finish before
+     the cancel (~2027-01-02).**
+   - `parse` -> `eodhd_general` (CIK, ISIN, sector, delisting date, first
+     statement dates), `eodhd_earnings_history` (EPS actual vs estimate per
+     quarter; estimates for ~1,700 companies in 2005 rising to ~4,700 in
+     2021), `eodhd_earnings_trend`, `eodhd_earnings_annual`, `eodhd_shares`.
+     First parse (6,399 companies): EODHD CIK agrees with our map for 5,376
+     of 5,938 codes, disagrees 111 (OPEN: check which is right), gives a CIK
+     for 338 of 445 codes we could not match so far (of those downloaded).
+   - NOT used yet (next, after the download): add the EODHD CIKs to
+     `bt_cik_map` (fewer unmatched delisted codes), historical consensus as
+     a backtest feature, shares history to check the backtest market caps.
    **DECIDED by the user 2026-12-02 (after the backtest): STOP code work.**
    The backtest is useful but not the main point. The main point is the
    company's TRUE value from its business, financials, macro and micro
