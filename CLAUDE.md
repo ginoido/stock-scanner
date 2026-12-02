@@ -694,6 +694,10 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    bias before 2009), and whether EODHD keeps filing dates / original (not
    restated) numbers (else look-ahead). Claude pre-2009 extraction
    ($100-150) only if EODHD is not enough, and only with the user's OK.
+   Checked 2026-12-02 (EODHD help/plans page): the Fundamentals plan does
+   NOT include end-of-day prices, so it cannot replace the $20 plan; both
+   together ~$80 for the first month (All-In-One ~$100 has both too). Then
+   cancel Fundamentals and keep EOD All World.
 4. Technical analysis: today, this week, 2 weeks, 1 month, 6 months, 2 years;
    direction, target / price range, probability, if-then scenarios; macro and
    earnings days widen the range. Also for indices and sector ETFs.
