@@ -708,6 +708,42 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    NOT include end-of-day prices, so it cannot replace the $20 plan; both
    together ~$80 for the first month (All-In-One ~$100 has both too). Then
    cancel Fundamentals and keep EOD All World.
+   **EODHD key checked 2026-12-02** (`scanner/sources/eodhd.py`: `get()`,
+   token masked by `mask()` in every error; test tests/test_eodhd.py; 46
+   tests). Account: paid, 100,000 calls/day. Findings:
+   - Prices incl. delisted: yes. Delisted list has 16,726 common stocks on
+     NASDAQ / NYSE / NYSE MKT / AMEX; a reused ticker gets `_old`
+     (DELL_old = old Dell, 2013 buyout). LEH (2008), HNZ (2013) prices
+     there. EOD for AAPL from 2000.
+   - Fundamentals: AAPL quarterly back to 1985, small companies to ~2003-07
+     or their listing. Rows carry `filing_date`, but in old rows (AAPL
+     before ~1994) and some later ones it equals the period end (unknown).
+     Original vs restated: on 40 SEC quarters later restated (net income
+     moved > 5%), EODHD had the ORIGINAL number in 24, the RESTATED one in
+     15 (1 other), while its filing_date was the original one in 33 ->
+     ~40% look-ahead risk on restated quarters. So: 2009+ backtest uses our
+     own SEC point-in-time data; EODHD fundamentals only pre-2009, marked
+     "less reliable".
+   - Fundamentals of delisted companies: only those delisted ~2019+ (CELG,
+     TWTR yes; LEH 2008, HNZ 2013 none) -> survivorship bias in EODHD
+     fundamentals before 2019 (prices are fine).
+   - Historical market cap endpoint: weekly, only from 2021 -> not useful;
+     compute shares x price instead.
+   - Insider transactions, news: available.
+   - Macro consensus (economic-events, US): from 2019-01-01 only, actual +
+     estimate + previous, ~2,500-5,000 events a year. Full consensus
+     2019-2026 for CPI / core CPI (mom, yoy), payrolls, unemployment, GDP
+     qoq, Fed decisions, ISM PMI, retail sales, PCE. Max 1,000 rows per call
+     -> download in half-month windows. Before 2019: OPEN, other source
+     needed (stage 5).
+   - Foreign filers' interim numbers (Claude from 6-Ks) vs EODHD: 40
+     companies, 92 balance-sheet values: 86 within 2%, 6 differ (TGB: EODHD
+     ~0.7x, looks converted to USD but labelled CAD -> EODHD error; GDS
+     equity; cash definitions VIV, JOYY, FINV), 3 missing in EODHD (NTB).
+     Claude's interim numbers confirmed.
+   - ~1,200 of 100,000 daily calls used for the checks.
+   - NEXT: backtest plan (prices table incl. delisted, SEC facts of
+     delisted companies, monthly valuation as of past dates) -> user's OK.
 4. Technical analysis: today, this week, 2 weeks, 1 month, 6 months, 2 years;
    direction, target / price range, probability, if-then scenarios; macro and
    earnings days widen the range. Also for indices and sector ETFs.

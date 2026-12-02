@@ -95,7 +95,12 @@ grep -- "--- daily\|FAILED\|Traceback\|Daily update done" daily.log
    as a query parameter, and **mask `api_token=...` in every log line,
    exception and saved URL** (requests' errors print the full URL).
    eodhd.com is already in the allowed hosts.
-2. **Check what the key really gives** (small requests; fundamentals cost
+   DONE 2026-12-02: key works (env var set), `scanner/sources/eodhd.py`.
+2. DONE 2026-12-02 — results in CLAUDE.md ("EODHD key checked"). Short:
+   delisted prices yes; fundamentals ~40% restated on restated quarters
+   (use our SEC data 2009+); delisted fundamentals only 2019+; macro
+   consensus only from 2019; foreign interim 86/92 match.
+   Original task text: **Check what the key really gives** (small requests; fundamentals cost
    10 calls each, limit 100,000 calls/day), and report to the user in
    Hebrew:
    - prices incl. delisted tickers (`exchange-symbol-list/US?delisted=1`,
