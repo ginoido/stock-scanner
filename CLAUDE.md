@@ -36,8 +36,15 @@ updated.
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
 5. Check: `python -m pytest -q` (45 pass) and `python -m scanner analyze`
    (last run 2026-12-01 evening: "Valued 2737 of 3099").
-6. Stage 3 started (user, 2026-12-02): both EODHD plans to be bought by
-   the user; key via the secure form (request_credential, host eodhd.com).
+6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
+   2026-12-02 (cancel Fundamentals around 2027-01-02). The key goes in the
+   environment variable `SCANNER_EODHD_API_KEY` (set by the user in the
+   environment settings). EODHD accepts the key ONLY as the `api_token`
+   query parameter (no header), so the proxy's network secrets cannot be
+   used. Never log a URL with the token (mask `api_token=` in logs and
+   errors). Host eodhd.com is already allowed. First task: check what the
+   key can reach (prices incl. delisted, fundamentals depth, filing dates,
+   historical market cap, economic data / macro consensus).
    See "Stage 3" under "Stages and status". Open refinements are under "Still open".
 7. After any paid Claude run: `python -m scanner snapshot`, then commit and
    push `snapshots/` with the code.
@@ -98,7 +105,8 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
 
 ## Environment
 - Cloud environment `stock-scanner`: network allows the data hosts.
-- Environment variables set by the user: `SEC_USER_AGENT`, `SCANNER_ANTHROPIC_API_KEY`.
+- Environment variables set by the user: `SEC_USER_AGENT`, `SCANNER_ANTHROPIC_API_KEY`,
+  `SCANNER_EODHD_API_KEY` (from 2026-12-02; never print it).
   The Claude API key is read from `SCANNER_ANTHROPIC_API_KEY` (the name
   `ANTHROPIC_API_KEY` is reserved by the session and hidden from commands).
   Pass it to the SDK explicitly: `anthropic.Anthropic(api_key=os.environ["SCANNER_ANTHROPIC_API_KEY"])`.
