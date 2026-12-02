@@ -411,3 +411,22 @@ nci_income:
   kind: flow
   unit: money
   concepts: [us-gaap:NetIncomeLossAttributableToNoncontrollingInterest, ifrs-full:ProfitLossAttributableToNoncontrollingInterests]
+# Finance (capital) lease liabilities under US GAAP: debt-like; added to
+# debt unless the debt tag used already includes them
+finance_lease_liability:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:FinanceLeaseLiability]
+finance_lease_liability_noncurrent:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:FinanceLeaseLiabilityNoncurrent]
+# Convertible debt and its conversion price (dilution when in the money)
+convertible_debt:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:ConvertibleDebt, us-gaap:ConvertibleNotesPayable, us-gaap:ConvertibleDebtNoncurrent, us-gaap:ConvertibleSeniorNotesPayable]
+convertible_conversion_price:
+  kind: stock
+  unit: per_share
+  concepts: [us-gaap:DebtInstrumentConvertibleConversionPrice1]

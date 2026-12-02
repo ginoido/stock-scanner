@@ -335,7 +335,9 @@ def run(action: str | None) -> None:
         collect("contingent_test")
         build(["contingent_test"])
     elif action == "run":
-        prepare("contingent_all")
+        done = set(store.load_table("contingent_test_set")["ticker"]) if store.has_table("contingent_test_set") else set()
+        todo = [t for t in candidates()["ticker"] if t not in done]
+        prepare("contingent_all", tickers=todo)
         submit("contingent_all")
         collect("contingent_all")
         build(["contingent_test", "contingent_all"])

@@ -39,7 +39,8 @@ W3, W5, W10 = "1100D", "1830D", "3660D"
 BRIDGE_ITEMS = ["preferred_stock", "equity_method_investments", "long_term_investments",
                 "pension_funded_status", "pension_net_liability", "options_outstanding",
                 "options_strike", "rsu_unvested", "debt_due_year2", "pension_liability_bs",
-                "opeb_liability_bs", "policy_liabilities"]
+                "opeb_liability_bs", "policy_liabilities", "convertible_debt",
+                "convertible_conversion_price"]
 # method v3.2 (approved 2026-12-02): the minority's share of the value =
 # its share of net profit ("earnings"); "pb" = book x the company's P/B,
 # used only when the profit split is unknown
@@ -264,11 +265,15 @@ def _growth_path(g0: pd.Series, g_term: pd.Series, years: int) -> list[pd.Series
 def bridge_debt(s: pd.DataFrame) -> pd.Series:
     """Debt for the owner-earnings DCF: IFRS lease liabilities stay in debt
     (EBIT is before lease interest), both when the old FCF code took them
-    out and when they are shown apart from debt."""
+    out and when they are shown apart from debt. US GAAP finance leases
+    are added unless the debt tag used already includes them
+    (`debt_includes_finance_leases`, analysis)."""
     debt = s["total_debt"].fillna(0) + col(s, "lease_removed_amount").fillna(0)
     sep = col(s, "lease_liabilities").where(~col(s, "leases_in_debt").fillna(False).astype(bool)
                                             & ~col(s, "lease_removed_from_debt").fillna(False).astype(bool))
-    return debt + sep.fillna(0)
+    fin = col(s, "finance_lease_liability").fillna(col(s, "finance_lease_liability_noncurrent"))
+    fin = fin.clip(lower=0).where(~col(s, "debt_includes_finance_leases").fillna(False).astype(bool))
+    return debt + sep.fillna(0) + fin.fillna(0)
 
 
 def bridge(s: pd.DataFrame) -> pd.DataFrame:
@@ -337,9 +342,18 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     itm = (price > strike) & strike.notna()
     new_opt = (opts * (1 - safe_div(strike, price))).where(itm, 0).fillna(0)
     new_rsu = col(s, "rsu_unvested_c").clip(lower=0).fillna(0)
-    ratio = safe_div(new_opt + new_rsu, shares).where(usd & (shares > 0), 0).fillna(0)
+    # convertible debt in the money (price above the conversion price):
+    # it becomes shares, so it leaves the debt and dilutes instead
+    conv = col(s, "convertible_debt_c").clip(lower=0)
+    cprice = col(s, "convertible_conversion_price_c")
+    conv_itm = (price > cprice) & (cprice > 0) & conv.notna() & usd
+    new_conv = safe_div(conv, cprice).where(conv_itm, 0).fillna(0)
+    b["convertible_converted"] = conv.where(conv_itm, 0).fillna(0)
+    ratio = safe_div(new_opt + new_rsu + new_conv, shares).where(usd & (shares > 0), 0).fillna(0)
     # a count > 25% of the shares is more likely a unit error than real
     b["dilution_ratio"] = ratio.where(ratio <= 0.25, 0)
+    b["convertible_converted"] = b["convertible_converted"].where(ratio <= 0.25, 0)
+    b["bridge_net_claims"] = b["bridge_net_claims"] - b["convertible_converted"]
     b["dilution_suspect"] = ratio > 0.25
     # stress test ("who is swimming naked"): debt due within 2 years vs
     # cash + 2 years of owner earnings; interest cover at today's rates

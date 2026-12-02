@@ -240,6 +240,24 @@ def cap_float_fcf(full: pd.DataFrame, u: pd.DataFrame | None = None) -> pd.DataF
     return full
 
 
+COMBINED_LEASE_DEBT_TAGS = ["LongTermDebtAndCapitalLeaseObligations", "DebtAndCapitalLeaseObligations",
+                            "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
+                            "LongTermDebtAndCapitalLeaseObligationsCurrent"]
+
+
+def debt_includes_finance_leases(snap: pd.DataFrame) -> pd.Series:
+    """True where the company reports its debt with a tag that already
+    includes finance (capital) leases for the snapshot's period, so the
+    separate finance-lease liability is not added again."""
+    import pyarrow.parquet as pq
+    import pyarrow.compute as pc
+    t = pq.read_table(store.table_path("sec_facts"), columns=["cik", "concept", "end"],
+                      filters=[("concept", "in", COMBINED_LEASE_DEBT_TAGS)]).to_pandas()
+    keys = set(zip(t["cik"], pd.to_datetime(t["end"]).dt.normalize()))
+    return pd.Series([(c, pd.Timestamp(e).normalize()) in keys for c, e in zip(snap["cik"], snap["period_end"])],
+                     index=snap.index)
+
+
 def add_contingent(snap: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
     """Contingent liabilities read from the latest annual report's notes
     (contingent.py, USD): accrued (base case) and the extra in the bad
@@ -343,6 +361,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap = add_consensus(snap)
     snap = add_kpis(snap)
     snap = add_contingent(snap, as_of)
+    snap["debt_includes_finance_leases"] = debt_includes_finance_leases(snap)
     snap["corporate_action"] = corporate_actions(snap, prices)
     bench = store.load_table("prices_benchmarks")
     snap["beta_raw"] = snap["ticker"].map(V.betas(prices, bench, as_of))

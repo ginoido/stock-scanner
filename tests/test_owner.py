@@ -109,3 +109,18 @@ def test_upc_minority_already_in_market_cap():
                        "minority": 50.0, "market_cap": 300.0, "equity": 100.0,
                        "market_cap_replaced": True}])
     assert owner.bridge(s)["bridge_minority"].iloc[0] == 0.0
+
+
+def test_finance_leases_and_convertibles():
+    base = {"total_debt": 100.0, "cash_and_investments": 0.0, "ttm_revenue": 100.0,
+            "finance_lease_liability": 20.0, "shares_outstanding_bs": 100.0, "price": 20.0,
+            "statement_currency": "USD", "convertible_debt_c": 50.0,
+            "convertible_conversion_price_c": 10.0}
+    b = owner.bridge(pd.DataFrame([base])).iloc[0]
+    assert b["bridge_debt"] == 120.0                       # finance leases added
+    # convertible 50 at $10 -> 5 new shares (5%), and 50 leaves the claims
+    assert abs(b["dilution_ratio"] - 0.05) < 1e-12
+    assert abs(b["bridge_net_claims"] - (120.0 - 50.0)) < 1e-9
+    inc = owner.bridge(pd.DataFrame([{**base, "debt_includes_finance_leases": True,
+                                      "convertible_conversion_price_c": 30.0}])).iloc[0]
+    assert inc["bridge_debt"] == 100.0 and inc["dilution_ratio"] == 0.0   # out of the money
