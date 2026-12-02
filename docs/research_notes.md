@@ -107,3 +107,22 @@ Damodaran's own pages, McKinsey's book) win where they differ.
   StableBread discounts at the 10-y Treasury with 50-70% margin; Dividend
   Line: value as a bad / base / good range; Wise Academy: 15-25% / 25-35%
   / 40%+ margins by stability; DeepValue: owner-earnings yield on price.
+
+## 9. More primary texts (2026-12-02, for v3.0)
+- 1979: primary test of management = high return on equity without undue
+  leverage / accounting gimmickry, not EPS growth.
+- 1983 appendix: economic goodwill = capitalized excess return on net
+  tangible assets (See's 25% after tax); sources: consumer franchise,
+  government franchise not profit-regulated, low-cost producer.
+- 1984: retain earnings only if they earn high returns, else pay out.
+- 1989: "cigar butt" approach foolish unless liquidating; "never is there
+  just one cockroach in the kitchen".
+- 1996: "Inevitables"; goal = rational price, understandable business,
+  earnings virtually certain to be materially higher in 5, 10, 20 years.
+- 2000: Aesop - three questions (how certain, when / how many, risk-free
+  rate = long-term US bonds); precise numbers foolish, use a range; range
+  usually too wide; yardsticks (P/E, P/B, yield, growth) only clues;
+  growth can destroy value.
+- 2014: Munger broke Buffett's cigar-butt habits.
+- Munger, USC 1994: "Over the long term, it's hard for a stock to earn a
+  much better return than the business which underlies it earns."

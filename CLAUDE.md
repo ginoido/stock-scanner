@@ -3,6 +3,16 @@
 Read this first in every new session. It holds what was agreed with the user,
 where the work stands, and what comes next.
 
+## !!! Valuation method ("the Torah") — read before touching valuation code !!!
+`docs/valuation_method.md` (v3.0, 2026-12-02) is the system's valuation
+method: Buffett / Munger principles, 10 steps with exact formulas and
+decision rules, sector models, data, gaps, build order, controls. **The
+system's valuation must follow its rules.** Any change to the method:
+update the document, get the user's approval, then change the code.
+Source weights (user): Buffett's / Munger's own writings decide; other
+material counts less. Status: waiting for the user's approval of v3.0;
+then build in the order of its part 7 (see HANDOFF.md section 3).
+
 ## Keep this file up to date (user's standing instruction)
 **Every time something important is decided, changed or finished, update this
 file in the same session, then commit and push it.** This includes: a decision
@@ -873,6 +883,15 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    (leases, treasury stock; step 5). NOT adopted: "Buffett uses only
    multiples, no DCF" (his own definition is discounted cash; the point
    is a large margin of safety). Still waiting for the user's approval.
+   v3.0 (2026-12-02, user: search more of Buffett's / partners' own
+   writings, finalize): added principles 11-17 from Berkshire letters 1979
+   (ROE test), 1983 (economic goodwill appendix: consumer / government
+   franchise, low-cost producer), 1984 (retain vs pay out), 1989 (cigar
+   butt, "never just one cockroach"), 1996 ("Inevitables", investor goal),
+   2000 (Aesop's three questions, ranges, multiples only as clues, growth
+   can destroy value), 2014 (Munger ended the cigar-butt habit) and Munger's
+   1994 USC lecture (stock return ~ business return over time). Source-weight
+   rule written into the doc. Session handoff rewritten (HANDOFF.md).
    Network: added hosts www.berkshirehathaway.com, berkshirehathaway.com,
    www.oldschoolvalue.com, stablebread.com, dividend-line.com,
    www.wiseacademy.co.il, deepvalue.co.il, www.funder.co.il,
