@@ -4,13 +4,13 @@ Read this first in every new session. It holds what was agreed with the user,
 where the work stands, and what comes next.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v3.0, 2026-12-02) is the system's valuation
+`docs/valuation_method.md` (v3.1, 2026-12-02) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
-material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0).** Build in the order of its
+material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1 changes approved the same day).** Build in the order of its
 part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 
 ## Keep this file up to date (user's standing instruction)
@@ -44,8 +44,8 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (54 pass) and `python -m scanner analyze`
-   (last run 2026-12-02: "Valued 2410 of 3099" with the new owner-earnings DCF; it also adds the stage 3
+5. Check: `python -m pytest -q` (57 pass) and `python -m scanner analyze`
+   (last run 2026-12-02: "Valued 2484 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
    2026-12-02 (cancel Fundamentals around 2027-01-02). The key goes in the
@@ -888,8 +888,16 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    Result (doc rules as written): valued 2,737 -> 2,410 (475
    `not_valued_no_normalized_profit`, 119 no revenue), rankable 2,574 ->
    2,043, median upside -9.7% -> -31.8%, < -30% 32% -> 52%.
-   Two rule PROPOSALS found (coded behind flags, OFF until the user
-   approves a doc change): `owner.BUILD_AHEAD_RULE` (capex > 1.5x
+   **v3.1 APPROVED and ON (user 2026-12-02, "must be as accurate as
+   possible")**: the two rules below + a third fix found while checking
+   them: D&A tags that hold depreciation only (AMD, Amgen, Abbott, Cisco:
+   amortization >= D&A) were zeroed by subtracting amortization; now
+   `da_is_depreciation_only` (amortization >= D&A, or D&A - amortization
+   < 3% of gross PP&E / 5% of net) keeps D&A as is (303 companies).
+   Structural-margin rule also needs >= 5 years of history. Tests: 57.
+   Result after v3.1: valued 2,484 (dcf 1,734; not_valued_no_normalized_
+   profit 401), rankable 2,166, median upside -28.5%, < -30% 48.5%,
+   building_ahead 255. Former proposal text: `owner.BUILD_AHEAD_RULE` (capex > 1.5x
    depreciation and PP&E/sales up > 10% in 3 years: Greenwald counts AI
    data-centre build-outs as maintenance; MSFT -52% -> -16%, ORCL -100% ->
    +25%, GOOGL -41% -> -9%; 295 companies) and

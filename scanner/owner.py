@@ -40,8 +40,12 @@ INFLATION = 0.025          # long-run inflation for replacing old plants (step 3
 ASSET_HEAVY = 0.15         # net PP&E / total assets above this = asset heavy
 RONIC_CAP = 0.50           # step 6: historical RONIC used between WACC and 50%
 TAX_MIN, TAX_MAX, TAX_DEFAULT = 0.15, 0.30, 0.21
-BUILD_AHEAD_RULE = False   # proposals awaiting approval (see history / dcf)
-STRUCTURAL_MARGIN_RULE = False
+# method v3.1 (approved by the user 2026-12-02), steps 3 and 6
+BUILD_AHEAD_RULE = True
+STRUCTURAL_MARGIN_RULE = True
+BUILD_AHEAD_CAPEX = 1.5      # capex / depreciation above this ...
+BUILD_AHEAD_PPE_RISE = 1.10  # ... and PP&E / sales up > 10% over 3 years
+STRUCTURAL_MIN_YEARS = 5     # history needed before a 10-year median means anything
 
 
 def _roll(a: pd.DataFrame, column: str, window: str, how: str = "median", min_periods: int = 2,
@@ -73,7 +77,18 @@ def history(full: pd.DataFrame) -> pd.DataFrame:
     amort = col(a, "ttm_amortization_intangibles").abs()
     da = col(a, "ttm_depreciation_amortization").abs()
     a["ebit_adj"] = col(a, "ebit") + amort.fillna(0)
-    a["dep_ex_acq"] = (da - amort.fillna(0)).clip(lower=0).where(da.notna())
+    # Some filers' D&A tag holds depreciation only (AMD, Amgen, Abbott:
+    # amortization of intangibles is reported apart and is larger). Then
+    # subtracting amortization would leave ~0. Treat D&A as depreciation
+    # only when amortization is >= D&A, or when D&A less amortization
+    # would be implausibly low (< 3% of gross PP&E, a > 33-year life)
+    # while D&A itself is not.
+    ex = da - amort.fillna(0)
+    # gross PP&E, else net PP&E (about half of gross) at 5%
+    floor = (0.03 * col(a, "ppe_gross")).fillna(0.05 * col(a, "ppe_net"))
+    dep_only = (amort >= da) | ((ex < floor) & (da >= floor))
+    a["da_is_depreciation_only"] = dep_only.fillna(False)
+    a["dep_ex_acq"] = ex.where(~a["da_is_depreciation_only"], da).clip(lower=0).where(da.notna())
     a["nopat"] = a["ebit_adj"] * (1 - a["tax_norm"])
     a["op_margin_adj"] = safe_div(a["ebit_adj"], pos_rev)
     # step 4: invested capital (tangible) and with goodwill
@@ -115,13 +130,13 @@ def history(full: pd.DataFrame) -> pd.DataFrame:
     a["maint_capex_greenwald"] = maint1
     a["maint_capex_dep"] = maint2
     a["maint_capex"] = pd.concat([maint1, maint2], axis=1).max(axis=1, skipna=True)
-    # PROPOSAL (needs the user's approval, docs/valuation_method.md step 3):
-    # building ahead of revenue (capex > 1.5x depreciation and PP&E / sales
+    # method v3.1 step 3: building ahead of revenue (capex > 1.5x depreciation and PP&E / sales
     # up over 3 years: data centres, new plants) breaks Greenwald's split;
     # there the extra capex is growth, charged through RONIC in the DCF
     if BUILD_AHEAD_RULE:
         b3 = _back(a.assign(_ps=a["_ppe_sales"]), ["_ps"], 3)
-        ahead = (capex_total > 1.5 * a["dep_ex_acq"]) & (a["_ppe_sales"] > b3["_ps"] * 1.1)
+        ahead = (capex_total > BUILD_AHEAD_CAPEX * a["dep_ex_acq"]) \
+            & (a["_ppe_sales"] > b3["_ps"] * BUILD_AHEAD_PPE_RISE)
         a["building_ahead"] = ahead.fillna(False)
         a["maint_capex"] = a["maint_capex"].where(~a["building_ahead"], maint2)
     else:
@@ -148,7 +163,7 @@ def history(full: pd.DataFrame) -> pd.DataFrame:
                          & (b2["op_margin_adj"] > b2["op_margin_10y"])).fillna(False)
     first = a.groupby("cik")["period_end"].transform("min")
     a["history_years"] = (a["period_end"] - first).dt.days / 365.25
-    keep = ["cik", "period_end", "tax_norm", "ebit_adj", "dep_ex_acq", "nopat", "op_margin_adj",
+    keep = ["cik", "period_end", "tax_norm", "ebit_adj", "dep_ex_acq", "da_is_depreciation_only", "nopat", "op_margin_adj",
             "op_working_capital", "invested_capital", "invested_capital_gw", "roic", "roic_gw",
             "roic_3y", "roic_10y", "ronic_5y", "capex_total", "maint_capex_greenwald",
             "maint_capex_dep", "maint_capex", "maint_gap_ratio", "capex_gap_ratio",
@@ -256,8 +271,9 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
                      rev0.where(rev0 > 0))
     m_norm = col(s, "op_margin_10y").fillna(col(s, "op_margin_3y"))
     m_norm = pd.concat([m_norm, col(s, "op_margin_3y")], axis=1).min(axis=1).where(cyc, m_norm)
-    if STRUCTURAL_MARGIN_RULE:   # PROPOSAL: steady improvement, not cyclical -> 3-year level
-        up = col(s, "margin_up_3y").fillna(False).astype(bool) & ~cyc
+    if STRUCTURAL_MARGIN_RULE:   # method v3.1 step 6: steady improvement, not cyclical -> 3-year level
+        up = col(s, "margin_up_3y").fillna(False).astype(bool) & ~cyc \
+            & (col(s, "history_years") >= STRUCTURAL_MIN_YEARS)
         m_norm = m_norm.where(~up, col(s, "op_margin_3y"))
     m_norm = m_norm.fillna(m_now)
     m_now = m_now.fillna(m_norm)
