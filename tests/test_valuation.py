@@ -6,32 +6,45 @@ from scanner import valuation as V
 
 def base_row(**kw):
     row = {"sub_industry": "machinery_equipment", "sector": "Industrials", "ttm_revenue": 1000.0,
-           "fcff_margin": 0.10, "fcff_margin_3y": 0.10, "fcff_margin_10y": 0.10,
+           "ebit": 100.0, "op_margin_3y": 0.10, "op_margin_10y": 0.10, "tax_norm": 0.21,
+           "maint_gap_ratio": 0.0, "capex_gap_ratio": 0.0,
            "revenue_cagr_3y": 0.03, "revenue_growth": 0.03, "wacc": 0.08,
            "total_debt": 0.0, "cash_and_investments": 0.0, "minority": 0.0}
     row.update(kw)
     return pd.DataFrame([row])
 
 
-def test_dcf_matches_gordon_growth_when_growth_equals_terminal():
-    s = base_row()
-    out = V.dcf(s, rf=0.03)
-    # constant 3% growth: value = FCF1 / (wacc - g) = 1000*1.03*0.10 / 0.05
-    assert abs(out["dcf_base"].iloc[0] - 2060.0) / 2060.0 < 0.01
+def test_dcf_matches_value_driver_formula_when_growth_equals_terminal():
+    # constant 3% growth, new capital earns its cost (no moat):
+    # value = NOPAT1 x (1 - g / RONIC) / (WACC - g) = 81.37 x 0.625 / 0.05
+    out = V.dcf(base_row(), rf=0.03)
+    nopat1 = 1000 * 1.03 * 0.10 * 0.79
+    expect = nopat1 * (1 - 0.03 / 0.08) / 0.05
+    assert abs(out["dcf_base"].iloc[0] - expect) / expect < 1e-9
     assert out["dcf_low"].iloc[0] < out["dcf_base"].iloc[0] < out["dcf_high"].iloc[0]
+
+
+def test_growth_adds_value_only_above_cost_of_capital():
+    no_moat = V.dcf(base_row(), rf=0.03)["dcf_base"].iloc[0]
+    zero_growth = V.dcf(base_row(revenue_cagr_3y=-0.02, revenue_growth=-0.02), rf=0.03)["dcf_base"].iloc[0]
+    # with RONIC = WACC, a 3% grower is worth about the same as a non-grower
+    # with the same NOPAT (here the non-grower shrinks 2% then holds 0%)
+    assert no_moat < 1.15 * (79 / 0.08)
+    assert zero_growth < no_moat
 
 
 def test_dcf_subtracts_net_debt_and_skips_negative_margins():
     a = V.dcf(base_row(total_debt=500.0, cash_and_investments=100.0), rf=0.03)["dcf_base"].iloc[0]
     b = V.dcf(base_row(), rf=0.03)["dcf_base"].iloc[0]
     assert abs((b - a) - 400.0) < 1e-6
-    neg = V.dcf(base_row(fcff_margin_3y=-0.05, fcff_margin=-0.05), rf=0.03)
+    neg = V.dcf(base_row(op_margin_3y=-0.05, op_margin_10y=-0.05, ebit=-50.0), rf=0.03)
     assert np.isnan(neg["dcf_base"].iloc[0])
+    assert neg["dcf_no_value_reason"].iloc[0] == "no_normalized_profit"
 
 
 def test_cyclical_uses_lower_of_cycle_margins():
-    boom = base_row(sub_industry="metals_mining", fcff_margin_3y=0.30, fcff_margin_10y=0.10)
-    calm = base_row(sub_industry="metals_mining", fcff_margin_3y=0.10, fcff_margin_10y=0.10)
+    boom = base_row(sub_industry="metals_mining", op_margin_3y=0.30, op_margin_10y=0.10, ebit=100.0)
+    calm = base_row(sub_industry="metals_mining", op_margin_3y=0.10, op_margin_10y=0.10, ebit=100.0)
     assert abs(V.dcf(boom, 0.03)["dcf_base"].iloc[0] - V.dcf(calm, 0.03)["dcf_base"].iloc[0]) < 1e-6
 
 

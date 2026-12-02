@@ -183,8 +183,13 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     # the lease liabilities out of debt, or the leases count twice
     inside = col(f, "leases_in_debt").fillna(False).astype(bool) & lease.notna() & (lease > 0)
     ll = _carry(f, "lease_liabilities").where(inside)
+    removed = (debt - (debt - ll).clip(lower=0)).where(inside & ll.notna())
     debt = debt.where(~(inside & ll.notna()), (debt - ll).clip(lower=0))
     m["lease_removed_from_debt"] = inside & ll.notna()
+    # owner-earnings DCF (owner.py) keeps IFRS leases in debt: its EBIT is
+    # already after the right-of-use depreciation, lease payments are not
+    # deducted again there
+    m["lease_removed_amount"] = removed
     m["total_debt"] = debt
     m["net_debt"] = debt.fillna(0) - cash
     m["fcf_after_sbc"] = m["fcf"] - col(f, "ttm_stock_based_comp").fillna(0)

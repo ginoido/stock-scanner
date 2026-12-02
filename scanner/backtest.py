@@ -248,7 +248,8 @@ KEEP = ["as_of", "cik", "code", "name", "sector", "sub_industry", "foreign_filer
         "fair_value_base", "fair_value_high", "upside", "range_width", "model", "needs_review",
         "review_reason", "warnings", "rankable", "beta_raw", "cost_of_equity", "wacc",
         "piotroski_f", "altman_z", "beneish_m", "fcf_yield", "earnings_yield", "pb", "ev_ebitda",
-        "revenue_cagr_3y", "net_margin_3y", "roe"]
+        "revenue_cagr_3y", "net_margin_3y", "roe", "moat_score", "roic_10y", "ronic_5y",
+        "maint_gap_ratio", "check_peers_vs_value"]
 STALE_DAYS = 450        # no statements for ~15 months: company stopped filing
 
 
@@ -289,7 +290,8 @@ def statements(info: pd.DataFrame) -> pd.DataFrame:
     full = fund.merge(acc.drop(columns=["available_date", "currency"]), on=["cik", "period_end"])
     full["gross_profit"] = full["gross_margin"] * full["ttm_revenue"]
     full = A.cap_float_fcf(full, info[["cik", "sic", "sub_industry"]])
-    return full.merge(V.history_features(full), on=["cik", "period_end"])
+    full = full.merge(V.history_features(full), on=["cik", "period_end"])
+    return A.merge_owner(full)
 
 
 def raw_market_cap(snap: pd.DataFrame, week: pd.DataFrame) -> pd.Series:
@@ -372,7 +374,7 @@ def snapshot(as_of: pd.Timestamp, full: pd.DataFrame, info: pd.DataFrame, month:
     snap["beta_raw"] = snap["cik"].map(beta)
     rf, erp = A.risk_free(as_of), A.equity_risk_premium(as_of)
     snap = V.cost_of_capital(snap, rf, erp)
-    snap = pd.concat([snap, V.dcf(snap, rf), V.excess_return(snap, rf), V.relative(snap),
+    snap = pd.concat([snap, V.dcf(snap, rf, full, as_of), V.excess_return(snap, rf), V.relative(snap),
                       V.biotech(snap)], axis=1)
     snap = pd.concat([snap, V.combine(snap)], axis=1)
     snap["needs_review"] = snap["needs_review"].fillna(False).astype(bool)

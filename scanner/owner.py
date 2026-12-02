@@ -1,0 +1,325 @@
+"""Owner earnings, returns on capital and the owner-earnings DCF
+(docs/valuation_method.md v3.0, steps 2-4, 6 and 8; build order part 7.1).
+
+Per company-period (point in time, `history`):
+  tax_norm          3-year median effective tax rate, 15%-30% (step 2)
+  ebit_adj          operating income + amortization of acquired intangibles
+                    (1986 letter: accounting, not economics)
+  nopat             ebit_adj x (1 - tax_norm)
+  invested_capital  operating working capital + net PP&E + intangibles,
+                    without goodwill (step 4); _gw = with goodwill
+  roic              nopat / average invested capital (year-ago and now)
+  ronic_5y          (NOPAT now - 5 years ago) / (capital added in 5 years)
+  maintenance capex the higher of (1) Greenwald: capex - PP&E/sales x sales
+                    growth, (2) depreciation without acquired amortization
+                    (x inflation for older asset-heavy plants); (3) total
+                    capex is used only in the bad case (step 3)
+  maint_gap_ratio   (maintenance capex - depreciation) / revenue, 3-y median
+  owner_earnings    NOPAT - maintenance gap (before growth investment)
+
+At a snapshot (`moat`): provisional moat score 0-5 (step 4; the full
+quality step comes in build part 3) and long-run RONIC by moat.
+
+`dcf` (step 6 / 8): 10 explicit years + terminal value. Revenue growth
+fades to g; operating margin converges in 5 years to the normalized
+(10-year median; cyclicals not above the 3-year median); each year
+growth investment = rise in NOPAT / RONIC, owner earnings = NOPAT -
+maintenance gap - growth investment; terminal value
+NOPAT(11) x (1 - g / RONIC_long) / (WACC - g). Bad / base / good cases
+as defined in step 8.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from .metrics import col, safe_div
+
+W3, W5, W10 = "1100D", "1830D", "3660D"
+INFLATION = 0.025          # long-run inflation for replacing old plants (step 3)
+ASSET_HEAVY = 0.15         # net PP&E / total assets above this = asset heavy
+RONIC_CAP = 0.50           # step 6: historical RONIC used between WACC and 50%
+TAX_MIN, TAX_MAX, TAX_DEFAULT = 0.15, 0.30, 0.21
+BUILD_AHEAD_RULE = False   # proposals awaiting approval (see history / dcf)
+STRUCTURAL_MARGIN_RULE = False
+
+
+def _roll(a: pd.DataFrame, column: str, window: str, how: str = "median", min_periods: int = 2,
+          q: float | None = None) -> pd.Series:
+    r = a.set_index("period_end").groupby("cik", sort=False)[column].rolling(window, min_periods=min_periods)
+    x = r.quantile(q) if how == "quantile" else getattr(r, how)()
+    return pd.Series(x.values, index=a.index)
+
+
+def _back(a: pd.DataFrame, cols: list[str], years: int, tol_days: int = 200) -> pd.DataFrame:
+    """Values of the same company's period nearest `years` back (+- tol)."""
+    left = a[["cik", "period_end"]].assign(target=a["period_end"] - pd.DateOffset(years=years),
+                                           _i=a.index).sort_values("target")
+    right = a[["cik", "period_end"] + cols].rename(columns={"period_end": "_pe"}).sort_values("_pe")
+    m = pd.merge_asof(left, right, left_on="target", right_on="_pe", by="cik",
+                      direction="nearest", tolerance=pd.Timedelta(days=tol_days)).set_index("_i")
+    return m[cols + ["_pe"]].reindex(a.index)
+
+
+def history(full: pd.DataFrame) -> pd.DataFrame:
+    a = full.sort_values(["cik", "period_end"]).reset_index(drop=True)
+    rev = col(a, "ttm_revenue")
+    pos_rev = rev.where(rev > 0)
+    # step 2: normal tax rate
+    eff = safe_div(col(a, "ttm_income_tax"), col(a, "ttm_pretax_income").where(col(a, "ttm_pretax_income") > 0))
+    a["_eff_tax"] = eff.where((eff > -0.5) & (eff < 1))
+    a["tax_norm"] = _roll(a, "_eff_tax", W3).clip(TAX_MIN, TAX_MAX).fillna(TAX_DEFAULT)
+    # operating profit before amortization of acquired intangibles (US GAAP tag)
+    amort = col(a, "ttm_amortization_intangibles").abs()
+    da = col(a, "ttm_depreciation_amortization").abs()
+    a["ebit_adj"] = col(a, "ebit") + amort.fillna(0)
+    a["dep_ex_acq"] = (da - amort.fillna(0)).clip(lower=0).where(da.notna())
+    a["nopat"] = a["ebit_adj"] * (1 - a["tax_norm"])
+    a["op_margin_adj"] = safe_div(a["ebit_adj"], pos_rev)
+    # step 4: invested capital (tangible) and with goodwill
+    cash = col(a, "cash").fillna(0) + col(a, "short_term_investments").fillna(0)
+    op_ca = col(a, "current_assets") - cash
+    op_cl = col(a, "current_liabilities") - col(a, "debt_current").fillna(0) \
+        - col(a, "short_term_borrowings").fillna(0)
+    a["op_working_capital"] = op_ca - op_cl
+    a["invested_capital"] = a["op_working_capital"] + col(a, "ppe_net") + col(a, "intangibles").fillna(0)
+    a["invested_capital_gw"] = a["invested_capital"] + col(a, "goodwill").fillna(0)
+    prev = _back(a, ["invested_capital", "invested_capital_gw", "ttm_revenue"], 1, tol_days=25)
+    for name in ("invested_capital", "invested_capital_gw"):
+        avg = (a[name] + prev[name].fillna(a[name])) / 2
+        r = safe_div(a["nopat"], avg.where(avg > 0))
+        # no capital tied up at all (negative working capital) but profits:
+        # the return is above any cap
+        r = r.where(~((avg <= 0) & (a["nopat"] > 0)), RONIC_CAP)
+        a["roic" if name == "invested_capital" else "roic_gw"] = r
+    a["roic_3y"] = _roll(a, "roic", W3)
+    a["roic_10y"] = _roll(a, "roic", W10, min_periods=3)
+    # RONIC over 5 years
+    b5 = _back(a, ["nopat", "invested_capital"], 5)
+    d_n = a["nopat"] - b5["nopat"]
+    d_ic = a["invested_capital"] - b5["invested_capital"]
+    ronic = safe_div(d_n, d_ic.where(d_ic > 0.01 * rev))
+    ronic = ronic.where(~((d_ic <= 0.01 * rev) & (d_n > 0)), RONIC_CAP)   # grew without capital
+    a["ronic_5y"] = ronic
+    # step 3: maintenance capex
+    capex_total = col(a, "ttm_capex").abs() + col(a, "ttm_capex_intangibles").abs().fillna(0)
+    a["capex_total"] = capex_total
+    a["_ppe_sales"] = safe_div(col(a, "ppe_net"), pos_rev)
+    ppe_sales_5y = _roll(a, "_ppe_sales", W5, how="mean")
+    growth_capex = ppe_sales_5y * (rev - prev["ttm_revenue"])
+    maint1 = (capex_total - growth_capex.clip(lower=0)).clip(lower=0)
+    heavy = safe_div(col(a, "ppe_net"), col(a, "total_assets")) > ASSET_HEAVY
+    age = safe_div(col(a, "ppe_gross") - col(a, "ppe_net"), a["dep_ex_acq"]).clip(0, 30)
+    factor = (1 + INFLATION * age / 2).where(heavy & age.notna(), 1.0)
+    maint2 = a["dep_ex_acq"] * factor
+    a["maint_capex_greenwald"] = maint1
+    a["maint_capex_dep"] = maint2
+    a["maint_capex"] = pd.concat([maint1, maint2], axis=1).max(axis=1, skipna=True)
+    # PROPOSAL (needs the user's approval, docs/valuation_method.md step 3):
+    # building ahead of revenue (capex > 1.5x depreciation and PP&E / sales
+    # up over 3 years: data centres, new plants) breaks Greenwald's split;
+    # there the extra capex is growth, charged through RONIC in the DCF
+    if BUILD_AHEAD_RULE:
+        b3 = _back(a.assign(_ps=a["_ppe_sales"]), ["_ps"], 3)
+        ahead = (capex_total > 1.5 * a["dep_ex_acq"]) & (a["_ppe_sales"] > b3["_ps"] * 1.1)
+        a["building_ahead"] = ahead.fillna(False)
+        a["maint_capex"] = a["maint_capex"].where(~a["building_ahead"], maint2)
+    else:
+        a["building_ahead"] = False
+    a["_gap"] = safe_div(a["maint_capex"] - a["dep_ex_acq"], pos_rev)
+    a["_gap_total"] = safe_div(capex_total - a["dep_ex_acq"], pos_rev)
+    a["maint_gap_ratio"] = _roll(a, "_gap", W3).clip(lower=0)
+    a["capex_gap_ratio"] = _roll(a, "_gap_total", W3)
+    a["_maint_sales"] = safe_div(a["maint_capex"], pos_rev)
+    a["maint_to_sales_3y"] = _roll(a, "_maint_sales", W3)
+    a["_capex_dep"] = safe_div(capex_total, a["dep_ex_acq"].where(a["dep_ex_acq"] > 0))
+    a["capex_to_dep_10y"] = _roll(a, "_capex_dep", W10, min_periods=3)
+    a["owner_earnings"] = a["nopat"] - a["maint_gap_ratio"].fillna(0) * rev
+    # normalized operating margin and its spread (step 6 / 8)
+    a["op_margin_3y"] = _roll(a, "op_margin_adj", W3)
+    a["op_margin_10y"] = _roll(a, "op_margin_adj", W10, min_periods=3)
+    a["op_margin_q25_10y"] = _roll(a, "op_margin_adj", W10, how="quantile", min_periods=3, q=0.25)
+    a["op_margin_q75_10y"] = _roll(a, "op_margin_adj", W10, how="quantile", min_periods=3, q=0.75)
+    # margin above its 10-year median in each of the last 3 years (yearly
+    # points 0, 1, 2 years back): a structural, not a passing, improvement
+    b1 = _back(a, ["op_margin_adj", "op_margin_10y"], 1)
+    b2 = _back(a, ["op_margin_adj", "op_margin_10y"], 2)
+    a["margin_up_3y"] = ((a["op_margin_adj"] > a["op_margin_10y"]) & (b1["op_margin_adj"] > b1["op_margin_10y"])
+                         & (b2["op_margin_adj"] > b2["op_margin_10y"])).fillna(False)
+    first = a.groupby("cik")["period_end"].transform("min")
+    a["history_years"] = (a["period_end"] - first).dt.days / 365.25
+    keep = ["cik", "period_end", "tax_norm", "ebit_adj", "dep_ex_acq", "nopat", "op_margin_adj",
+            "op_working_capital", "invested_capital", "invested_capital_gw", "roic", "roic_gw",
+            "roic_3y", "roic_10y", "ronic_5y", "capex_total", "maint_capex_greenwald",
+            "maint_capex_dep", "maint_capex", "maint_gap_ratio", "capex_gap_ratio",
+            "maint_to_sales_3y", "capex_to_dep_10y", "owner_earnings", "op_margin_3y",
+            "op_margin_10y", "op_margin_q25_10y", "op_margin_q75_10y", "history_years",
+            "building_ahead", "margin_up_3y"]
+    return a[keep]
+
+
+# ---------------------------------------------------------------- moat at a snapshot
+
+def yearly(full: pd.DataFrame, as_of: pd.Timestamp, years: int = 10) -> pd.DataFrame:
+    """One row per company and fiscal year end (the last period of each
+    calendar year) known at as_of, within `years` years."""
+    f = full[(full["available_date"] <= as_of) & (full["period_end"] > as_of - pd.DateOffset(years=years))]
+    f = f.assign(year=f["period_end"].dt.year).sort_values(["cik", "period_end"])
+    return f.groupby(["cik", "year"]).tail(1)
+
+
+def moat(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
+    """Provisional moat score 0-5 (step 4), one point each:
+    1 ROIC above WACC in >= 80% of the last 10 years
+    2 gross margin's standard deviation over 10 years < 3 points
+    3 operating margin above the sub-industry median in >= 80% of years
+    4 recurring revenue / loyalty: NRR > 100%, backlog > 1 year of revenue,
+      or positive same-store sales (latest KPI only for now)
+    5 low capital need: maintenance capex < 3% of sales
+    Each needs >= 5 yearly observations (1-3)."""
+    y = yearly(full, as_of)
+    y = y.merge(snap[["cik", "wacc", "sub_industry"]], on="cik", how="inner").copy()
+    gm = safe_div(col(y, "gross_profit"), col(y, "ttm_revenue").where(col(y, "ttm_revenue") > 0))
+    y["_gm"] = gm.where(gm.abs() < 2)
+    y["_roic_above"] = (y["roic"] > y["wacc"]).where(y["roic"].notna())
+    med = y.groupby(["sub_industry", "year"])["op_margin_adj"].transform("median")
+    n_peers = y.groupby(["sub_industry", "year"])["op_margin_adj"].transform("count")
+    y["_above_peers"] = (y["op_margin_adj"] > med).where(y["op_margin_adj"].notna() & (n_peers >= 5))
+    g = y.groupby("cik")
+    out = pd.DataFrame({
+        "years_roic": g["_roic_above"].count(),
+        "share_roic_above_wacc": g["_roic_above"].mean(),
+        "gross_margin_std_10y": g["_gm"].std(),
+        "years_gm": g["_gm"].count(),
+        "share_margin_above_peers": g["_above_peers"].mean(),
+        "years_peers": g["_above_peers"].count(),
+    })
+    out = snap[["cik"]].join(out, on="cik").set_index(snap.index)
+    kpi = col(snap, "kpi_name")
+    kv = col(snap, "kpi_value")
+    c4 = (kpi.eq("net_revenue_retention") & (kv > 100)) | (col(snap, "backlog_to_revenue") > 1) \
+        | (kpi.eq("same_store_sales") & (kv > 0))
+    pts = pd.DataFrame({
+        "moat_roic": (out["share_roic_above_wacc"] >= 0.8) & (out["years_roic"] >= 5),
+        "moat_stable_gross_margin": (out["gross_margin_std_10y"] < 0.03) & (out["years_gm"] >= 5),
+        "moat_margin_above_peers": (out["share_margin_above_peers"] >= 0.8) & (out["years_peers"] >= 5),
+        "moat_recurring": c4.fillna(False),
+        "moat_low_capital": col(snap, "maint_to_sales_3y") < 0.03,
+    }).fillna(False)
+    out["moat_score"] = pts.sum(axis=1).astype(int)
+    out["moat_points"] = pts.apply(lambda r: ",".join(k[5:] for k, v in r.items() if v), axis=1)
+    return out.drop(columns=["cik"])
+
+
+def ronic_long(s: pd.DataFrame) -> pd.Series:
+    """Long-run return on new capital by moat (step 6): WACC + 50% / 25% / 0%
+    of the historical gap (10-year median ROIC - WACC)."""
+    gap = (col(s, "roic_10y").fillna(col(s, "roic_3y")).clip(upper=RONIC_CAP) - s["wacc"]).clip(lower=0).fillna(0)
+    share = np.select([s["moat_score"] >= 4, s["moat_score"] >= 2], [0.5, 0.25], 0.0)
+    return s["wacc"] + share * gap
+
+
+# ---------------------------------------------------------------- DCF
+
+def _growth_path(g0: pd.Series, g_term: pd.Series, years: int) -> list[pd.Series]:
+    """Years 1-2 at the starting rate, years 3-10 fade linearly to g."""
+    path = []
+    for t in range(1, years + 1):
+        if t <= 2:
+            path.append(g0)
+        else:
+            path.append(g0 + (g_term - g0) * (t - 2) / (years - 2))
+    return path
+
+
+def bridge_debt(s: pd.DataFrame) -> pd.Series:
+    """Debt for the owner-earnings DCF: IFRS lease liabilities stay in debt
+    (EBIT is before lease interest), both when the old FCF code took them
+    out and when they are shown apart from debt."""
+    debt = s["total_debt"].fillna(0) + col(s, "lease_removed_amount").fillna(0)
+    sep = col(s, "lease_liabilities").where(~col(s, "leases_in_debt").fillna(False).astype(bool)
+                                            & ~col(s, "lease_removed_from_debt").fillna(False).astype(bool))
+    return debt + sep.fillna(0)
+
+
+def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None) -> pd.DataFrame:
+    cyclical = cyclical or set()
+    cyc = s["sub_industry"].isin(cyclical)
+    rev0 = s["ttm_revenue"]
+    # growth (step 6)
+    hist = col(s, "revenue_cagr_3y").fillna(col(s, "revenue_growth"))
+    cons = col(s, "consensus_revenue_growth").where(col(s, "consensus_analysts") >= 3)
+    g0 = cons.fillna(hist).clip(-0.05, 0.25).fillna(0.03)
+    g_term = (hist.fillna(0.03) + 0.02).clip(lower=0.0, upper=min(0.03, rf))
+    # margins
+    m_now = safe_div(col(s, "ebit") + col(s, "ttm_amortization_intangibles").abs().fillna(0),
+                     rev0.where(rev0 > 0))
+    m_norm = col(s, "op_margin_10y").fillna(col(s, "op_margin_3y"))
+    m_norm = pd.concat([m_norm, col(s, "op_margin_3y")], axis=1).min(axis=1).where(cyc, m_norm)
+    if STRUCTURAL_MARGIN_RULE:   # PROPOSAL: steady improvement, not cyclical -> 3-year level
+        up = col(s, "margin_up_3y").fillna(False).astype(bool) & ~cyc
+        m_norm = m_norm.where(~up, col(s, "op_margin_3y"))
+    m_norm = m_norm.fillna(m_now)
+    m_now = m_now.fillna(m_norm)
+    tax = col(s, "tax_norm").fillna(TAX_DEFAULT)
+    wacc = s["wacc"]
+    r_hist = col(s, "ronic_5y").fillna(col(s, "roic_3y"))
+    r_long = col(s, "ronic_long")
+    gap = col(s, "maint_gap_ratio").fillna(0).clip(lower=0)
+    gap_total = pd.concat([gap, col(s, "capex_gap_ratio").fillna(gap)], axis=1).max(axis=1)
+    q25 = col(s, "op_margin_q25_10y").fillna(m_norm * 0.8)
+    q75 = col(s, "op_margin_q75_10y").fillna(m_norm * 1.15)
+    cases = {
+        # step 8: bad = half the growth, bottom-quartile margins, all capex
+        # as maintenance, WACC + 1%, new capital earns only its cost
+        "low": dict(g0=g0.where(g0 <= 0, g0 / 2), m=pd.concat([q25, m_norm], axis=1).min(axis=1),
+                    gap=gap_total, dw=0.01, ronic="wacc"),
+        "base": dict(g0=g0, m=m_norm, gap=gap, dw=0.0, ronic="base"),
+        # good = +2% growth, top-quartile margins, WACC - 0.5%
+        "high": dict(g0=g0 + 0.02, m=pd.concat([q75, m_norm], axis=1).max(axis=1),
+                     gap=gap, dw=-0.005, ronic="base"),
+    }
+    out = {}
+    for case, p in cases.items():
+        w = (wacc + p["dw"]).clip(lower=g_term + 0.02)
+        if p["ronic"] == "wacc":
+            r0 = r1 = w
+        else:
+            r1 = r_long.fillna(w).clip(lower=w)
+            r0 = r_hist.clip(lower=w, upper=RONIC_CAP).fillna(r1)
+        path = _growth_path(p["g0"], g_term, years)
+        # NOPAT path for years 1..11 (11 = first year of the terminal value)
+        revs, nopats = [], []
+        rev = rev0.copy()
+        for t in range(1, years + 2):
+            rev = rev * (1 + (path[t - 1] if t <= years else g_term))
+            m_t = m_now + (p["m"] - m_now) * min(t, 5) / 5
+            revs.append(rev)
+            nopats.append(rev * m_t * (1 - tax))
+        pv = 0.0
+        for t in range(1, years + 1):
+            ronic_t = r0 + (r1 - r0) * (t - 1) / (years - 1)
+            # capital invested this year funds next year's rise in NOPAT
+            # (McKinsey value driver: FCF = NOPAT x (1 - g / RONIC))
+            invest = (nopats[t] - nopats[t - 1]).clip(lower=0) / ronic_t
+            oe = nopats[t - 1] - p["gap"] * revs[t - 1] - invest
+            pv = pv + oe / (1 + w) ** t
+        rev = revs[years - 1]
+        rev11, nopat11 = revs[years], nopats[years]
+        tv = (nopat11 * (1 - g_term / r1) - p["gap"] * rev11) / (w - g_term)
+        ev = pv + tv / (1 + w) ** years
+        eq = ev - bridge_debt(s) + s["cash_and_investments"].fillna(0) - col(s, "minority").fillna(0)
+        ok = (m_norm > 0) & (rev0 > 0)
+        out[f"dcf_{case}"] = eq.where(ok)
+        if case == "base":
+            out["dcf_ev"] = ev.where(ok)
+            out["dcf_pv_terminal_share"] = safe_div(tv / (1 + w) ** years, ev).where(ok)
+    out["dcf_growth_start"] = g0
+    out["dcf_growth_long"] = g_term
+    out["dcf_margin_now"] = m_now
+    out["dcf_margin_norm"] = m_norm
+    out["dcf_ronic_start"] = r_hist.clip(lower=wacc, upper=RONIC_CAP)
+    out["dcf_ronic_long"] = r_long
+    out["dcf_no_value_reason"] = np.where(rev0.fillna(0) <= 0, "no_revenue",
+                                          np.where(m_norm.fillna(-1) <= 0, "no_normalized_profit", ""))
+    return pd.DataFrame(out, index=s.index)

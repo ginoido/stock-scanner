@@ -33,7 +33,7 @@ git fetch origin stage-1-data-collection && git checkout stage-1-data-collection
 pip install -r requirements.txt            # now includes scikit-learn
 python -m scanner pull                     # data from R2 (~2.2 GB incl. backtest tables)
 python -m scanner status
-python -m pytest -q                        # 51 tests pass
+python -m pytest -q                        # 54 tests pass
 python -m scanner analyze                  # "Valued 2737 of 3099" + stage-3 probabilities
 ```
 - Long jobs detached: `setsid nohup python -m scanner <cmd> > x.log 2>&1 &`.
@@ -68,7 +68,9 @@ python -m scanner analyze                  # "Valued 2737 of 3099" + stage-3 pro
    then `python -m scanner eodhd parse` and `python -m scanner push`.
    Macro calendar already done (CLAUDE.md "EODHD data kept").
 1. DONE 2026-12-02: the user APPROVED `docs/valuation_method.md` v3.0.
-2. Then build in the order of the doc's part 7:
+2. Then build in the order of the doc's part 7 (7.1 core: first version
+   built 2026-12-02, see CLAUDE.md "Valuation method build"; waiting for
+   the user's decision on the two rule proposals):
    a. core: NOPAT, invested capital, ROIC / RONIC, maintenance capex (3
       methods), owner earnings, new DCF with reinvestment = growth / RONIC and
       terminal value NOPAT x (1 - g/RONIC) / (WACC - g), RONIC by moat score;

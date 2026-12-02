@@ -44,8 +44,8 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (51 pass) and `python -m scanner analyze`
-   (last run 2026-12-02: "Valued 2737 of 3099"; it also adds the stage 3
+5. Check: `python -m pytest -q` (54 pass) and `python -m scanner analyze`
+   (last run 2026-12-02: "Valued 2410 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
    2026-12-02 (cancel Fundamentals around 2027-01-02). The key goes in the
@@ -867,6 +867,39 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    - NOT used yet (next, after the download): add the EODHD CIKs to
      `bt_cik_map` (fewer unmatched delisted codes), historical consensus as
      a backtest feature, shares history to check the backtest market caps.
+   **Valuation method build, part 7.1 "core" — first version 2026-12-02**
+   (user: "yes, start"): `scanner/owner.py` + `valuation.dcf` /
+   `combine`. Per period: normal tax (3-y median 15-30%), EBIT + acquired
+   amortization, NOPAT, invested capital (op. working capital + net PP&E +
+   intangibles, no goodwill; `_gw` with), ROIC (replaces metrics' simpler
+   one), RONIC 5y, maintenance capex = max(Greenwald, depreciation ex
+   acquired amortization x inflation age factor), maintenance gap, owner
+   earnings, margins 3y / 10y / quartiles. Snapshot: provisional moat score
+   0-5 (`owner.moat`; condition 4 uses today's KPI only; full quality step
+   is part 7.3), long-run RONIC by moat. DCF: growth (consensus or 3-y,
+   years 1-2, fade to g), margin converges in 5 years to normalized,
+   investment = next year's NOPAT rise / RONIC, TV = NOPAT11 x (1-g/RONIC)
+   / (WACC-g); bad / base / good per step 8 (low/base/high columns; the
+   probability weighting is part 7.4). IFRS leases kept in debt
+   (`owner.bridge_debt`, metrics `lease_removed_amount`). Peer multiples
+   are NOT averaged any more (`check_peers_vs_value`); relative_only
+   sectors (REIT, BDC, brokers...) keep multiples until their own model.
+   Tests tests/test_owner.py + rewritten DCF tests (54 pass).
+   Result (doc rules as written): valued 2,737 -> 2,410 (475
+   `not_valued_no_normalized_profit`, 119 no revenue), rankable 2,574 ->
+   2,043, median upside -9.7% -> -31.8%, < -30% 32% -> 52%.
+   Two rule PROPOSALS found (coded behind flags, OFF until the user
+   approves a doc change): `owner.BUILD_AHEAD_RULE` (capex > 1.5x
+   depreciation and PP&E/sales up > 10% in 3 years: Greenwald counts AI
+   data-centre build-outs as maintenance; MSFT -52% -> -16%, ORCL -100% ->
+   +25%, GOOGL -41% -> -9%; 295 companies) and
+   `owner.STRUCTURAL_MARGIN_RULE` (non-cyclical margin above its 10-y
+   median 3 years running -> normalized = 3-y median; 952 companies;
+   both: median -28.9%). OPEN: whole-market level (median ~-30%) — the
+   strict DCF (WACC ~9%, g <= 3%) gives ~13-20x NOPAT vs a market at
+   ~25x; to judge with the backtest control (part 7.6), not by tuning.
+   OPEN: PepsiCo has no TTM revenue (52/53-week quarters: Q2/Q3 TTM not
+   built in fundamentals) — pre-existing, needs a fix in build_flows.
    **DECIDED by the user 2026-12-02 (after the backtest): STOP code work.**
    The backtest is useful but not the main point. The main point is the
    company's TRUE value from its business, financials, macro and micro

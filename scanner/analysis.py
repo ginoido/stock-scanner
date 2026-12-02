@@ -287,6 +287,15 @@ def corporate_actions(snap: pd.DataFrame, prices: pd.DataFrame, max_days: int = 
     return out
 
 
+def merge_owner(full: pd.DataFrame) -> pd.DataFrame:
+    """Owner earnings / ROIC history (owner.py). Its ROIC (tangible
+    invested capital) replaces the simpler one of metrics."""
+    from . import owner
+    h = owner.history(full)
+    dup = [c for c in h.columns if c in full.columns and c not in ("cik", "period_end")]
+    return full.drop(columns=dup).merge(h, on=["cik", "period_end"])
+
+
 def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFrame:
     as_of = as_of or pd.Timestamp.today().normalize()
     fund = fix_interest(add_extracted_debt(fix_liability_signs(store.load_table("fundamentals_latest"))))
@@ -300,6 +309,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     full["gross_profit"] = full["gross_margin"] * full["ttm_revenue"]
     full = cap_float_fcf(full)
     full = full.merge(V.history_features(full), on=["cik", "period_end"])
+    full = merge_owner(full)
 
     snap = M.latest_as_of(full, as_of)
     u = store.load_table("universe")
@@ -321,9 +331,10 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap["beta_raw"] = snap["ticker"].map(V.betas(prices, bench, as_of))
     rf, erp = risk_free(as_of), equity_risk_premium(as_of)
     snap = V.cost_of_capital(snap, rf, erp)
-    dcf = V.dcf(snap, rf)
+    dcf = V.dcf(snap, rf, full, as_of)
     fin_value = captive.finance_arm_value(snap, rf)
-    dcf = dcf.add(fin_value, axis=0)   # sum of the parts for captive-finance companies
+    for c in ("dcf_low", "dcf_base", "dcf_high"):   # sum of the parts for captive-finance companies
+        dcf[c] = dcf[c] + fin_value
     snap["finance_arm_value"] = fin_value.where(snap["captive_adjusted"])
     snap = pd.concat([snap, dcf, V.excess_return(snap, rf), V.relative(snap),
                       V.biotech(snap)], axis=1)

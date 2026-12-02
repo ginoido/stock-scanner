@@ -189,48 +189,21 @@ def cost_of_capital(snap: pd.DataFrame, rf: float, erp: float) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- models
 
-def dcf(s: pd.DataFrame, rf: float, years: int = 10) -> pd.DataFrame:
-    """Two-stage DCF on normalized free cash flow to the firm (after stock
-    compensation). Growth fades linearly from the starting rate to the
-    terminal rate. Low/high cases move growth, margin and WACC together."""
-    cyc = s["sub_industry"].isin(CYCLICAL)
-    # Cyclicals: the median over a full cycle (up to 10 years), never above
-    # the 3-year median, so a boom does not look like the normal level
-    cyc_margin = pd.concat([s["fcff_margin_10y"], s["fcff_margin_3y"]], axis=1).min(axis=1)
-    margin = cyc_margin.where(cyc, s["fcff_margin_3y"]).fillna(s["fcff_margin"])
-    # Negative only because of growth capex: value on maintenance capex
-    # (flag growth_capex_normalized, set in analysis)
-    maint = col(s, "fcff_maint_margin_3y")
-    margin = margin.where(~((margin <= 0) & (maint > 0)), maint)
-    # Starting growth: analysts' revenue growth for next fiscal year when at
-    # least 3 analysts cover it; otherwise the 3-year history. History alone
-    # extrapolated acquisitions as if organic (ONEOK +35%/yr, Cigna +15%/yr
-    # -> DCF 5-7x the market). For backtests no past consensus exists, so
-    # the history is used there.
-    hist = s["revenue_cagr_3y"].fillna(s["revenue_growth"])
-    cons = col(s, "consensus_revenue_growth").where(col(s, "consensus_analysts") >= 3)
-    growth = cons.fillna(hist).clip(-0.05, 0.25).fillna(0.03)
-    # Long-run growth: at most inflation-like 3% (and the risk-free rate);
-    # a shrinking business (revenue falling for 3 years) does not jump back
-    # to 3% forever: its own growth + 2%, between 0 and that cap (Molson
-    # Coors: -1.2% a year -> 0.8%).
-    terminal = (growth + 0.02).clip(lower=0.0, upper=min(0.03, rf))
-    rev0 = s["ttm_revenue"]
-    out = {}
-    for case, dg, dm, dw in (("low", -0.04, 0.8, 0.01), ("base", 0, 1.0, 0), ("high", 0.04, 1.15, -0.01)):
-        w = (s["wacc"] + dw).clip(lower=terminal + 0.02)
-        g0 = growth + dg
-        rev, pv = rev0.copy(), 0.0
-        for t in range(1, years + 1):
-            g_t = g0 + (terminal - g0) * (t - 1) / (years - 1)
-            rev = rev * (1 + g_t)
-            pv = pv + rev * margin * dm / (1 + w) ** t
-        tv = rev * (1 + terminal) * margin * dm / (w - terminal)
-        ev = pv + tv / (1 + w) ** years
-        eq = ev - s["total_debt"].fillna(0) + s["cash_and_investments"].fillna(0) \
-            - col(s, "minority").fillna(0)
-        out[f"dcf_{case}"] = eq.where((margin > 0) & rev0.gt(0))
-    return pd.DataFrame(out, index=s.index)
+def dcf(s: pd.DataFrame, rf: float, full: pd.DataFrame | None = None,
+        as_of: pd.Timestamp | None = None) -> pd.DataFrame:
+    """Owner-earnings DCF (docs/valuation_method.md, owner.py). `full` (all
+    periods with owner.history columns) gives the moat score; without it
+    the moat is 0 (new capital earns only its cost in the long run)."""
+    from . import owner
+    s = s.copy()
+    if full is not None and len(s):
+        m = owner.moat(s, full, as_of or pd.Timestamp.today().normalize())
+    else:
+        m = pd.DataFrame({"moat_score": 0, "moat_points": ""}, index=s.index)
+    s["moat_score"] = m["moat_score"]
+    s["ronic_long"] = owner.ronic_long(s)
+    d = owner.dcf(s, rf, cyclical=CYCLICAL)
+    return pd.concat([m, s[["ronic_long"]], d], axis=1)
 
 
 def excess_return(s: pd.DataFrame, rf: float) -> pd.DataFrame:
@@ -562,14 +535,16 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
     nav = {case: (col(s, "oil_standardized_measure") * f - net_debt).where(ep)
            for case, f in (("low", 0.8), ("base", 1.0), ("high", 1.2))}
     out["nav_base"] = nav["base"]
+    # docs/valuation_method.md step 8: the intrinsic model is the value;
+    # peer multiples are only a check (rel_*), never averaged in. Sectors
+    # without an intrinsic model yet (REITs, BDCs, brokers...) stay on
+    # peer multiples until their own model is built.
     for case in ("low", "base", "high"):
         intrinsic = s[f"dcf_{case}"].where(fam == "dcf", s[f"er_{case}"])
         intrinsic = pd.concat([intrinsic, nav[case]], axis=1).mean(axis=1, skipna=True).where(
             ep, intrinsic)
         rel = s[f"rel_{case}"]
-        both = pd.concat([intrinsic, rel], axis=1)
-        blended = both.mean(axis=1, skipna=True)
-        blended = blended.where(fam != "relative_only", rel)
+        blended = intrinsic.where(fam != "relative_only", rel)
         blended = blended.where(~pre_revenue, col(s, f"bio_{case}"))
         out[f"fair_value_{case}"] = blended.where(~debt_blocks)
     # Equity can't be worth less than zero (shareholders' loss is limited)
@@ -585,6 +560,11 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
     # opportunities: keep them, but out of rankings until checked.
     out["needs_review"] = (out["upside"] > 3) | (out["upside"] < -0.9)
     bio_model = np.where(col(s, "bio_base").notna(), "biotech_pipeline", "not_valued_pre_revenue")
+    no_dcf = (fam == "dcf") & s["dcf_base"].isna() & ~ep & ~pre_revenue & ~debt_blocks
+    reason = col(s, "dcf_no_value_reason").fillna("").replace("", "no_dcf")
     out["model"] = np.where(pre_revenue, bio_model,
-                            np.where(debt_blocks, "not_valued_debt_unknown", fam))
+                            np.where(debt_blocks, "not_valued_debt_unknown",
+                                     np.where(no_dcf, "not_valued_" + reason.astype(str), fam)))
+    # check, not value: peers' multiples vs the intrinsic value
+    out["check_peers_vs_value"] = safe_div(s["rel_base"], out["fair_value_base"]) - 1
     return out
