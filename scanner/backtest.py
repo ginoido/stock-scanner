@@ -229,147 +229,6 @@ def price_panel() -> None:
     p["split_index"] = np.exp(np.log(f).groupby(p["code"]).cumsum())
     p["dv"] = p["close"] * p["volume"]
     p["dv63"] = p.groupby("code")["dv"].transform(lambda s: s.rolling(63, min_periods=20).median())
-    return p.groupby("code").agg(first_price=("date", "min"), last_price=("date", "max"),
-                                 max_dv63=("dv63", "max")).reset_index()
-
-
-def map_ciks(min_dollar_volume: float = 1e6) -> pd.DataFrame:
-    """CIK for each EODHD code that ever traded > $1M a day (63-day median)
-    since 2009. Listed codes: SEC's ticker file. Others (delisted, or a
-    ticker reused, `_old`): the company name against every name an XBRL
-    filer used, and its filings must overlap the code's trading span."""
-    from .sources import sec
-    sym = store.load_table("bt_symbols")
-    spans = price_spans()
-    s = sym.merge(spans, on="code")
-    s = s[(s["max_dv63"] >= min_dollar_volume) & (s["last_price"] >= "2009-06-30")].copy()
-    s["key"] = s["name"].map(sec.clean_name)
-
-    tick = sec.company_tickers()
-    tick["code"] = tick["ticker"].str.replace(".", "-", regex=False)
-    by_ticker = tick.drop_duplicates("code").set_index("code")["cik"]
-    filers = store.load_table("bt_xbrl_filers")
-    filers["key"] = filers["name"].map(sec.clean_name)
-    span = filers.groupby("cik").agg(first_filed=("first_filed", "min"), last_filed=("last_filed", "max"))
-    cand = filers[["cik", "key"]].drop_duplicates().join(span, on="cik")
-
-    s["cik"] = s["code"].map(by_ticker).where(~s["delisted"])
-    s["how"] = s["cik"].notna().map({True: "ticker", False: None})
-    todo = s[s["cik"].isna()].drop(columns=["cik", "how"]).reset_index()
-    m = todo.merge(cand, on="key")
-    # filings while it traded: first filing before the last price, last one
-    # no earlier than ~15 months before the last price
-    ok = (m["first_filed"] <= m["last_price"] + pd.Timedelta(days=120)) & \
-         (m["last_filed"] >= m["last_price"] - pd.Timedelta(days=460))
-    m = m[ok]
-    m["gap"] = (m["last_filed"] - m["last_price"]).dt.days.abs()
-    m = m.sort_values(["index", "gap"])
-    n = m.groupby("index")["cik"].nunique()
-    best = m.drop_duplicates("index").set_index("index")
-    best = best[best.index.map(n) == 1]          # ambiguous names left out
-    s.loc[best.index, "cik"] = best["cik"]
-    s.loc[best.index, "how"] = "name"
-    # one CIK traded under several codes (renamed ticker): keep them all,
-    # the price series are joined per CIK later
-    s["cik"] = s["cik"].astype("Int64")
-    log.info("CIK map: %d codes with > $1M a day since 2009; by ticker %d, by name %d, "
-             "ambiguous %d, not found %d", len(s), (s["how"] == "ticker").sum(),
-             (s["how"] == "name").sum(), int((n > 1).sum()), int(s["cik"].isna().sum()))
-    store.save_table(s.drop(columns=["key"]), "bt_cik_map")
-    return s
-
-
-# ---------------------------------------------------------------- SEC data of other companies
-
-def sec_collect() -> None:
-    """Profiles, filings and XBRL facts for mapped companies that are not in
-    today's list (delisted, or too small today) -> *_bt tables."""
-    from .sources import sec
-    m = store.load_table("bt_cik_map")
-    have = set(store.load_table("sec_profiles", columns=["cik"])["cik"])
-    ciks = sorted(set(m["cik"].dropna().astype(int)) - have)
-    log.info("SEC for the backtest: %d companies not in today's data", len(ciks))
-    sec.collect_companies(ciks, suffix="_bt")
-
-
-def fundamentals() -> None:
-    from . import fundamentals as F
-    facts = store.load_table("sec_facts_bt", columns=F.FACT_COLUMNS)
-    pit, _ = F.build_fundamentals(facts=facts, save=False)
-    store.save_table(pit, "fundamentals_pit_bt")
-    log.info("Backtest fundamentals: %d company-periods, %d companies", len(pit), pit["cik"].nunique())
-
-
-# ---------------------------------------------------------------- price panel per company
-
-def real_split(text: str) -> float | None:
-    """EODHD split text "8.000000/1.000000" -> 8.0 (new shares per old).
-    EODHD also books spin-offs as splits (Corteva 2026: "1333/200"): only
-    clean ratios count (reduced numerator and denominator both <= 50)."""
-    from fractions import Fraction
-    try:
-        a, b = (float(x) for x in str(text).split("/"))
-        f = Fraction(a).limit_denominator(1000) / Fraction(b).limit_denominator(1000)
-    except (ValueError, ZeroDivisionError):
-        return None
-    if f <= 0 or f == 1 or f.numerator > 50 or f.denominator > 50:
-        return None
-    return float(f)
-
-
-def collect_splits(workers: int = 8) -> None:
-    """Official split list per mapped code (one EODHD call each)."""
-    from concurrent.futures import ThreadPoolExecutor
-    codes = store.load_table("bt_cik_map").dropna(subset=["cik"])["code"].tolist()
-
-    def one(c):
-        try:
-            return [(c, r["date"], r["split"]) for r in eodhd.get(f"splits/{c}.US", **{"from": "2000-01-01"})]
-        except Exception as e:
-            log.warning("splits %s: %s", c, eodhd.mask(e))
-            return []
-    rows = []
-    with ThreadPoolExecutor(workers) as pool:
-        for i, r in enumerate(pool.map(one, codes), 1):
-            rows += r
-            if i % 1000 == 0:
-                log.info("Splits: %d / %d codes", i, len(codes))
-    d = pd.DataFrame(rows, columns=["code", "date", "split"])
-    d["date"] = pd.to_datetime(d["date"])
-    d["factor"] = d["split"].map(real_split)
-    store.save_table(d, "bt_splits_eodhd")
-    log.info("Splits: %d events, %d real splits, %d spin-offs / odd ratios left out",
-             len(d), d["factor"].notna().sum(), d["factor"].isna().sum())
-
-
-def split_events(p: pd.DataFrame) -> pd.DataFrame:
-    """Splits from the jump in adjusted / raw close (a k:1 split multiplies
-    it by k; dividends move it by a few percent at most)."""
-    g = p["adj_close"] / p["close"]
-    jump = g / g.groupby(p["code"]).shift()
-    ev = p.loc[(jump > 1.25) | (jump < 0.8), ["code", "date"]].copy()
-    ev["factor"] = jump[ev.index]
-    return ev
-
-
-def price_panel() -> None:
-    """Month-end and week-end prices per CIK (the most traded code of the
-    CIK on that day), 63-day median dollar volume and a split index: shares
-    reported on date d are worth shares x split_index(t) / split_index(d)."""
-    import numpy as np
-    m = store.load_table("bt_cik_map").dropna(subset=["cik"])
-    code_cik = m.set_index("code")["cik"].astype(int)
-    p = store.load_table("bt_prices")
-    p["code"] = p["code"].astype(str)
-    p = p[p["code"].isin(code_cik.index) & (p["close"] > 0)].sort_values(["code", "date"])
-    p["cik"] = p["code"].map(code_cik)
-    ev = split_events(p)
-    store.save_table(ev, "bt_splits")
-    f = pd.Series(1.0, index=p.index)
-    f[ev.index] = ev["factor"].values
-    p["split_index"] = np.exp(np.log(f).groupby(p["code"]).cumsum())
-    p["dv"] = p["close"] * p["volume"]
-    p["dv63"] = p.groupby("code")["dv"].transform(lambda s: s.rolling(63, min_periods=20).median())
     p = p.sort_values(["cik", "date", "dv63"]).drop_duplicates(["cik", "date"], keep="last")
     cols = ["cik", "code", "date", "close", "adj_close", "dv63", "split_index"]
     month = p[cols].assign(m=p["date"].dt.to_period("M")).sort_values("date") \
@@ -438,7 +297,13 @@ def raw_market_cap(snap: pd.DataFrame, week: pd.DataFrame) -> pd.Series:
     between the period end and the price date (same code only). snap needs
     cik, period_end, code, price, split_index."""
     from . import metrics as M
-    shares = M.first_of(snap, "shares_outstanding_bs", "q_shares_diluted_avg", "ttm_shares_diluted_avg")
+    # balance-sheet shares are the most recent count, but sometimes another
+    # entity's (PSEG: a subsidiary's 132M vs 499M): used only within 25%
+    # of the diluted average (the EPS denominator), else that average
+    dil = M.first_of(snap, "q_shares_diluted_avg", "ttm_shares_diluted_avg")
+    bs = M.col(snap, "shares_outstanding_bs")
+    agree = (bs / dil).between(0.8, 1.25)
+    shares = bs.where(agree | dil.isna(), dil)
     w = week[["cik", "code", "date", "split_index"]].rename(
         columns={"code": "code_then", "split_index": "split_then"}).sort_values("date")
     w["cik"] = w["cik"].astype("int64")
@@ -472,6 +337,10 @@ def snapshot(as_of: pd.Timestamp, full: pd.DataFrame, info: pd.DataFrame, month:
     px = px[(px["date"] >= as_of - pd.Timedelta(days=10)) & (px["dv63"] >= 1e6)]
     snap = M.latest_as_of(full[full["cik"].isin(px["cik"])], as_of)
     snap = snap[snap["available_date"] >= as_of - pd.Timedelta(days=STALE_DAYS)]
+    # a report from before the listing has the pre-IPO share count: wait
+    # for the first report after the first trading day
+    first_trade = month.groupby("cik")["date"].min()
+    snap = snap[snap["period_end"] >= snap["cik"].map(first_trade) - pd.Timedelta(days=31)]
     snap = snap.merge(px.rename(columns={"date": "price_date", "close": "price",
                                          "dv63": "avg_dollar_volume"}), on="cik")
     snap = snap.merge(info[["cik", "name", "sector", "sub_industry", "foreign_filer"]], on="cik")
