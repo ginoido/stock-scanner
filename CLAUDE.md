@@ -866,6 +866,13 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    buyer), control plan (unit tests with See's / FlightSafety numbers, 20
    hand-checked companies, backtest as control). Funder text came as a
    Word upload (10 rules) and its lessons are in part A.
+   v2.1 (2026-12-02): the two YouTube transcripts (Brian Feroldi, not
+   Buffett) uploaded as Word files: added company life-cycle stage (5
+   phases, step 1 + certainty score), own-history multiple bands as a
+   check (step 8), 5 balance-sheet rules of thumb as signals with caveats
+   (leases, treasury stock; step 5). NOT adopted: "Buffett uses only
+   multiples, no DCF" (his own definition is discounted cash; the point
+   is a large margin of safety). Still waiting for the user's approval.
    Network: added hosts www.berkshirehathaway.com, berkshirehathaway.com,
    www.oldschoolvalue.com, stablebread.com, dividend-line.com,
    www.wiseacademy.co.il, deepvalue.co.il, www.funder.co.il,
