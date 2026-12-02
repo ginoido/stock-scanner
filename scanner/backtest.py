@@ -247,7 +247,7 @@ KEEP = ["as_of", "cik", "code", "name", "sector", "sub_industry", "foreign_filer
         "available_date", "market_cap", "price", "avg_dollar_volume", "fair_value_low",
         "fair_value_base", "fair_value_high", "upside", "range_width", "model", "needs_review",
         "review_reason", "warnings", "rankable", "beta_raw", "cost_of_equity", "wacc",
-        "piotroski", "altman_z", "beneish_m", "fcf_yield", "earnings_yield", "pb", "ev_ebitda",
+        "piotroski_f", "altman_z", "beneish_m", "fcf_yield", "earnings_yield", "pb", "ev_ebitda",
         "revenue_cagr_3y", "net_margin_3y", "roe"]
 STALE_DAYS = 450        # no statements for ~15 months: company stopped filing
 
@@ -427,138 +427,186 @@ CHEAP, EXPENSIVE = 0.15, -0.15     # |upside| below 15%: "fair", no call made
 SPLIT_YEAR = 2019                  # train on as_of < 2019, test on 2019+
 
 
+def total_return_index() -> pd.DataFrame:
+    """Monthly total-return index per CIK. EODHD's adjusted close has rare
+    glitches (Caleres 2019: x2,000 in a year), so each month's step is
+    checked against the split-adjusted raw close: when they differ by more
+    than 20% (no dividend does that) the raw step is used. A month where
+    the CIK changed code (another security) counts as 0%."""
+    import numpy as np
+    m = store.load_table("bt_prices_month").sort_values(["cik", "date"]).reset_index(drop=True)
+    same = m["cik"].eq(m["cik"].shift()) & m["code"].eq(m["code"].shift())
+    r_adj = np.log(m["adj_close"] / m["adj_close"].shift())
+    r_raw = np.log(m["close"] * m["split_index"] / (m["close"] * m["split_index"]).shift())
+    bad = (r_adj - r_raw).abs() > np.log(1.2)
+    step = r_adj.where(~bad, r_raw).where(same, 0.0)
+    step = step.where(m["cik"].eq(m["cik"].shift()), 0.0)
+    m["tri"] = np.exp(step.groupby(m["cik"]).cumsum())
+    m["m"] = m["date"].dt.to_period("M")
+    log.info("Total return index: %d monthly steps, %d adjusted-close glitches replaced",
+             int(same.sum()), int((bad & same).sum()))
+    return m[["cik", "m", "date", "tri"]]
+
+
 def forward_returns() -> pd.DataFrame:
-    """Total return (adjusted close) from each valuation date to 6 / 12 / 24
-    months later, and the same for SPY and the sector ETF. A company that
-    left the exchange before the horizon: return to its last price
+    """Total return from each valuation date to 6 / 12 / 24 months later,
+    vs SPY, the sector ETF and the median stock of the same date. A company
+    that left the exchange before the horizon: return to its last price
     (`delisted_before_<h>m`; the delisting price is a limitation)."""
     import numpy as np
     v = store.load_table("bt_valuations")
-    month = store.load_table("bt_prices_month", columns=["cik", "date", "adj_close"])
-    month["m"] = month["date"].dt.to_period("M")
-    px = month.set_index(["cik", "m"])["adj_close"]
-    last = month.sort_values("date").groupby("cik").tail(1).set_index("cik")
+    t = total_return_index()
+    px = t.set_index(["cik", "m"])["tri"]
+    last = t.groupby("cik").tail(1).set_index("cik")
     b = store.load_table("bt_benchmarks")
     b["code"] = b["code"].astype(str)
     b["m"] = b["date"].dt.to_period("M")
     bpx = b.sort_values("date").groupby(["code", "m"])["adj_close"].last()
     v["m"] = v["as_of"].dt.to_period("M")
     p0 = px.reindex(pd.MultiIndex.from_arrays([v["cik"], v["m"]])).values
-    etf = v["sector"].map(SECTOR_ETF)
+    etf = v["sector"].map(SECTOR_ETF).fillna("SPY")
     today = pd.Timestamp.today().to_period("M")
     for h in HORIZONS:
         mh = v["m"] + h
         ph = px.reindex(pd.MultiIndex.from_arrays([v["cik"], mh])).values
         gone = np.isnan(ph) & (mh <= today - 1).values & \
-            (v["cik"].map(last["date"]).dt.to_period("M") < mh).values
-        ph = np.where(gone, v["cik"].map(last["adj_close"]).values, ph)
+            (v["cik"].map(last["m"]) < mh).values
+        ph = np.where(gone, v["cik"].map(last["tri"]).values, ph)
         v[f"ret_{h}m"] = ph / p0 - 1
         v[f"delisted_before_{h}m"] = gone
         spy0 = bpx.reindex(pd.MultiIndex.from_arrays([["SPY"] * len(v), v["m"]])).values
         spyh = bpx.reindex(pd.MultiIndex.from_arrays([["SPY"] * len(v), mh])).values
         v[f"spy_{h}m"] = spyh / spy0 - 1
-        e0 = bpx.reindex(pd.MultiIndex.from_arrays([etf.fillna("SPY"), v["m"]])).values
-        eh = bpx.reindex(pd.MultiIndex.from_arrays([etf.fillna("SPY"), mh])).values
+        e0 = bpx.reindex(pd.MultiIndex.from_arrays([etf, v["m"]])).values
+        eh = bpx.reindex(pd.MultiIndex.from_arrays([etf, mh])).values
         v[f"sector_{h}m"] = eh / e0 - 1
         v[f"excess_{h}m"] = v[f"ret_{h}m"] - v[f"spy_{h}m"]
         v[f"excess_sector_{h}m"] = v[f"ret_{h}m"] - v[f"sector_{h}m"].fillna(v[f"spy_{h}m"])
+        # the typical stock: median return of all valued stocks that month
+        v[f"vs_median_{h}m"] = v[f"ret_{h}m"] - v.groupby("as_of")[f"ret_{h}m"].transform("median")
     store.save_table(v.drop(columns="m"), "bt_returns")
     log.info("Forward returns: %d rows; 12m known for %d", len(v), v["ret_12m"].notna().sum())
     return v
+
+
+MODEL_FEATURES = ["log_value_ratio", "range_width", "n_warnings", "log_mcap", "family", "sector_code",
+                  "piotroski_f", "fcf_yield", "earnings_yield", "pb", "revenue_cagr_3y",
+                  "net_margin_3y", "beta_raw"]
 
 
 def features(v: pd.DataFrame) -> pd.DataFrame:
     import numpy as np
     from .valuation import model_family
     x = pd.DataFrame(index=v.index)
-    up = v["upside"].clip(-0.9, 3)
-    x["log_value_ratio"] = np.log1p(up)            # log(fair value / market cap)
+    x["log_value_ratio"] = np.log1p(v["upside"].clip(-0.95, 5))   # log(fair value / market cap)
+    x["range_width"] = v["range_width"].clip(0, 5)
+    w = v["warnings"].fillna("").astype(str)
+    x["n_warnings"] = w.str.count(",") + w.ne("")
     x["log_mcap"] = np.log(v["market_cap"].clip(lower=1e8))
-    x["range_width"] = v["range_width"].clip(0, 5).fillna(1)
-    x["n_warnings"] = v["warnings"].fillna("").str.count(",") + v["warnings"].fillna("").ne("")
-    fam = v["sub_industry"].map(model_family).fillna("other")
-    for f in ("dcf", "excess_return", "relative_only"):
-        x["fam_" + f] = (fam == f).astype(float)
-    for sec in SECTOR_ETF:
-        x["sec_" + sec[:12]] = (v["sector"] == sec).astype(float)
-    return x
+    fam = v["sub_industry"].map(model_family)
+    x["family"] = fam.map({"dcf": 0, "excess_return": 1, "relative_only": 2}).astype(float)
+    x["sector_code"] = v["sector"].map({s: i for i, s in enumerate(SECTOR_ETF)}).astype(float)
+    for c in ("piotroski_f", "fcf_yield", "earnings_yield", "pb", "revenue_cagr_3y", "net_margin_3y",
+              "beta_raw"):
+        x[c] = pd.to_numeric(v[c], errors="coerce").clip(-50, 50) if c in v else np.nan
+    return x[MODEL_FEATURES]
 
 
-def calibrate(h: int = 12) -> dict:
-    """Probability that a stock beats SPY over h months, from its valuation
-    (logistic regression on the value gap and context; isotonic on the gap
-    alone as a check). Trained on as_of < SPLIT_YEAR, tested on later years
-    (out of sample), then refit on all years for today's list."""
+TARGETS = {"median": "vs_median", "spy": "excess"}
+
+
+def _model():
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    # shallow trees, big leaves: the signal is weak, overfitting is the risk
+    return HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=200,
+                                          min_samples_leaf=2000, l2_regularization=1.0,
+                                          categorical_features=[MODEL_FEATURES.index("family"),
+                                                                MODEL_FEATURES.index("sector_code")],
+                                          random_state=0)
+
+
+def calibrate(h: int = 12, target: str = "median") -> dict:
+    """Probability that a stock beats the median stock (or SPY) over h
+    months, from its valuation and context. Gradient-boosted trees, then an
+    isotonic map so the probabilities are calibrated. Out-of-sample test:
+    train on dates up to SPLIT_YEAR minus h months (no overlap with the test
+    period's returns), test on SPLIT_YEAR+. Finally refit on all years."""
     import json
+    import pickle
     import numpy as np
     from sklearn.isotonic import IsotonicRegression
-    from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import brier_score_loss, roc_auc_score
+    col = f"{TARGETS[target]}_{h}m"
     v = store.load_table("bt_returns")
-    v = v[v["rankable"] & v[f"excess_{h}m"].notna()].copy()
-    v["y"] = (v[f"excess_{h}m"] > 0).astype(int)
+    v = v[v["rankable"] & v[col].notna() & (v["as_of"] >= "2012-01-01")].reset_index(drop=True)
+    v["y"] = (v[col] > 0).astype(int)
     X = features(v)
-    tr = (v["as_of"].dt.year < SPLIT_YEAR).values
-    te = ~tr & (v["as_of"] <= pd.Timestamp.today() - pd.DateOffset(months=h)).values
-    logit = LogisticRegression(C=1.0, max_iter=2000).fit(X[tr], v["y"][tr])
-    iso = IsotonicRegression(out_of_bounds="clip", y_min=0.01, y_max=0.99) \
-        .fit(X.loc[tr, "log_value_ratio"], v["y"][tr])
-    p_l = logit.predict_proba(X[te])[:, 1]
-    p_i = iso.predict(X.loc[te, "log_value_ratio"])
-    base = v["y"][tr].mean()
-    yt = v["y"][te]
-    rep = {"horizon_months": h, "train_rows": int(tr.sum()), "test_rows": int(te.sum()),
-           "train_base_rate": round(float(base), 4), "test_base_rate": round(float(yt.mean()), 4),
+    split = pd.Timestamp(f"{SPLIT_YEAR}-01-01")
+    tr = (v["as_of"] < split - pd.DateOffset(months=h)).values
+    te = (v["as_of"] >= split).values
+    # model on the older 2/3 of training, isotonic map on the newer 1/3
+    cut = v.loc[tr, "as_of"].quantile(0.67)
+    fit, cal = tr & (v["as_of"] <= cut).values, tr & (v["as_of"] > cut).values
+    mdl = _model().fit(X[fit], v["y"][fit])
+    iso = IsotonicRegression(out_of_bounds="clip", y_min=0.02, y_max=0.98) \
+        .fit(mdl.predict_proba(X[cal])[:, 1], v["y"][cal])
+    p = iso.predict(mdl.predict_proba(X[te])[:, 1])
+    yt = v["y"][te].values
+    base = float(v["y"][tr].mean())
+    rep = {"horizon_months": h, "target": target, "train_rows": int(tr.sum()), "test_rows": int(te.sum()),
+           "train_base_rate": round(base, 4), "test_base_rate": round(float(yt.mean()), 4),
            "brier_base": round(float(brier_score_loss(yt, np.full(len(yt), base))), 4),
-           "brier_logit": round(float(brier_score_loss(yt, p_l)), 4),
-           "brier_isotonic": round(float(brier_score_loss(yt, p_i)), 4),
-           "auc_logit": round(float(roc_auc_score(yt, p_l)), 4),
-           "auc_isotonic": round(float(roc_auc_score(yt, p_i)), 4)}
-    # calibration table on the test years: predicted vs actual by decile
-    t = pd.DataFrame({"p": p_l, "y": yt.values, "ex": v.loc[te, f"excess_{h}m"].values})
-    t["bin"] = pd.qcut(t["p"], 10, duplicates="drop")
-    rep["calibration"] = [{"pred": round(float(g["p"].mean()), 3), "actual": round(float(g["y"].mean()), 3),
-                           "median_excess": round(float(g["ex"].median()), 4), "n": int(len(g))}
-                          for _, g in t.groupby("bin", observed=True)]
-    # simple view: hit rate by upside bucket, all years
-    b = pd.cut(v["upside"], [-1, -0.5, -0.3, -0.15, 0.15, 0.3, 0.5, 1, 3])
-    rep["by_upside"] = [{"bucket": str(k), "n": int(len(g)), "beat_spy": round(float(g["y"].mean()), 3),
-                         "median_excess": round(float(g[f"excess_{h}m"].median()), 4)}
-                        for k, g in v.groupby(b, observed=True)]
-    rep["by_year_cheap_vs_expensive"] = [
-        {"year": int(y), "cheap_beat": round(float(g.loc[g["upside"] > CHEAP, "y"].mean()), 3),
-         "expensive_beat": round(float(g.loc[g["upside"] < EXPENSIVE, "y"].mean()), 3),
-         "n": int(len(g))} for y, g in v.groupby(v["as_of"].dt.year)]
-    # refit on everything for today's list
-    final = LogisticRegression(C=1.0, max_iter=2000).fit(X, v["y"])
-    rep["coefficients"] = dict(zip(X.columns, [round(float(c), 4) for c in final.coef_[0]]))
-    import pickle
+           "brier_model": round(float(brier_score_loss(yt, p)), 4),
+           "auc_model": round(float(roc_auc_score(yt, p)), 4),
+           "auc_upside_only": round(float(roc_auc_score(yt, v.loc[te, "upside"])), 4)}
+    t = pd.DataFrame({"p": p, "y": yt, "ret": v.loc[te, col].values})
+    t["bin"] = pd.qcut(t["p"].rank(method="first"), 5, labels=False)
+    rep["test_by_quintile"] = [{"pred": round(float(g["p"].mean()), 3), "actual": round(float(g["y"].mean()), 3),
+                                "median_vs_target": round(float(g["ret"].median()), 4), "n": int(len(g))}
+                               for _, g in t.groupby("bin")]
+    b = pd.cut(v["upside"], [-1, -0.5, -0.3, -0.15, 0.15, 0.3, 0.5, 1, 3, 1e9])
+    rep["by_upside_all_years"] = [{"bucket": str(k), "n": int(len(g)), "beat": round(float(g["y"].mean()), 3),
+                                   "median_vs_target": round(float(g[col].median()), 4)}
+                                  for k, g in v.groupby(b, observed=True)]
+    rep["by_year"] = [{"year": int(y), "cheap_beat": round(float(g.loc[g["upside"] > CHEAP, "y"].mean()), 3),
+                       "expensive_beat": round(float(g.loc[g["upside"] < EXPENSIVE, "y"].mean()), 3),
+                       "n": int(len(g))} for y, g in v.groupby(v["as_of"].dt.year)]
+    # final model on all years (isotonic on the newest third)
+    cut = v["as_of"].quantile(0.67)
+    fit_all, cal_all = (v["as_of"] <= cut).values, (v["as_of"] > cut).values
+    final = _model().fit(X[fit_all], v["y"][fit_all])
+    iso_f = IsotonicRegression(out_of_bounds="clip", y_min=0.02, y_max=0.98) \
+        .fit(final.predict_proba(X[cal_all])[:, 1], v["y"][cal_all])
     store.raw_path("backtest").mkdir(parents=True, exist_ok=True)
-    pickle.dump({"model": final, "columns": list(X.columns)},
-                open(store.raw_path("backtest", f"logit_{h}m.pkl"), "wb"))
-    json.dump(rep, open(store.raw_path("backtest", f"report_{h}m.json"), "w"), indent=1)
-    log.info("Calibration %dm: %s", h, {k: rep[k] for k in list(rep)[:11]})
+    pickle.dump({"model": final, "iso": iso_f, "columns": MODEL_FEATURES},
+                open(store.raw_path("backtest", f"model_{target}_{h}m.pkl"), "wb"))
+    json.dump(rep, open(store.raw_path("backtest", f"report_{target}_{h}m.json"), "w"), indent=1)
+    log.info("Calibration %s %dm: %s", target, h, {k: rep[k] for k in list(rep)[:10]})
     return rep
 
 
 def probabilities(snap: pd.DataFrame | None = None, save: bool = True) -> pd.DataFrame:
-    """Adds to today's valuation: p_beat_spy_<h>m and p_call_right_<h>m (the
-    chance the cheap / expensive call is right; NaN for 'fair')."""
+    """Adds to today's valuation p_beat_<target>_<h>m (chance to beat the
+    median stock / SPY) and p_call_right_<h>m: the chance that the cheap or
+    expensive call is right against the median stock (NaN for 'fair')."""
     import pickle
     import numpy as np
     s = store.load_table("valuation_latest") if snap is None else snap
+    ok = s["rankable"].fillna(False).astype(bool)
+    X = features(s)
     for h in HORIZONS:
-        path = store.raw_path("backtest", f"logit_{h}m.pkl")
-        if not path.exists():
-            continue
-        m = pickle.load(open(path, "rb"))
-        X = features(s)[m["columns"]]
-        ok = X.notna().all(axis=1) & s["rankable"].fillna(False).astype(bool)
-        p = pd.Series(np.nan, index=s.index)
-        p[ok] = m["model"].predict_proba(X[ok])[:, 1]
-        s[f"p_beat_spy_{h}m"] = p
-        s[f"p_call_right_{h}m"] = np.where(s["upside"] > CHEAP, p,
-                                           np.where(s["upside"] < EXPENSIVE, 1 - p, np.nan))
+        for target in TARGETS:
+            path = store.raw_path("backtest", f"model_{target}_{h}m.pkl")
+            if not path.exists():
+                continue
+            m = pickle.load(open(path, "rb"))
+            p = pd.Series(np.nan, index=s.index)
+            p[ok] = m["iso"].predict(m["model"].predict_proba(X.loc[ok, m["columns"]])[:, 1])
+            s[f"p_beat_{target}_{h}m"] = p
+        if f"p_beat_median_{h}m" in s:
+            p = s[f"p_beat_median_{h}m"]
+            s[f"p_call_right_{h}m"] = np.where(s["upside"] > CHEAP, p,
+                                               np.where(s["upside"] < EXPENSIVE, 1 - p, np.nan))
     if save and snap is None:
         store.save_table(s, "valuation_latest")
     return s
@@ -567,7 +615,8 @@ def probabilities(snap: pd.DataFrame | None = None, save: bool = True) -> pd.Dat
 def run_calibration() -> None:
     forward_returns()
     for h in HORIZONS:
-        calibrate(h)
+        for target in TARGETS:
+            calibrate(h, target)
     probabilities()
 
 

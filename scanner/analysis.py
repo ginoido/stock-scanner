@@ -338,6 +338,9 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
         snap.loc[snap["fx_missing"], c] = np.nan
     snap["rankable"] = snap["fair_value_base"].notna() & ~snap["needs_review"].fillna(False).astype(bool)
     snap["as_of"] = as_of
+    # stage 3: calibrated chance that the cheap / expensive call is right
+    from . import backtest
+    snap = backtest.probabilities(snap, save=False)
     log.info("Valued %d of %d companies (rf %.2f%%, ERP %.2f%%)",
              snap["fair_value_base"].notna().sum(), len(snap), rf * 100, erp * 100)
     if save:

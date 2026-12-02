@@ -34,8 +34,9 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (45 pass) and `python -m scanner analyze`
-   (last run 2026-12-01 evening: "Valued 2737 of 3099").
+5. Check: `python -m pytest -q` (49 pass) and `python -m scanner analyze`
+   (last run 2026-12-02: "Valued 2737 of 3099"; it also adds the stage 3
+   probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
    2026-12-02 (cancel Fundamentals around 2027-01-02). The key goes in the
    environment variable `SCANNER_EODHD_API_KEY` (set by the user in the
@@ -684,7 +685,8 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
        shrinking business. Terminal growth is now own 3-year growth + 2%,
        between 0 and 3% (`valuation.dcf`). TAP +209% -> +114% (rest is P/E
        vs peers; the market prices beer-volume decline).
-3. Backtest and probabilities (needs EODHD purchase; pre-2009 statements via
+3. Backtest and probabilities — **built 2026-12-02** (see "Backtest built"
+   below; results weak, discuss next steps with the user). (Needed EODHD purchase; pre-2009 statements via
    Claude API extraction, ~$100-150 one-time, needs a higher spend cap).
    Stage 3 plan given to the user 2026-12-01 (waiting for OK): (1) buy EODHD
    EOD All World ($20/month), key via secure form; prices incl. delisted
@@ -742,8 +744,89 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      equity; cash definitions VIV, JOYY, FINV), 3 missing in EODHD (NTB).
      Claude's interim numbers confirmed.
    - ~1,200 of 100,000 daily calls used for the checks.
-   - NEXT: backtest plan (prices table incl. delisted, SEC facts of
-     delisted companies, monthly valuation as of past dates) -> user's OK.
+   **Backtest built and run 2026-12-02 (user approved the plan)** —
+   `scanner/backtest.py`, `python -m scanner backtest <action>`, run in this
+   order (all free; ~1.5 h in all; EODHD ~35,000 calls):
+   1. `prices`: EODHD daily close / adjusted close / volume since 2007 for
+      22,599 US common-stock codes (5,873 listed, 16,726 delisted) ->
+      `bt_prices` (33.7M rows, 18,249 codes with data, 400 MB) + SPY and
+      sector ETFs `bt_benchmarks`. Resumable (parts + done.json). Rate
+      limiter 800 calls/min (EODHD limit 1,000/min; HTTP 429 seen before).
+   2. `map`: code -> SEC CIK (`bt_cik_map`) for 10,697 codes that ever
+      traded > $1M a day since mid-2009: by SEC ticker file 4,458 (listed),
+      by company name vs every name used in SEC `xbrl.idx` 2009-2026
+      (`bt_xbrl_filers`) with filing dates overlapping the trading span
+      4,279 (hand check 15/15 right), ambiguous 93, not found 1,960 (1,568
+      plausible stocks; mostly small; rest units / warrants / odd foreign
+      lines). LIMITATION: the unmatched are missing from the backtest
+      (some survivorship bias). Fix later: EODHD fundamentals General.CIK
+      for those delisted 2019+.
+   3. `sec`: SEC profiles / filings / facts for 4,498 companies not in
+      today's data -> `sec_profiles_bt`, `sec_filings_bt`, `sec_facts_bt`
+      (`sec.collect_companies(..., suffix="_bt")`); 20 min.
+   4. `fundamentals`: point-in-time statements for them ->
+      `fundamentals_pit_bt` (131,546 company-periods, 4,384 companies).
+   5. `splits`: EODHD official split list -> `bt_splits_eodhd`. EODHD also
+      books SPIN-OFFS as splits (Corteva 2026 "1333/200"): only clean
+      ratios kept (`real_split`, reduced num/den <= 50): 5,302 of 6,329.
+   6. `panel`: month-end and week-end price per CIK (most traded code),
+      63-day median dollar volume, split index -> `bt_prices_month`,
+      `bt_prices_week` (7,605 companies).
+   7. `run`: valuation at each month end 2010-01 .. 2026-11 with the SAME
+      code as `analyze` (`snapshot`): statements from fundamentals_pit (as
+      first published, by available_date; stale > 450 days dropped), no
+      analysts' consensus (history growth), no captive / oil / KPI / trial
+      data (only exist for today), universe = dollar volume > $1M and
+      market cap > $300M at that date. Market cap = shares x split ratio x
+      price; shares = balance-sheet count only when within 25% of the
+      diluted average (PSEG tagged a subsidiary's 132M), else the diluted
+      average; ADR / share-class ratio from today (foreign filers always,
+      others only if > 30% from 1; foreign filers without one are left
+      out); new listings wait for the first report after the IPO; market
+      caps with daily turnover < 0.001% dropped (XBRL scale errors, RPAY).
+      Check vs today: 87% within 20% of today's market cap one month
+      apart, 0.4% off by > 2x; upside rank correlation 0.86.
+      -> `bt_valuations` (459k rows). Coverage: 2010 only ~70 valued,
+      2011 ~480 (XBRL was new; small companies from mid-2011), 2012+
+      1,500-2,300 a month. Results are used from 2012.
+   8. `calibrate`: `bt_returns` (6 / 12 / 24-month total return; EODHD
+      adjusted-close glitches replaced by the split-adjusted raw step when
+      they differ > 20%: 1,720 monthly steps, e.g. Caleres x2,000; a company
+      delisted before the horizon gets its last price). Targets: beat the
+      MEDIAN stock of the same month (main) and beat SPY. Model: shallow
+      gradient-boosted trees (value gap, range width, warnings, size,
+      model family, sector, Piotroski, FCF / earnings yield, P/B, 3-y
+      growth, margin, beta) + isotonic map; trained on dates < 2019 minus
+      the horizon, tested on 2019+ (out of sample), then refit on all.
+      Models / reports in `data/raw/backtest/` (model_*.pkl,
+      report_*.json). `analyze` adds to valuation_latest:
+      p_beat_median_<h>m, p_beat_spy_<h>m, p_call_right_<h>m (cheap call:
+      P(beat median); expensive: 1 - P; NaN when |upside| < 15%).
+   **RESULTS (honest)**: the valuation signal is WEAK.
+   - 12 months vs the median stock (2012-2025, rankable): upside < -50%
+     beat it 48.4% (so "expensive" right 51.6%); -15..+15% 52.9%; cheap
+     +15..+100% 52-53%; > +100% 50.9%. Median gap cheap vs very expensive
+     ~3 pp a year (24 months: ~7.5 pp). The signal is mostly "avoid the
+     very expensive"; "cheap" is no better than "fair".
+   - Out of sample (2019+): AUC 0.52 (12m), 0.54 (24m, upside alone);
+     the model's top fifth beat the median 54.9% vs 50.2% for the bottom
+     fifth (12m); probabilities calibrated but close to 50% (today's
+     p_call_right_12m: median 0.50, range 0.38-0.71).
+   - By year: value worked 2012-13 and 2020-22, failed 2015-2019 (growth
+     years) — like the known value factor.
+   - vs SPY: most stocks lose to SPY (12m base rate 40-46%: giant stocks
+     drove it); cheap 44% vs expensive 41%.
+   - Model views checked: needs_review > +300% beat median 51.6%, < -90%
+     47.2%; far_below_price (Tesla-like) 45.7% (expensive call right);
+     very_high_fcf_yield (GM-like) 52.4%; auto makers > +30% cheap 49.2%
+     (no edge: the GM / Toyota "cheap" view is not confirmed); median
+     upside was -4% .. -15% every year in the past too -> a model offset,
+     not a market signal (the probability already corrects for it).
+   - OPEN ideas to strengthen (need the user's decision): combine with
+     price momentum / technicals (stage 4), sector-relative value,
+     quality (Piotroski, accruals) as separate signals, re-centre upside
+     by the month's median, the 1,568 unmatched codes, pre-2012 via EODHD
+     fundamentals (less reliable).
 4. Technical analysis: today, this week, 2 weeks, 1 month, 6 months, 2 years;
    direction, target / price range, probability, if-then scenarios; macro and
    earnings days widen the range. Also for indices and sector ETFs.

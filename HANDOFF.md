@@ -37,7 +37,7 @@ pip install -r requirements.txt
 python -m scanner pull            # all data from the private R2 bucket (~1 GB, < 1 min)
 python -m scanner status          # lists valuation_latest, fundamentals_latest, prices_daily...
 python -m pytest -q               # 45 tests, all pass
-python -m scanner analyze         # expect about "Valued 2737 of 3099"
+python -m scanner analyze         # expect about "Valued 2737 of 3099" (+ stage 3 probabilities)
 ```
 - `pull` / `push` use the Cloudflare token saved as a network secret for
   api.cloudflare.com on the environment `stock-scanner` (the proxy adds it).
@@ -118,7 +118,13 @@ grep -- "--- daily\|FAILED\|Traceback\|Daily update done" daily.log
      the user and record it (find another source later, stage 5);
    - cross-check the foreign filers' interim numbers Claude read from 6-Ks
      (`sec_facts_interim`) against EODHD fundamentals.
-3. **Plan the backtest with the user's OK, then build it** (plan agreed
+3. DONE 2026-12-02 — backtest built and run (`scanner/backtest.py`,
+   CLAUDE.md "Backtest built"). Result: weak signal (12m: expensive call
+   right ~52%, cheap ~52-53%; out-of-sample AUC 0.52-0.54). Probabilities
+   per stock are in valuation_latest (p_call_right_6m/12m/24m...).
+   NEXT: tell the user, decide how to strengthen (momentum / technicals =
+   stage 4, quality signals, re-centred upside, unmatched delisted codes).
+   Original plan text: **Plan the backtest with the user's OK, then build it** (plan agreed
    2026-12-01, see CLAUDE.md stage 3):
    - new source module (e.g. `scanner/sources/eodhd.py`) + tables:
      `prices_eodhd` (incl. delisted), `universe_history` (who was listed,

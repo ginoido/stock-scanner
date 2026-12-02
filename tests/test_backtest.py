@@ -20,3 +20,11 @@ def test_split_events_per_code():
                       "date": pd.to_datetime(["2020-01-01", "2020-01-02"] * 2),
                       "close": [10.0, 10.0, 1.0, 1.0], "adj_close": [10.0, 10.0, 5.0, 5.0]})
     assert B.split_events(p).empty     # different codes are not compared
+
+
+def test_real_split_drops_spin_offs():
+    assert B.real_split("8.000000/1.000000") == 8.0
+    assert B.real_split("1.000000/10.000000") == 0.1
+    assert B.real_split("3.000000/2.000000") == 1.5
+    assert B.real_split("1333.000000/200.000000") is None     # Corteva spin-off
+    assert B.real_split("bad") is None
