@@ -1,0 +1,22 @@
+import numpy as np
+import pandas as pd
+
+from scanner import backtest as B
+
+
+def test_split_events_finds_split_not_dividend():
+    d = pd.date_range("2020-08-25", periods=6, freq="B")
+    close = [500.0, 499.0, 499.2, 129.0, 128.0, 127.0]    # 4:1 split on day 4
+    adj = [124.0, 123.75, 123.8, 129.0, 128.0, 126.0]      # small dividend on day 6
+    p = pd.DataFrame({"code": "AAPL", "date": d, "close": close, "adj_close": adj})
+    ev = B.split_events(p)
+    assert len(ev) == 1
+    assert ev["date"].iloc[0] == d[3]
+    assert abs(ev["factor"].iloc[0] - 4.0) < 0.05
+
+
+def test_split_events_per_code():
+    p = pd.DataFrame({"code": ["A", "A", "B", "B"],
+                      "date": pd.to_datetime(["2020-01-01", "2020-01-02"] * 2),
+                      "close": [10.0, 10.0, 1.0, 1.0], "adj_close": [10.0, 10.0, 5.0, 5.0]})
+    assert B.split_events(p).empty     # different codes are not compared

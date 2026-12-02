@@ -29,6 +29,7 @@
     python -m scanner oil xbrl|run|build                     # oil & gas reserves
     python -m scanner interim prepare|run|build              # foreign filers' 6-K results
     python -m scanner kpi test|run|build                     # operating KPIs from filing text
+    python -m scanner backtest prices|map|sec|fundamentals|run|calibrate   # stage 3 (backtest.py)
 """
 from __future__ import annotations
 
@@ -251,6 +252,11 @@ def cmd_claude_daily(args):
     claude_daily.run(dry=args.action == "dry")
 
 
+def cmd_backtest(args):
+    from . import backtest
+    backtest.run(args.action)
+
+
 def cmd_push(args):
     from . import cloud
     cloud.push()
@@ -285,6 +291,7 @@ COMMANDS = {
     "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim,
     "snapshot": cmd_snapshot, "restore": cmd_restore,
     "push": cmd_push, "pull": cmd_pull, "daily": cmd_daily, "kpi": cmd_kpi, "claude-daily": cmd_claude_daily,
+    "backtest": cmd_backtest,
 }
 
 

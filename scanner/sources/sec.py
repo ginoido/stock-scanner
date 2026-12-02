@@ -133,7 +133,7 @@ def company_facts(cik: int) -> pd.DataFrame:
     return parse_company_facts(resp.json())
 
 
-def collect_companies(ciks: list[int], workers: int = 6) -> None:
+def collect_companies(ciks: list[int], workers: int = 6, suffix: str = "") -> None:
     """Profiles, filings lists and XBRL facts for each company. Facts are
     written to disk as they come (a temporary file, swapped in at the end):
     holding ~15M rows in memory and concatenating them got the process
@@ -141,7 +141,8 @@ def collect_companies(ciks: list[int], workers: int = 6) -> None:
     import pyarrow as pa
     import pyarrow.parquet as pq
     profiles, filings = [], []
-    tmp = store.table_path("sec_facts").with_suffix(".tmp.parquet")
+    # suffix: the backtest keeps companies outside today's list apart ("_bt")
+    tmp = store.table_path("sec_facts" + suffix).with_suffix(".tmp.parquet")
     tmp.parent.mkdir(parents=True, exist_ok=True)
     schema = pa.schema([("cik", pa.int64()), ("taxonomy", pa.string()), ("concept", pa.string()),
                         ("unit", pa.string()), ("val", pa.float64()), ("start", pa.timestamp("us")),
@@ -176,9 +177,9 @@ def collect_companies(ciks: list[int], workers: int = 6) -> None:
     finally:
         writer.close()
 
-    store.save_table(pd.DataFrame(profiles), "sec_profiles")
-    store.save_table(pd.concat(filings, ignore_index=True), "sec_filings")
-    tmp.replace(store.table_path("sec_facts"))
+    store.save_table(pd.DataFrame(profiles), "sec_profiles" + suffix)
+    store.save_table(pd.concat(filings, ignore_index=True), "sec_filings" + suffix)
+    tmp.replace(store.table_path("sec_facts" + suffix))
     log.info("Saved SEC data for %d of %d companies", len(profiles), len(ciks))
 
 

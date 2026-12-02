@@ -210,7 +210,7 @@ FLOAT_SIC = {"6099", "6141", "6153", "6199"}       # payments / consumer-credit 
 CASH_CONVERSION_LIMIT = 3.0
 
 
-def cap_float_fcf(full: pd.DataFrame) -> pd.DataFrame:
+def cap_float_fcf(full: pd.DataFrame, u: pd.DataFrame | None = None) -> pd.DataFrame:
     """Operating cash flow of health insurers and payment / fintech companies
     includes money that is not theirs to keep: growth in claims payable,
     customer balances (Wise: cash flow 15x its profit, Oscar 5x). For them,
@@ -218,7 +218,9 @@ def cap_float_fcf(full: pd.DataFrame) -> pd.DataFrame:
     CASH_CONVERSION_LIMIT x their profit, free cash flow is capped at the
     earnings-based figure: net income + depreciation - capex. Flag
     fcf_capped_customer_funds."""
-    u = store.load_table("universe", columns=["cik", "sic", "sub_industry"]).drop_duplicates("cik")
+    if u is None:   # the backtest passes its own company list
+        u = store.load_table("universe", columns=["cik", "sic", "sub_industry"])
+    u = u.drop_duplicates("cik")
     sub = full["cik"].map(u.set_index("cik")["sub_industry"])
     sic = full["cik"].map(u.set_index("cik")["sic"]).astype(str)
     ni = col(full, "ttm_net_income")
