@@ -50,6 +50,13 @@ this list in the same session whenever such a choice is made.
     only; a count > 25% of shares is dropped as a likely unit error
     (`dilution_suspect`); annual-only items carried up to 4 periods;
     convertibles NOT included yet.
+16. Pension deficit = max(funded-status tag, balance-sheet pension +
+    retiree-health liability tags); a combined tag plus a separate OPEB
+    tag could double count; IFRS: net defined-benefit liability only.
+17. Investments excluded when the company has insurance / deposit
+    liabilities (policy_liabilities, claims_reserve, deposits) or no
+    operating-income line (EBIT from pre-tax income already holds their
+    income: GE).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing reported, no threshold yet.
@@ -947,6 +954,24 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    both: median -28.9%). OPEN: whole-market level (median ~-30%) — the
    strict DCF (WACC ~9%, g <= 3%) gives ~13-20x NOPAT vs a market at
    ~25x; to judge with the backtest control (part 7.6), not by tuning.
+   **Part 7.2 bridge (2026-12-02, in progress)**: `owner.bridge` — debt
+   (incl. IFRS leases), pension deficit after tax, preferred, minority,
+   cash beyond 2% of sales, investees / long-term investments, dilution
+   (options treasury method + RSUs), stress test. New SEC line items
+   (re-collected twice, ~15 min each): preferred_stock, equity_method_
+   investments, long_term_investments, pension_net_liability,
+   pension_liability_bs, opeb_liability_bs, policy_liabilities,
+   options_outstanding / options_strike, rsu_unvested, debt_due_year2,
+   nci_income. Coverage in dcf companies: pension 463, preferred 695,
+   options 654, maturities 874, NCI income 704. Found and fixed while
+   checking: funded-status tag only for 142 (dimensions) -> balance-sheet
+   tags; Sony ($94B) / GE ($36B) investments backing insurance; Up-C
+   minority already in the market cap; captive arms' debt in the stress
+   test (TM, DE). PROPOSAL waiting for the user (method change, step 5):
+   minority at its share of net profit (`owner.MINORITY_RULE =
+   "earnings"`) instead of book x company P/B — P/B explodes when buybacks
+   shrink equity (Cheniere minority $54B vs ~$20B, Expedia $12.6B for a
+   0.3% profit share, Coca-Cola $21.6B for 1%); 128 companies move > 2 pp.
    OPEN: PepsiCo has no TTM revenue (52/53-week quarters: Q2/Q3 TTM not
    built in fundamentals) — pre-existing, needs a fix in build_flows.
    **DECIDED by the user 2026-12-02 (after the backtest): STOP code work.**
