@@ -127,9 +127,23 @@ def dollar_test(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> 
     if len(v):
         past = v[(v["as_of"] <= as_of - pd.DateOffset(years=5)) & (v["as_of"] > as_of - pd.DateOffset(years=5, months=2))]
         then = past.sort_values("as_of").groupby("cik")["market_cap"].last()
+    then5 = snap["cik"].map(then)
+    # fallback for companies outside the backtest panel: EODHD's
+    # split-adjusted share count x the split-adjusted close 5 years ago
+    sh = _table("eodhd_shares")
+    px = _table("prices_daily", ["ticker", "date", "close"])
+    if len(sh) and len(px) and "ticker" in snap:
+        t0 = as_of - pd.DateOffset(years=5)
+        q = sh[(sh["freq"] == "quarterly") & (sh["date"] <= t0) & (sh["date"] > t0 - pd.DateOffset(months=6))]
+        shares0 = q.sort_values("date").groupby("code")["shares"].last()
+        p0 = px[(px["date"] <= t0) & (px["date"] > t0 - pd.Timedelta(days=10))] \
+            .sort_values("date").groupby("ticker")["close"].last()
+        code = snap["ticker"].astype(str).str.replace(".", "-", regex=False)
+        alt = code.map(shares0) * snap["ticker"].map(p0)
+        then5 = then5.fillna(alt.where(alt > 0))
     out = pd.DataFrame(index=snap.index)
     out["retained_5y"] = snap["cik"].map(kept)
-    out["market_value_gain_5y"] = snap["market_cap"] - snap["cik"].map(then)
+    out["market_value_gain_5y"] = snap["market_cap"] - then5
     out["dollar_test"] = np.select(
         [out["retained_5y"].isna() | out["market_value_gain_5y"].isna(), out["retained_5y"] <= 0,
          out["market_value_gain_5y"] >= out["retained_5y"]],
