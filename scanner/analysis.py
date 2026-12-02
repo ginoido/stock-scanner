@@ -240,6 +240,21 @@ def cap_float_fcf(full: pd.DataFrame, u: pd.DataFrame | None = None) -> pd.DataF
     return full
 
 
+def add_contingent(snap: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
+    """Contingent liabilities read from the latest annual report's notes
+    (contingent.py, USD): accrued (base case) and the extra in the bad
+    case. Reports older than 15 months are not used."""
+    if not store.has_table("contingent_latest"):
+        return snap
+    c = store.load_table("contingent_latest")
+    c = c[pd.to_datetime(c["reportDate"]) >= as_of - pd.Timedelta(days=460)]
+    c = c.drop_duplicates("cik", keep="last").set_index("cik")
+    snap["contingent_accrued"] = snap["cik"].map(c["contingent_accrued"])
+    snap["contingent_bad_extra"] = snap["cik"].map(c["contingent_bad_extra"])
+    snap["contingent_read"] = snap["cik"].isin(c.index)
+    return snap
+
+
 def add_kpis(snap: pd.DataFrame) -> pd.DataFrame:
     """Operating KPI read from the latest filing (kpi.py): name, value,
     period. Shown with the analysis; backlog also as a share of revenue."""
@@ -327,6 +342,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     prices = store.load_table("prices_daily")
     snap = add_consensus(snap)
     snap = add_kpis(snap)
+    snap = add_contingent(snap, as_of)
     snap["corporate_action"] = corporate_actions(snap, prices)
     bench = store.load_table("prices_benchmarks")
     snap["beta_raw"] = snap["ticker"].map(V.betas(prices, bench, as_of))

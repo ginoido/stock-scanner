@@ -58,6 +58,15 @@ this list in the same session whenever such a choice is made.
     liabilities (policy_liabilities, claims_reserve, deposits) or no
     operating-income line (EBIT from pre-tax income already holds their
     income: GE).
+18. Contingent liabilities (contingent.py): accrued amounts subtracted in
+    every case, incl. uncertain tax positions (META $11.2B, HON) — they
+    are booked liabilities but often settle for less; the bad case adds
+    the high end of "reasonably possible" losses, judgments under appeal
+    (META AMI EUR 542M) and third-party guarantees. Passage selection
+    (heading + claim words near money, 60k chars) may still miss matters;
+    test hand check 13/15 right (PCG same $243M on two fires = possible
+    duplicate, deduped by identical quote only; CC $99M of a $270M NPV
+    settlement possibly low).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing reported, no threshold yet.
@@ -974,8 +983,25 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    shrink equity (Cheniere minority $54B vs ~$20B, Expedia $12.6B for a
    0.3% profit share, Coca-Cola $21.6B for 1%); 128 companies move > 2 pp.
    After v3.2: valued 2,483, rankable 2,153, median upside -29.5%; 60 tests.
-   NEXT in 7.2: contingent liabilities from the filing notes (paid Claude,
-   ~$1-3 estimated, ONLY with the user's OK) and convertibles; then 7.3.
+   Contingent liabilities (user approved "must read the notes, must be
+   accurate", 2026-12-02): `scanner/contingent.py`, `python -m scanner
+   contingent test|run|build`. Latest 10-K / 20-F / 40-F; passages = the
+   2 best non-overlapping "contingencies" note headings (25k chars each)
+   + keyword pieces (4k) ranked by money amounts in the same sentence as
+   accrual / settlement / possible-loss words, 60k chars; Haiku 5.5 batch,
+   effort high, max 12k output tokens; items with accrued / possible range
+   / claimed / guarantee_max / settlement_total, as_of_year; kept only if
+   printed in the passages, quote found, current year; deduped; converted
+   to USD -> `contingent_items`, `contingent_latest`; `analysis.
+   add_contingent` -> bridge (accrued in all cases, bad-case extra only in
+   the low case). Test on 50 (4 rounds of fixes, ~$0.3 in all): truncated
+   output (EIX), settlement totals vs remaining (MMM), prior-year reserve
+   (JNJ $11.6B -> $3.4B), long notes dropped by the budget (MO, TEVA),
+   milestone payments and own letters of credit wrongly counted (BA
+   $3.3B). Final: MMM $10.1B, CVS $5.2B, TEVA $4.75B, JNJ $3.4B, PCG $1.65B,
+   EIX $1.3B (Eaton fire $897M); hand check 13/15. MMM -43% -> -54%.
+   WAITING for the user's OK for the full run (~2,950 companies, ~$4.6).
+   Convertibles still not in the bridge; then 7.3.
    OPEN: PepsiCo has no TTM revenue (52/53-week quarters: Q2/Q3 TTM not
    built in fundamentals) — pre-existing, needs a fix in build_flows.
    **DECIDED by the user 2026-12-02 (after the backtest): STOP code work.**

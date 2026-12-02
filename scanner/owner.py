@@ -319,8 +319,14 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     # no operating-income line: EBIT = pre-tax income + interest, which
     # already holds the investees' and the securities' income
     b["bridge_investments"] = inv.where(col(s, "ttm_operating_income").notna(), 0)
+    # contingent liabilities from the notes (contingent.py): accrued in all
+    # cases; the bad case also takes the high end of the possible losses
+    # and third-party guarantees (dcf)
+    b["bridge_contingent"] = col(s, "contingent_accrued").clip(lower=0).fillna(0)
+    b["bridge_contingent_bad_extra"] = col(s, "contingent_bad_extra").clip(lower=0).fillna(0)
     b["bridge_net_claims"] = (b["bridge_debt"] + b["bridge_pension"] + b["bridge_preferred"]
-                              + b["bridge_minority"] - b["bridge_cash"] - b["bridge_investments"])
+                              + b["bridge_minority"] + b["bridge_contingent"]
+                              - b["bridge_cash"] - b["bridge_investments"])
     # dilution (USD statements only: strike prices are per statement share,
     # the price per ADR may cover several shares)
     shares = col(s, "shares_outstanding_bs").fillna(col(s, "ttm_shares_diluted_avg"))
@@ -434,6 +440,8 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
         else:
             eq = (ev - br["bridge_net_claims"]) / (1 + br["dilution_ratio"])
         ok = (m_norm > 0) & (rev0 > 0)
+        if case == "low":
+            eq = eq - br["bridge_contingent_bad_extra"] / (1 + br["dilution_ratio"])
         out[f"dcf_{case}"] = eq.where(ok)
         if case == "base":
             out["dcf_ev"] = ev.where(ok)
