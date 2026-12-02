@@ -82,7 +82,9 @@ python -m scanner analyze                  # "Valued 2737 of 3099" + stage-3 pro
    d. scenarios with probabilities, certainty score 0-100 -> A-D, decision table;
    e. checks: asset value, EPV, multiples vs peers and own history, reverse DCF;
    f. control: unit tests (See's / FlightSafety numbers), 20 companies
-      hand-checked, rerun the backtest as a control.
+      hand-checked, rerun the backtest as a control — and go through
+      EVERY item of CLAUDE.md "CONTROL CHECKLIST" (user's rule: every
+      threshold / judgment call is listed there to be checked).
    Show results to the user after each part.
 3. Later: segments / sum of parts, contingent liabilities (paid Claude, ask),
    Damodaran bottom-up betas, stages 4-8.

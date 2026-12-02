@@ -13,6 +13,35 @@ Source weights (user): Buffett's / Munger's own writings decide; other
 material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1 changes approved the same day).** Build in the order of its
 part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 
+## CONTROL CHECKLIST — to verify in the method's control step (part 7.6)
+User's rule (2026-12-02): every judgment call / threshold / assumption that
+can only be judged when everything is built goes HERE, so the control step
+checks each one (backtest as control + 20 hand-checked companies). Add to
+this list in the same session whenever such a choice is made.
+1. Whole-market level: median upside ~-28% (strict DCF ~13-20x NOPAT vs
+   market ~25x). Does "expensive" by the method predict weak returns?
+2. v3.1 "building ahead": thresholds capex > 1.5x depreciation and PP&E /
+   sales up > 10% over 3 years (`owner.BUILD_AHEAD_*`); check false
+   positives / negatives (255 companies on 2026-12-02; AMZN not caught).
+3. v3.1 structural margins: 3 years above the 10-y median, >= 5 years of
+   history (`owner.STRUCTURAL_*`); is the 3-y level too optimistic?
+4. Depreciation-only D&A detection: floors 3% of gross / 5% of net PP&E
+   (MDT uncertain: no gross PP&E).
+5. Inflation factor for old asset-heavy plants: constant 2.5%, asset
+   heavy = net PP&E > 15% of assets, age = accumulated / annual dep.
+6. Provisional moat score: condition 1 uses TODAY's WACC for past years;
+   condition 4 uses today's KPI only; 80% / 3-point / 3% thresholds.
+7. RONIC: historical capped at 50%, floored at WACC; long-run share of
+   the gap 50% / 25% / 0% by moat; "grew without capital" = 50%.
+8. Growth investment charged on every NOPAT rise (also margin recovery),
+   none released when NOPAT falls (conservative choice).
+9. Tax: 3-y median effective rate clipped 15-30%, default 21%.
+10. Scenario definitions (bad: half growth, q25 margins, all capex,
+    WACC+1%, RONIC = WACC; good: +2% growth, q75 margins, WACC-0.5%).
+11. 401 companies get no value ("no normalized profit") — check a sample
+    that this is right and not a data gap.
+12. Model views from before: GM / Toyota cheap, oil majors, TSLA.
+
 ## Keep this file up to date (user's standing instruction)
 **Every time something important is decided, changed or finished, update this
 file in the same session, then commit and push it.** This includes: a decision
