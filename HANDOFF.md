@@ -1,4 +1,4 @@
-# Handoff for the next session (written 2026-12-01)
+# Handoff for the next session (written 2026-12-02)
 
 Read this first, then CLAUDE.md (the full project memory). This page is the
 short version: where we are, how to start, what is open, what comes next.
@@ -10,115 +10,160 @@ short version: where we are, how to start, what is open, what comes next.
 - Use "הערה כנה" notes for limitations. Never present made-up data as real.
 - Every problem found is either fixed or written into CLAUDE.md ("Still
   open"), never neither.
-- Do not start stage 3 (or any new stage) before the user approves a plan.
+- Explain a plan and get the user's OK before starting new work of size.
 - No automatic scheduled runs yet (stage 7).
 - Work only on branch `stage-1-data-collection`; commit and push often;
-  update CLAUDE.md after every important change and say so in one line.
-- Never write the user's email or API keys anywhere.
+  update CLAUDE.md (and this file) after every important change and tell
+  the user in one line.
+- Never write the user's email or API keys anywhere (code, logs, commits,
+  chat). Never ask the user to paste a key into the chat.
+- The user decided things already (see section 3). Do not ask again what
+  was decided; read CLAUDE.md first.
 
 ## 1. How to start (step by step)
 ```bash
-git fetch origin stage-1-data-collection && git checkout stage-1-data-collection && git pull
-pip install -r requirements.txt
-python -m scanner pull            # downloads ALL data from the private R2 bucket (~1 GB, < 1 min)
-python -m scanner status          # should list valuation_latest, fundamentals_latest, prices_daily...
-python -m pytest -q               # 45 tests, all pass
-python -m scanner analyze         # expect "Valued 2737 of 3099"
+git fetch origin stage-1-data-collection
+git checkout stage-1-data-collection
+git status && git log --oneline -1 origin/stage-1-data-collection
 ```
-- `pull` uses the Cloudflare token saved as a network secret for
-  api.cloudflare.com on the cloud environment `stock-scanner`; the proxy adds
-  it. If `pull` fails with an authentication error, ask the user for the R2
-  "Admin Read & Write" token again with the secure form (request_credential,
-  host api.cloudflare.com) — never in chat.
+- **Careful:** a fresh clone may hold an OLD local copy of the branch (the
+  remote was force-updated once). If `git pull` says the branches diverged,
+  check that the local commits are old (dates before 2026-12-01), keep them
+  in a backup branch (`git branch backup-old-local`), then
+  `git reset --hard origin/stage-1-data-collection` (working tree must be
+  clean first).
+```bash
+pip install -r requirements.txt
+python -m scanner pull            # all data from the private R2 bucket (~1 GB, < 1 min)
+python -m scanner status          # lists valuation_latest, fundamentals_latest, prices_daily...
+python -m pytest -q               # 45 tests, all pass
+python -m scanner analyze         # expect about "Valued 2737 of 3099"
+```
+- `pull` / `push` use the Cloudflare token saved as a network secret for
+  api.cloudflare.com on the environment `stock-scanner` (the proxy adds it).
 - Only if `pull` is impossible: full rebuild `setsid nohup python -m scanner
-  all > rebuild.log 2>&1 &` (~3.5 h, free; restores paid Claude results from
-  `snapshots/claude/`; never re-run the paid steps by hand).
+  all > rebuild.log 2>&1 &` (~3.5 h, free; never re-run the paid steps).
+- Check the EODHD key is there WITHOUT printing it:
+  `python -c "import os;print(bool(os.environ.get('SCANNER_EODHD_API_KEY')))"`
+  If False: the user has not added it yet (section 4, step 1) — ask them.
 
-## 2. Bring the data up to date (the snapshot is from 2026-12-01)
+## 2. Daily update (optional at session start; the data is from 2026-12-01 evening)
 ```bash
 setsid nohup python -m scanner daily > daily.log 2>&1 &    # ~40 min, then pushes to R2
-grep -- "--- daily\|FAILED\|Daily update done" daily.log
+grep -- "--- daily\|FAILED\|Traceback\|Daily update done" daily.log
 ```
-`daily` = new prices, only companies that filed since the last run, new XBRL,
-paid Claude steps on new filings only (budget $0.50/day, $4/month estimate),
-Yahoo details for a fifth of the list, statements, valuation, push.
-It is run by hand (no schedule). Long runs must be detached (`setsid nohup`):
-a background command is killed after 2 hours.
+- Run long jobs detached (`setsid nohup`): a background command is killed
+  after 2 hours.
+- If the process disappears with no message, check `dmesg | tail` for an
+  out-of-memory kill. On 2026-12-01 this happened (lease-rpages bug, now
+  fixed); the steps already done are saved, so run the rest one by one:
+  `python -m scanner fundamentals`, `python -m scanner analyze`,
+  `python -m scanner push`.
+- After any paid Claude step: `python -m scanner snapshot`, commit and push
+  `snapshots/`.
 
 ## 3. Where we stand
 - Stage 1 (data collection): done.
-- Stage 2 (fundamental valuation by sector): **done** on 2026-12-01.
-  2,736 of 3,099 companies valued, 2,575 rankable, 163 need review (each
-  with a `review_reason`), median upside -10.1%.
-- Infrastructure: permanent data home in Cloudflare R2 (`push` / `pull`, 7
-  days of snapshots, one valuation per day kept forever in
-  `history/valuation/`), incremental `daily`, paid Claude steps only on new
-  filings, text KPIs (same-store sales, occupancy, backlog, NRR).
+- Stage 2 (fundamental valuation by sector): done on 2026-12-01.
+  2,737 of 3,099 companies valued; ~2,575 rankable; ~163 need review (each
+  with a `review_reason`); median upside about -10%.
+- Infrastructure: data home in Cloudflare R2 (`push` / `pull`, 7 days of
+  snapshots, one valuation per day kept forever in `history/valuation/`),
+  incremental `daily`, paid Claude steps only on new filings, text KPIs.
+- Last session (2026-12-01 evening / 2026-12-02):
+  - Daily run done. Bug found and fixed: `lease-rpages` erased its own
+    earlier figures on a re-run and the empty table blew memory up to
+    14 GB in `fundamentals`. Fixed + test; data pushed to R2.
+  - **Stage 3 started (user decision 2026-12-02).**
+  - **The user BOUGHT both EODHD plans on 2026-12-02:**
+    "EOD Historical Data – All World" (~$20/month, ongoing) and
+    "Fundamentals Data Feed" (~$60, one month only).
+    **Cancel Fundamentals around 2027-01-02** — remind the user near then.
+  - Checked: the Fundamentals plan has NO end-of-day prices (so both were
+    needed); All-In-One (~$100) adds only intraday, real-time, technical
+    indicators API, screener, SEC filings, congress trades, sanctions —
+    none needed now. News + sentiment are in every plan.
 - Claude API spend: ~$2.6 in November, ~$0.45 so far in December (user cap
   $10/month, alert at $5).
-- Accounts (done by the user): GitHub 2FA, Cloudflare account with 2FA, R2
-  bucket `stock-scanner-data`, two R2 tokens (see CLAUDE.md "Accounts and
-  security"). Repo stays public.
 
-## 4. Still open (all recorded in CLAUDE.md, "Still open")
-Data refinements (stage 2):
+## 4. What comes next (in this order)
+1. **EODHD key.** EODHD accepts the key ONLY as the `api_token` URL query
+   parameter (no header), so the proxy's network secrets cannot carry it.
+   The user adds it as environment variable `SCANNER_EODHD_API_KEY` in the
+   environment settings (`stock-scanner` -> Edit -> Environment variables)
+   and starts a new session. In code: read it from the environment, add it
+   as a query parameter, and **mask `api_token=...` in every log line,
+   exception and saved URL** (requests' errors print the full URL).
+   eodhd.com is already in the allowed hosts.
+2. **Check what the key really gives** (small requests; fundamentals cost
+   10 calls each, limit 100,000 calls/day), and report to the user in
+   Hebrew:
+   - prices incl. delisted tickers (`exchange-symbol-list/US?delisted=1`,
+     then EOD for a few dead tickers, e.g. ones delisted 2010-2015);
+   - fundamentals: how many years for a large and a small company; whether
+     quarterly rows carry `filing_date` (point-in-time!) and whether the
+     numbers are as first reported or restated (compare a few with our SEC
+     `fundamentals_pit`);
+   - fundamentals of delisted companies (EODHD says: only those delisted
+     after 2018);
+   - historical market cap; insider transactions;
+   - economic data / macro: is there a history of actual vs consensus
+     (forecast) for releases (CPI, jobs...) since 2019? The pricing page
+     shows only "39 economic indicators"; if no consensus history, tell
+     the user and record it (find another source later, stage 5);
+   - cross-check the foreign filers' interim numbers Claude read from 6-Ks
+     (`sec_facts_interim`) against EODHD fundamentals.
+3. **Plan the backtest with the user's OK, then build it** (plan agreed
+   2026-12-01, see CLAUDE.md stage 3):
+   - new source module (e.g. `scanner/sources/eodhd.py`) + tables:
+     `prices_eodhd` (incl. delisted), `universe_history` (who was listed,
+     market cap, dollar volume at each past date), `eodhd_fundamentals`;
+   - rebuild the valuation monthly as of past dates since 2009 from
+     `fundamentals_pit` (only filings FILED before that date; history
+     growth instead of analysts' consensus; past market caps and prices);
+     SEC facts of delisted companies are free from SEC companyfacts
+     (they are not collected today — only current universe);
+   - measure the return 6 / 12 / 24 months later vs SPY and the sector ETF,
+     by upside bucket, sector, warning flags / review_reason;
+   - calibrate a probability that "cheap" / "expensive" is right
+     (isotonic or logistic; train on older years, test on newer ones);
+   - add the probability to the valuation table, per stock;
+   - judge the model views: GM / Toyota cheap, oil majors, Tesla, the
+     pessimistic median (-10%).
+   - Pre-2009 (decided 2026-12-02): try EODHD fundamentals first, show
+     those years apart as "less reliable" (survivorship bias: 2008 failures
+     missing; possible restated numbers). Claude pre-2009 extraction
+     ($100-150) only if EODHD is not enough AND the user agrees (needs a
+     higher spend cap).
+4. After stage 3: stages 4-8 (technical analysis, news and macro, website,
+   automation + Telegram, results tracking / paper trading) — CLAUDE.md.
+
+## 5. Still open (all recorded in CLAUDE.md, "Still open")
+Data refinements (stage 2), none blocking stage 3:
 1. 54 foreign filers still have ~11-month-old statements (no interim
-   statements found even with the wider search; e.g. Novartis). Needs a
-   company-by-company look.
+   statements found; e.g. Novartis). Maybe EODHD fundamentals can fill them.
 2. 48 IFRS filers have no lease-payment figure at all; FCF may be too high
    for those that do not carry leases in debt.
 3. GSK: "non-current borrowings" tag larger than its total borrowings tag;
-   needs a per-company check (a general rule was tried and reverted — it
-   broke US companies).
-4. Honda / Stellantis: finance arm not separated (only a rough estimate from
-   segments is possible).
+   needs a per-company check (a general rule broke US companies, reverted).
+4. Honda / Stellantis: finance arm not separated.
 5. ADT: subscriber-acquisition costs may sit outside capex.
-6. KPIs cover ~40% of their groups (the KPI is often not in the 10-Q); ~93%
-   accurate in a hand check (one doubtful: ARCO).
+6. KPIs cover ~40% of their groups; ~93% accurate in a hand check.
 7. Claude cost tracking is an estimate (x2), not the real bill.
+8. R2 holds ~5 GB of daily snapshots (big tables rewritten whole each day);
+   split big tables by year / company later.
 Model questions for stage 3 (not data errors): Tesla -94%, GM / Toyota look
-cheap, oil majors on mid-cycle margins (Equinor -70%, BP +65%), Western
-Union +343%, ZIM +325%; the model is pessimistic overall (median -10%).
-Only calibration on history can judge.
+cheap, Equinor -70% vs BP +65%, Western Union +343%, ZIM +325%, median -10%.
 Stage 7 items: scheduled runs (GitHub Actions), branch protection and fork
-PR approval, risk that Yahoo blocks GitHub servers, R2 space (~5 GB of daily
-snapshots; split big tables later).
+PR approval, risk that Yahoo blocks GitHub servers (EODHD as fallback).
 
-## 5. What still needs to be pulled / bought
-- **EODHD "EOD All World" (~$20/month)** — stage 3: prices including
-  delisted companies (needed for a backtest without survivorship bias) and
-  news with sentiment.
-- **EODHD "Fundamentals" for one month (~$60)** — stage 3: historical macro
-  consensus (actual vs forecast since 2019) and a cross-check of the foreign
-  interim numbers Claude read from 6-Ks. Cancel after a month.
-- Pre-2009 statements via Claude extraction (~$100-150 one-time) — needs a
-  higher Claude spend cap; only if the user agrees.
-- The user buys; we never handle payment details. API keys go in through the
-  secure form (request_credential) or the environment settings, never chat.
-
-## 5b. Session 2026-12-01 evening
-- Daily run done; it crashed for memory in fundamentals (lease-rpages bug,
-  see CLAUDE.md "Daily run 2026-12-01 evening"); fixed, re-run, pushed.
-- The local branch of a fresh clone may be OLD (remote was force-updated):
-  compare with origin and move to origin's version (old one kept in branch
-  `backup-old-local` locally, not pushed).
-- Stage 3 plan given to the user; waiting for the decision.
-
-## 6. What comes next
-1. Start of the next session: steps 1-2 above, then tell the user in Hebrew
-   what you found.
-2. Write the user a **short plan for stage 3** (backtest and probabilities)
-   and wait for approval. Points the plan should cover:
-   - data: EODHD prices incl. delisted, point-in-time statements we already
-     keep (`fundamentals_pit`, filing dates kept), no look-ahead;
-   - method: rebuild the valuation as of past dates (monthly since ~2010),
-     measure what happened to the price 6 / 12 / 24 months later, by
-     sector, upside bucket and warning flags;
-   - output: a calibrated probability that "cheap" / "expensive" is right
-     (e.g. isotonic / logistic calibration), plus which model views (GM,
-     oil, Tesla) the history supports;
-   - costs: $20/month + one month $60, optional $100-150 for pre-2009;
-   - risks: survivorship bias, look-ahead, few years for some sectors,
-     consensus growth has no history (history growth used in backtests).
-3. After stage 3: stages 4-8 (technical analysis, news and macro, website,
-   automation + Telegram, results tracking / paper trading) — see CLAUDE.md.
+## 6. Paid services and what is still needed
+| Service | Status | Cost |
+|---|---|---|
+| EODHD EOD All World | bought 2026-12-02, keep | ~$20/month |
+| EODHD Fundamentals | bought 2026-12-02, **cancel ~2027-01-02** | ~$60 once |
+| Claude API (Haiku 5.5, Batch) | running, cap $10/month | ~$0.5-3/month |
+| Cloudflare R2 | free plan | $0 expected |
+| Claude pre-2009 extraction | NOT approved; only if EODHD lacks it | ~$100-150 once |
+- Needed from the user now: the EODHD key in `SCANNER_EODHD_API_KEY`.
+- The user buys; we never handle payment details.

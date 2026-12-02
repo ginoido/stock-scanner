@@ -659,6 +659,8 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      - Risk: Yahoo may block requests from GitHub Actions servers (only a
        test will tell); fallback EODHD at stage 3.
      - Stage 7 security TODO: branch protection, fork PR approval.
+     - Not collected: SEC facts of delisted companies (needed for the
+       stage 3 backtest; free from SEC companyfacts).
    - **next** (user approved order 2026-12-01): 9, 8, 3, 2, 7 done; 1
      mostly (54 stale left); lease double counting done. Stage 2 is
      essentially complete; remaining items are listed under "Still open".
