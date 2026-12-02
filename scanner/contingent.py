@@ -298,8 +298,13 @@ def build(names: list[str]) -> pd.DataFrame:
     # the same amount from the same sentence listed twice (one table row
     # read as two matters): keep it once
     d["_dup"] = d.duplicated(["cik", "accrued", "quote"]) & d["accrued"].notna()
+    # normal business provisions read as a "matter" (Novo Nordisk: 340B
+    # sales-discount provisions) are not contingent liabilities
+    text = (d["matter"].fillna("") + " " + d["quote"].fillna("")).str.lower()
+    d["_business"] = text.str.contains(r"sales deduction|rebate|product return|chargeback|"
+                                       r"statutory discount|warrant(?:y|ies) (?:reserve|provision)")
     for f in AMOUNT_FIELDS:
-        d[f + "_ok"] = d[f + "_ok"] & ~d["_dup"]
+        d[f + "_ok"] = d[f + "_ok"] & ~d["_dup"] & ~d["_business"]
     # to USD at the report date; no currency printed = the statements'
     from . import fx
     sym = {"$": "USD", "US$": "USD", "£": "GBP", "€": "EUR", "¥": "JPY", "C$": "CAD"}
@@ -317,7 +322,23 @@ def build(names: list[str]) -> pd.DataFrame:
         + d["guarantee_max_usd"].where(d["kind"] == "guarantee").fillna(0)
     d = d.sort_values("reportDate")
     latest = d.groupby("cik")["accessionNumber"].transform("last")
-    d = d[d["accessionNumber"] == latest]
+    d = d[d["accessionNumber"] == latest].copy()
+    # a total listed with its own parts (FCX environmental $2.0B and each
+    # site; FMC; Takeda): when the largest accrual of a kind covers the sum
+    # of the others, the others are taken as its parts and dropped
+    acc = d["accrued_usd"]
+    grp = d.groupby(["cik", "kind"])["accrued_usd"]
+    top, tot = grp.transform("max"), grp.transform("sum")
+    covers = top >= (tot - top) - 1e-6
+    # only when the largest item says it is a total (separate matters,
+    # e.g. CVS opioids and another lawsuit, are both kept)
+    label = (d["matter"].fillna("") + " " + d["quote"].fillna("")).str.lower()
+    is_total = label.str.contains(r"\btotal\b|aggregate|\ball (?:sites|matters|litigation)|overall|"
+                                  r"provisions? for (?:outstanding )?legal|legal cases and other|"
+                                  r"reserves? for (?:legal|litigation)")
+    top_is_total = d.assign(_t=is_total & (acc == top)).groupby(["cik", "kind"])["_t"].transform("any")
+    d["part_of_total"] = covers & top_is_total & acc.notna() & (acc < top) & (tot - top > 0)
+    d.loc[d["part_of_total"], "accrued_usd"] = float("nan")
     store.save_table(d, "contingent_items")
     agg = d.groupby(["cik", "ticker", "accessionNumber", "reportDate"]).agg(
         contingent_accrued=("accrued_usd", "sum"), contingent_bad_extra=("bad_extra", "sum"),

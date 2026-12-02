@@ -351,6 +351,15 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     b["convertible_converted"] = conv.where(conv_itm, 0).fillna(0)
     ratio = safe_div(new_opt + new_rsu + new_conv, shares).where(usd & (shares > 0), 0).fillna(0)
     # a count > 25% of the shares is more likely a unit error than real
+    # the reported diluted share count already holds options, RSUs and
+    # in-the-money convertibles (treasury / if-converted method); the
+    # conversion price is tagged by few companies, so the larger is used
+    gaap = safe_div(col(s, "ttm_shares_diluted_avg") - col(s, "ttm_shares_basic_avg"),
+                    col(s, "ttm_shares_basic_avg")).clip(lower=0)
+    gaap = gaap.where(gaap <= 0.25).fillna(0)
+    ratio = ratio.where(ratio <= 0.25, 0)
+    b["dilution_from_reported_shares"] = gaap > ratio
+    ratio = pd.concat([ratio, gaap], axis=1).max(axis=1)
     b["dilution_ratio"] = ratio.where(ratio <= 0.25, 0)
     b["convertible_converted"] = b["convertible_converted"].where(ratio <= 0.25, 0)
     b["bridge_net_claims"] = b["bridge_net_claims"] - b["convertible_converted"]

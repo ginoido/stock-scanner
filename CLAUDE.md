@@ -67,6 +67,16 @@ this list in the same session whenever such a choice is made.
     test hand check 13/15 right (PCG same $243M on two fires = possible
     duplicate, deduped by identical quote only; CC $99M of a $270M NPV
     settlement possibly low).
+19. Contingent build rules: a "total" absorbs same-kind items it covers
+    only if its label says total / aggregate / all sites / provision for
+    legal cases; business provisions filtered by words (sales deduction,
+    rebate, product return, chargeback, statutory discount, warranty
+    reserve). Reserves against receivables (FCX Cerro Verde $179M) may be
+    counted as a liability (not filterable).
+20. Dilution: the larger of our option / RSU / convertible count and the
+    reported diluted - basic share gap (GAAP drops anti-dilutive shares
+    in loss years); in-the-money convertible debt stays in debt when the
+    dilution comes from the reported gap (slightly conservative).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing reported, no threshold yet.
@@ -102,7 +112,7 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (60 pass) and `python -m scanner analyze`
+5. Check: `python -m pytest -q` (61 pass) and `python -m scanner analyze`
    (last run 2026-12-02: "Valued 2483 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
@@ -1000,8 +1010,30 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    milestone payments and own letters of credit wrongly counted (BA
    $3.3B). Final: MMM $10.1B, CVS $5.2B, TEVA $4.75B, JNJ $3.4B, PCG $1.65B,
    EIX $1.3B (Eaton fire $897M); hand check 13/15. MMM -43% -> -54%.
-   WAITING for the user's OK for the full run (~2,950 companies, ~$4.6).
-   Convertibles still not in the bridge; then 7.3.
+   FULL RUN DONE 2026-12-02 (user approved; user: "include everything the
+   method counts: tax, coverage, debts, expenses"): `contingent_all`,
+   2,796 filings (test 50 skipped), cost ~$3.99 (Claude spend: the user
+   says ~$6.17 of the $10 December cap was left BEFORE this run -> ~$2.2
+   left for December; keep the daily paid steps small). 1,251 companies
+   with amounts, 775 with accruals. build() fixes found on the full run
+   (free, no re-run): a total listed with its own parts (FCX environmental
+   $2.0B + each site, FMC, Takeda) -> parts dropped only when the largest
+   item says it is a total (48 items; CVS's separate lawsuits kept);
+   business provisions read as matters (Novo Nordisk $4.2B 340B sales
+   discounts; rebates / returns / chargebacks / warranty reserves) dropped.
+   Largest: META $11.2B (tax), MMM $10.1B, AMZN $6.6B (tax), MCK $5.7B,
+   CVS $5.2B, TEVA $4.75B, CAH $4.3B, NVDA $4.0B (tax), GM $3.6B, GE $3.5B;
+   Hawaiian Electric $2.0B (Maui) -> -33% to -100%.
+   Also added (SEC re-collect #3): US GAAP finance-lease liabilities in
+   debt unless the debt tag already includes them (`analysis.
+   debt_includes_finance_leases`, combined "...AndCapitalLeaseObligations"
+   tags; 982 with finance leases, 418 already inside debt); convertibles:
+   conversion price tagged by only 16 companies, so dilution = max(own
+   options + RSU + convertible calculation, reported diluted - basic
+   shares) (`dilution_from_reported_shares`, 1,674 companies).
+   Result: valued 2,483, rankable 2,145, median upside -30.1%; 287 moved
+   > 2 pp vs v3.2. 61 tests. NEXT: 7.3 quality (business type, moat score,
+   red flags, "$1 test", life-cycle) — show the user first.
    OPEN: PepsiCo has no TTM revenue (52/53-week quarters: Q2/Q3 TTM not
    built in fundamentals) — pre-existing, needs a fix in build_flows.
    **DECIDED by the user 2026-12-02 (after the backtest): STOP code work.**
