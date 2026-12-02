@@ -38,8 +38,12 @@ this list in the same session whenever such a choice is made.
 9. Tax: 3-y median effective rate clipped 15-30%, default 21%.
 10. Scenario definitions (bad: half growth, q25 margins, all capex,
     WACC+1%, RONIC = WACC; good: +2% growth, q75 margins, WACC-0.5%).
-11. 401 companies get no value ("no normalized profit") — check a sample
-    that this is right and not a data gap.
+11. CHECKED 2026-12-02: 401 companies with no value ("no normalized
+    profit"): sample of 20 = real losses (PLUG, BNTX, RGTI, QBTS...);
+    data gaps small (EBIT missing 6, operating income missing 16). OPEN ->
+    part 7.3: 110 of them are profitable NOW but loss-making on the 10-y
+    median (BILL, WK, YEXT, SITM) — life-cycle stage 3 ("operating
+    leverage", valued on future margins) is the method's answer.
 12. Model views from before: GM / Toyota cheap, oil majors, TSLA.
 13. Bridge (part 7.2): operating cash = 2% of sales; minority by its
     profit share (v3.2; NCI income tag, share clipped 0-90%), else book x
@@ -51,16 +55,33 @@ this list in the same session whenever such a choice is made.
     only; a count > 25% of shares is dropped as a likely unit error
     (`dilution_suspect`); annual-only items carried up to 4 periods;
     convertibles NOT included yet.
-16. Pension deficit = max(funded-status tag, balance-sheet pension +
-    retiree-health liability tags); a combined tag plus a separate OPEB
-    tag could double count; IFRS: net defined-benefit liability only.
+16. FIXED 2026-12-02: 44 companies tag a combined pension + retiree-health
+    liability AND the retiree-health part apart (318 company-periods) ->
+    the separate OPEB tag is ignored under a combined tag
+    (`analysis.pension_tag_combined`). Still: IFRS = net defined-benefit
+    liability only.
 17. Investments excluded when the company has insurance / deposit
     liabilities (policy_liabilities, claims_reserve, deposits) or no
     operating-income line (EBIT from pre-tax income already holds their
-    income: GE).
+    income: GE). MEASURED 2026-12-02: 498 dcf companies add investments,
+    77 > 10% of EV, 31 > 25%. OPEN: some put investee income INSIDE
+    operating income (e.g. Worthington's WAVE JV) -> double count; fix
+    needs the IncomeLossFromEquityMethodInvestments tag and a check of
+    where it sits; to do in the control step.
 18. Contingent liabilities (contingent.py): accrued amounts subtracted in
-    every case, incl. uncertain tax positions (META $11.2B, HON) — they
-    are booked liabilities but often settle for less; the bad case adds
+    every case, incl. uncertain tax positions (META $11.2B, AMZN, NVDA).
+    MEASURED 2026-12-02 (user asked to check how much is really paid):
+    ASC 740 roll-forward tags (settlements / statute lapses / prior-year
+    decreases, annual reports since 2016, `analysis.tax_paid_share`):
+    1,722 companies; amount-weighted 39% of closed tax reserves was PAID,
+    company median 10% (INTC 83%, GOOGL 64%, META 42%, AAPL 34%, MSFT
+    29%, IBM 13%). PROPOSAL v3.3 (`owner.TAX_PAID_SHARE_RULE`, OFF until
+    the user approves): tax contingencies at the company's own paid share
+    (>= 3 years of roll-forward, else the market's 39%), the full amount
+    only in the bad case; effect small (30 companies > 1 pp; only 257
+    companies have tax items from the notes). Settlement amounts are
+    reserve reductions, close to but not exactly cash paid.
+    Other contingency notes: the bad case adds
     the high end of "reasonably possible" losses, judgments under appeal
     (META AMI EUR 542M) and third-party guarantees. Passage selection
     (heading + claim words near money, 60k chars) may still miss matters;

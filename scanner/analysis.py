@@ -273,6 +273,40 @@ def pension_tag_combined(snap: pd.DataFrame, as_of: pd.Timestamp) -> pd.Series:
     return snap["cik"].isin(set(t["cik"]))
 
 
+UTB_CONCEPTS = {
+    "UnrecognizedTaxBenefitsDecreasesResultingFromSettlementsWithTaxingAuthorities": "paid",
+    "UnrecognizedTaxBenefitsReductionsResultingFromLapseOfApplicableStatuteOfLimitations": "lapse",
+    "UnrecognizedTaxBenefitsDecreasesResultingFromPriorPeriodTaxPositions": "prior",
+}
+UTB_MIN_YEARS = 3
+
+
+def tax_paid_share(as_of: pd.Timestamp, years: int = 10) -> tuple[pd.Series, float]:
+    """How much of its uncertain-tax reserve each company really paid in
+    the last `years` years (ASC 740 roll-forward): settlements with tax
+    authorities / (settlements + statute lapses + decreases of prior-year
+    positions). Only annual reports known at as_of; a company needs
+    >= UTB_MIN_YEARS years of roll-forward. Also the market-wide share
+    (amount-weighted) for companies without enough history."""
+    import pyarrow.parquet as pq
+    t = pq.read_table(store.table_path("sec_facts"), columns=["cik", "concept", "val", "start", "end", "form", "filed"],
+                      filters=[("concept", "in", list(UTB_CONCEPTS))]).to_pandas()
+    t = t[t["form"].isin(["10-K", "10-K/A", "20-F", "40-F"]) & (t["filed"] <= as_of)
+          & (t["end"] > as_of - pd.DateOffset(years=years))]
+    t = t[(t["end"] - t["start"]).dt.days.between(350, 380)]
+    t = t.sort_values("filed").drop_duplicates(["cik", "concept", "end"], keep="last")
+    t["k"] = t["concept"].map(UTB_CONCEPTS)
+    w = t.pivot_table(index="cik", columns="k", values="val", aggfunc="sum").abs().fillna(0)
+    for k in ("paid", "lapse", "prior"):
+        if k not in w:
+            w[k] = 0.0
+    n_years = t.groupby("cik")["end"].nunique()
+    total = w["paid"] + w["lapse"] + w["prior"]
+    market = float(w["paid"].sum() / total.sum()) if total.sum() > 0 else 1.0
+    share = (w["paid"] / total).where((total > 0) & (n_years.reindex(w.index) >= UTB_MIN_YEARS))
+    return share.dropna(), market
+
+
 def add_contingent(snap: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
     """Contingent liabilities read from the latest annual report's notes
     (contingent.py, USD): accrued (base case) and the extra in the bad
@@ -285,6 +319,11 @@ def add_contingent(snap: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
     snap["contingent_accrued"] = snap["cik"].map(c["contingent_accrued"])
     snap["contingent_bad_extra"] = snap["cik"].map(c["contingent_bad_extra"])
     snap["contingent_read"] = snap["cik"].isin(c.index)
+    snap["contingent_tax_accrued"] = snap["cik"].map(c["contingent_tax_accrued"]) \
+        if "contingent_tax_accrued" in c else np.nan
+    share, market = tax_paid_share(as_of)
+    snap["tax_paid_share"] = snap["cik"].map(share).fillna(market)
+    snap["tax_paid_share_source"] = np.where(snap["cik"].isin(share.index), "company", "market")
     return snap
 
 

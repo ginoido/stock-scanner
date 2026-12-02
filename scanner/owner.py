@@ -45,6 +45,9 @@ BRIDGE_ITEMS = ["preferred_stock", "equity_method_investments", "long_term_inves
 # its share of net profit ("earnings"); "pb" = book x the company's P/B,
 # used only when the profit split is unknown
 MINORITY_RULE = "earnings"
+# proposal (v3.3, waiting for the user's approval): tax contingencies at
+# the company's historical paid share, full amount only in the bad case
+TAX_PAID_SHARE_RULE = False
 OPERATING_CASH = 0.02        # of sales, kept in the business (step 5)
 INFLATION = 0.025          # long-run inflation for replacing old plants (step 3)
 ASSET_HEAVY = 0.15         # net PP&E / total assets above this = asset heavy
@@ -330,8 +333,17 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     # contingent liabilities from the notes (contingent.py): accrued in all
     # cases; the bad case also takes the high end of the possible losses
     # and third-party guarantees (dcf)
-    b["bridge_contingent"] = col(s, "contingent_accrued").clip(lower=0).fillna(0)
-    b["bridge_contingent_bad_extra"] = col(s, "contingent_bad_extra").clip(lower=0).fillna(0)
+    acc = col(s, "contingent_accrued").clip(lower=0).fillna(0)
+    extra = col(s, "contingent_bad_extra").clip(lower=0).fillna(0)
+    if TAX_PAID_SHARE_RULE:
+        # uncertain tax positions at the share the company really paid in
+        # the past (analysis.tax_paid_share); the full amount stays in the
+        # bad case
+        tax = col(s, "contingent_tax_accrued").clip(lower=0).fillna(0).clip(upper=acc)
+        unpaid = tax * (1 - col(s, "tax_paid_share").fillna(1.0).clip(0, 1))
+        acc, extra = acc - unpaid, extra + unpaid
+    b["bridge_contingent"] = acc
+    b["bridge_contingent_bad_extra"] = extra
     b["bridge_net_claims"] = (b["bridge_debt"] + b["bridge_pension"] + b["bridge_preferred"]
                               + b["bridge_minority"] + b["bridge_contingent"]
                               - b["bridge_cash"] - b["bridge_investments"])

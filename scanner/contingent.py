@@ -340,8 +340,10 @@ def build(names: list[str]) -> pd.DataFrame:
     d["part_of_total"] = covers & top_is_total & acc.notna() & (acc < top) & (tot - top > 0)
     d.loc[d["part_of_total"], "accrued_usd"] = float("nan")
     store.save_table(d, "contingent_items")
+    d["tax_accrued_usd"] = d["accrued_usd"].where(d["kind"] == "tax")
     agg = d.groupby(["cik", "ticker", "accessionNumber", "reportDate"]).agg(
         contingent_accrued=("accrued_usd", "sum"), contingent_bad_extra=("bad_extra", "sum"),
+        contingent_tax_accrued=("tax_accrued_usd", "sum"),
         contingent_items=("matter", "count")).reset_index()
     store.save_table(agg, "contingent_latest")
     log.info("contingent_latest: %d companies; accrued > 0: %d; bad-case extra > 0: %d",
