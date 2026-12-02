@@ -101,6 +101,18 @@ this list in the same session whenever such a choice is made.
     reported diluted - basic share gap (GAAP drops anti-dilutive shares
     in loss years); in-the-money convertible debt stays in debt when the
     dilution comes from the reported gap (slightly conservative).
+21. Quality thresholds (part 7.3): great = median ROIC > 20% and > WACC
+    in 80% of years; good = > WACC + 3 pts; gruesome = losses in >= 2 of
+    5 years (GAAP net income, one-off write-offs included) or ROIC < WACC
+    with capital growing faster than NOPAT — regulated utilities (NEE,
+    NGG) land in gruesome by the formula; red flags: auditor change counts
+    routine rotations (308), share growth > 3% counts stock-paid
+    acquisitions (811); dollar test needs a 5-year-old market cap from
+    the backtest panel (954 unknown); life stage rules (revenue < $100M
+    for start-up, margin +2 pts for stage 3, payout > 10% of profit).
+22. Stage 3 valued on the margin already reached (no further rise): the
+    method says "future margins" without a formula; this is the
+    conservative reading (319 companies in stage 3; +42 valued).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing reported, no threshold yet.
@@ -136,8 +148,8 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (62 pass) and `python -m scanner analyze`
-   (last run 2026-12-02: "Valued 2485 of 3099" with the new owner-earnings DCF; it also adds the stage 3
+5. Check: `python -m pytest -q` (64 pass) and `python -m scanner analyze`
+   (last run 2026-12-02: "Valued 2527 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
    2026-12-02 (cancel Fundamentals around 2027-01-02). The key goes in the
@@ -1056,8 +1068,26 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    options + RSU + convertible calculation, reported diluted - basic
    shares) (`dilution_from_reported_shares`, 1,674 companies).
    Result: valued 2,483, rankable 2,145, median upside -30.1%; 287 moved
-   > 2 pp vs v3.2. 61 tests. NEXT: 7.3 quality (business type, moat score,
-   red flags, "$1 test", life-cycle) — show the user first.
+   > 2 pp vs v3.2. 61 tests.
+   **Part 7.3 quality — built 2026-12-02** (user: "yes"): `scanner/
+   quality.py`, called from `valuation.dcf` (also in backtests):
+   business_type (great 625 / good 418 / other 465 / gruesome 1,209 /
+   unknown_short_history 382; repeated losses outrank a good past: INTC
+   gruesome; financials use ROE vs cost of equity: AXP, PGR great, JPM
+   good), leverage_driven (ROE - ROIC with goodwill > half of ROE above
+   10%; 305), red flags (Beneish 208, accruals 89, restatement 8-K 4.02
+   74, auditor change 8-K 4.01 308, late filing NT 178, regulatory matter
+   >= 1% of market cap 17, share count +3%/yr 811), dollar_test (5 y
+   market-cap gain from `bt_valuations` vs earnings kept: pass 721 / fail
+   526 / all_paid_out 898 / unknown 954), insider_buyers_12m (Form 4
+   open-market purchases; 572 with >= 2 buyers), life_stage 1-5 (82 /
+   332 / 319 / 1,663 / 166). Moat score unchanged (provisional, owner.
+   moat). Stage 3 (operating leverage, non-cyclical) valued on the margin
+   reached instead of a loss-heavy 10-y median (method step 1): valued
+   2,485 -> 2,527. Quality does not change values except via the moat
+   (RONIC) and stage 3; certainty / decision use it in part 7.4.
+   Tests tests/test_quality.py (64 tests). NEXT: 7.4 scenarios with
+   probabilities, certainty score 0-100 -> A-D, decision table.
    FIXED 2026-12-02: PepsiCo had no TTM revenue: its 16-week Q4 (112
    days), 24-week half and 36-week nine months fell outside
    `fundamentals.period_type` ranges; now Q 80-115, H 165-197, 9M 250-287

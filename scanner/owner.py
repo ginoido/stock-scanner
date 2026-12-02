@@ -422,6 +422,12 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
         up = col(s, "margin_up_3y").fillna(False).astype(bool) & ~cyc \
             & (col(s, "history_years") >= STRUCTURAL_MIN_YEARS)
         m_norm = m_norm.where(~up, col(s, "op_margin_3y"))
+    # method step 1: a company in life stage 3 (operating leverage: newly
+    # profitable, margin rising) is valued on the margin it has reached,
+    # not on a 10-year history that is mostly losses (no further rise
+    # assumed)
+    stage3 = col(s, "life_stage").eq(3) & (m_now > 0) & ~cyc
+    m_norm = m_norm.where(~(stage3 & (m_norm < m_now)), m_now)
     m_norm = m_norm.fillna(m_now)
     m_now = m_now.fillna(m_norm)
     tax = col(s, "tax_norm").fillna(TAX_DEFAULT)

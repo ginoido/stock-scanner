@@ -202,8 +202,15 @@ def dcf(s: pd.DataFrame, rf: float, full: pd.DataFrame | None = None,
         m = pd.DataFrame({"moat_score": 0, "moat_points": ""}, index=s.index)
     s["moat_score"] = m["moat_score"]
     s["ronic_long"] = owner.ronic_long(s)
+    if full is not None and len(s):   # step 4 quality, step 1 life stage
+        from . import quality
+        q = quality.assess(s, full, as_of or pd.Timestamp.today().normalize())
+        q = q.drop(columns=[c for c in q.columns if c in m.columns])
+    else:
+        q = pd.DataFrame(index=s.index)
+    s["life_stage"] = col(q, "life_stage") if "life_stage" in q else np.nan
     d = owner.dcf(s, rf, cyclical=CYCLICAL)
-    return pd.concat([m, s[["ronic_long"]], d], axis=1)
+    return pd.concat([m, q, s[["ronic_long"]], d], axis=1)
 
 
 def excess_return(s: pd.DataFrame, rf: float) -> pd.DataFrame:
