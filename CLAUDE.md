@@ -827,6 +827,19 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      quality (Piotroski, accruals) as separate signals, re-centre upside
      by the month's median, the 1,568 unmatched codes, pre-2012 via EODHD
      fundamentals (less reliable).
+   **DECIDED by the user 2026-12-02 (after the backtest): STOP code work.**
+   The backtest is useful but not the main point. The main point is the
+   company's TRUE value from its business, financials, macro and micro
+   economics, regulation, obligations and debt, net cash, etc. First write
+   an orderly VALUATION METHOD document based on research and analysts'
+   practice (Damodaran, McKinsey "Valuation", CFA curriculum) and on how
+   Warren Buffett evaluates businesses. The user will upload articles
+   about Buffett's method; Claude does its own research too (notes in
+   `docs/research_notes.md`), then writes the method document
+   (`docs/valuation_method.md`): general method step by step, what
+   changes by sector, data needed per step and its source, what exists vs
+   what is missing, priorities. The user reviews / approves it; only then
+   back to the software.
 4. Technical analysis: today, this week, 2 weeks, 1 month, 6 months, 2 years;
    direction, target / price range, probability, if-then scenarios; macro and
    earnings days widen the range. Also for indices and sector ETFs.

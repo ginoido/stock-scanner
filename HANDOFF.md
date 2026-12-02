@@ -122,7 +122,10 @@ grep -- "--- daily\|FAILED\|Traceback\|Daily update done" daily.log
    CLAUDE.md "Backtest built"). Result: weak signal (12m: expensive call
    right ~52%, cheap ~52-53%; out-of-sample AUC 0.52-0.54). Probabilities
    per stock are in valuation_latest (p_call_right_6m/12m/24m...).
-   NEXT: tell the user, decide how to strengthen (momentum / technicals =
+   UPDATE 2026-12-02: the user STOPPED code work. Next = a valuation
+   method document (research + Buffett articles the user uploads), see
+   CLAUDE.md stage 3 "DECIDED ... STOP code work". Then back to code.
+   Earlier idea: tell the user, decide how to strengthen (momentum / technicals =
    stage 4, quality signals, re-centred upside, unmatched delisted codes).
    Original plan text: **Plan the backtest with the user's OK, then build it** (plan agreed
    2026-12-01, see CLAUDE.md stage 3):
