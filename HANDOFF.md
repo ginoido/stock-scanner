@@ -4,7 +4,7 @@ Read this first, then CLAUDE.md (full project memory), then
 **`docs/valuation_method.md` — THE VALUATION METHOD ("the Torah")**.
 
 ## !!! The valuation method document governs all valuation code !!!
-`docs/valuation_method.md` (v3.1, Hebrew, APPROVED by the user 2026-12-02) defines
+`docs/valuation_method.md` (v3.2, Hebrew, APPROVED by the user 2026-12-02) defines
 exactly how the system values a company and a stock: principles from
 Buffett / Munger primary texts, 10 steps with formulas and decision rules,
 sector models, data needs, gaps vs today's code, build order (part 7),
@@ -33,7 +33,7 @@ git fetch origin stage-1-data-collection && git checkout stage-1-data-collection
 pip install -r requirements.txt            # now includes scikit-learn
 python -m scanner pull                     # data from R2 (~2.2 GB incl. backtest tables)
 python -m scanner status
-python -m pytest -q                        # 57 tests pass
+python -m pytest -q                        # 60 tests pass
 python -m scanner analyze                  # "Valued 2737 of 3099" + stage-3 probabilities
 ```
 - Long jobs detached: `setsid nohup python -m scanner <cmd> > x.log 2>&1 &`.

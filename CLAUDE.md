@@ -4,13 +4,13 @@ Read this first in every new session. It holds what was agreed with the user,
 where the work stands, and what comes next.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v3.1, 2026-12-02) is the system's valuation
+`docs/valuation_method.md` (v3.2, 2026-12-02) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
-material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1 changes approved the same day).** Build in the order of its
+material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1 and v3.2 changes approved the same day).** Build in the order of its
 part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 
 ## CONTROL CHECKLIST — to verify in the method's control step (part 7.6)
@@ -41,8 +41,9 @@ this list in the same session whenever such a choice is made.
 11. 401 companies get no value ("no normalized profit") — check a sample
     that this is right and not a data gap.
 12. Model views from before: GM / Toyota cheap, oil majors, TSLA.
-13. Bridge (part 7.2): operating cash = 2% of sales; minority at the
-    company's P/B clipped 0.5-10; pension deficit x (1 - normal tax),
+13. Bridge (part 7.2): operating cash = 2% of sales; minority by its
+    profit share (v3.2; NCI income tag, share clipped 0-90%), else book x
+    P/B clipped 0.5-10; pension deficit x (1 - normal tax),
     OPEB not separate; investees / long-term investments at book (risk of
     double counting where investee income is inside EBIT); preferred at
     liquidation value else carrying value.
@@ -92,8 +93,8 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (57 pass) and `python -m scanner analyze`
-   (last run 2026-12-02: "Valued 2484 of 3099" with the new owner-earnings DCF; it also adds the stage 3
+5. Check: `python -m pytest -q` (60 pass) and `python -m scanner analyze`
+   (last run 2026-12-02: "Valued 2483 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
    2026-12-02 (cancel Fundamentals around 2027-01-02). The key goes in the
@@ -967,11 +968,14 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    checking: funded-status tag only for 142 (dimensions) -> balance-sheet
    tags; Sony ($94B) / GE ($36B) investments backing insurance; Up-C
    minority already in the market cap; captive arms' debt in the stress
-   test (TM, DE). PROPOSAL waiting for the user (method change, step 5):
+   test (TM, DE). v3.2 APPROVED and ON (user 2026-12-02):
    minority at its share of net profit (`owner.MINORITY_RULE =
    "earnings"`) instead of book x company P/B — P/B explodes when buybacks
    shrink equity (Cheniere minority $54B vs ~$20B, Expedia $12.6B for a
    0.3% profit share, Coca-Cola $21.6B for 1%); 128 companies move > 2 pp.
+   After v3.2: valued 2,483, rankable 2,153, median upside -29.5%; 60 tests.
+   NEXT in 7.2: contingent liabilities from the filing notes (paid Claude,
+   ~$1-3 estimated, ONLY with the user's OK) and convertibles; then 7.3.
    OPEN: PepsiCo has no TTM revenue (52/53-week quarters: Q2/Q3 TTM not
    built in fundamentals) — pre-existing, needs a fix in build_flows.
    **DECIDED by the user 2026-12-02 (after the backtest): STOP code work.**

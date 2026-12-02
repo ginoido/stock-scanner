@@ -40,9 +40,10 @@ BRIDGE_ITEMS = ["preferred_stock", "equity_method_investments", "long_term_inves
                 "pension_funded_status", "pension_net_liability", "options_outstanding",
                 "options_strike", "rsu_unvested", "debt_due_year2", "pension_liability_bs",
                 "opeb_liability_bs", "policy_liabilities"]
-# "pb" = method v3.1 text (book x the company's P/B); "earnings" = proposal:
-# the minority's share of the value = its share of net profit
-MINORITY_RULE = "pb"
+# method v3.2 (approved 2026-12-02): the minority's share of the value =
+# its share of net profit ("earnings"); "pb" = book x the company's P/B,
+# used only when the profit split is unknown
+MINORITY_RULE = "earnings"
 OPERATING_CASH = 0.02        # of sales, kept in the business (step 5)
 INFLATION = 0.025          # long-run inflation for replacing old plants (step 3)
 ASSET_HEAVY = 0.15         # net PP&E / total assets above this = asset heavy
