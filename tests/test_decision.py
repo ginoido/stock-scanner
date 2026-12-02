@@ -33,3 +33,13 @@ def test_expensive_needs_price_above_good_case():
     assert out["decision"] == "expensive"           # 200 >= 102.5 x 1.5 and > 130
     d = decision.run(_row(market_cap=200.0, red_flag_count=7), set()).iloc[0]
     assert d["certainty_grade"] == "D" and d["decision"] == "too_hard"
+
+
+def test_reverse_solver_finds_the_input():
+    from scanner import checks
+    # f(g) = 100 (1+g)^3 on [-0.5, 1]: from 12.5 to 800
+    target = pd.Series([50.0, 900.0, 5.0])
+    x, note = checks._solve(lambda g: 100 * (1 + g) ** 3, target, -0.5, 1.0)
+    assert abs(100 * (1 + x.iloc[0]) ** 3 - 50) < 1e-3
+    assert np.isnan(x.iloc[1]) and note.iloc[1] == "above_range"
+    assert np.isnan(x.iloc[2]) and note.iloc[2] == "below_range"

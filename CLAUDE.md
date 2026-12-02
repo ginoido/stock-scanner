@@ -126,6 +126,11 @@ this list in the same session whenever such a choice is made.
 24. Companies profitable now, buying back shares, but loss-making on the
     10-year median (BILL-type) are stage 4 by the payout rule and get no
     value; the method's stage definitions overlap here.
+25. Checks (7.5): EPV warning at 3x with -10 certainty (the method says
+    "lowers certainty" without a number); own-history band +-1 sd over
+    >= 36 monthly points; reverse-DCF ranges growth -10%..40%, margin
+    0.5%..90%; tangible equity as reproduction cost (no asset
+    adjustments).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing reported, no threshold yet.
@@ -161,7 +166,7 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (67 pass) and `python -m scanner analyze`
+5. Check: `python -m pytest -q` (68 pass) and `python -m scanner analyze`
    (last run 2026-12-02: "Valued 2522 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
@@ -1119,9 +1124,22 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    UNH, CVS, CI, CMCSA, ADBE, AON, GM, CB, MPLX, foreign banks (SAN,
    BBVA, BCS, NWG); expensive: AAPL, AMZN, AVGO, LLY, WMT, V, MA, COST,
    KO, HD. Tests tests/test_decision.py (67 tests).
-   NEXT: 7.5 checks (asset value, EPV, multiples vs peers and own
-   history, reverse DCF), then 7.6 control (backtest + 20 companies by
-   hand + the CONTROL CHECKLIST).
+   **Part 7.5 checks — built 2026-12-02**: `scanner/checks.py` (in
+   analyze; backtest without the reverse DCF): asset value = tangible
+   equity, franchise_share, growth_suspect (moat <= 1 and > 50% of the
+   value above the assets; 534); EPV = normalized owner earnings / WACC
+   through the bridge, dcf_far_above_epv (DCF > 3x EPV; 75; -10 certainty);
+   peers_disagree (|peers vs value| > 50%; 951); own history (P/E in
+   stages 4-5, EV/EBITDA in stage 3, vs own 10-y monthly median +- 1 sd
+   from bt_valuations, >= 36 months): cheap 177 / expensive 200 / inside
+   1,093; reverse DCF (`owner.dcf` g0_override / m_override, bisection):
+   implied_growth solved for 1,009 (678 "above_range": with RONIC = WACC
+   for no-moat companies growth adds no value, so no growth reaches the
+   price — the method's own logic), implied_margin for 1,460 (AAPL needs
+   ~88% margins, MSFT 54%, KO 70%). Tests 68.
+   NEXT: 7.6 control (unit tests with See's / FlightSafety numbers,
+   consistency, backtest rerun with the new method, 20 companies checked,
+   the CONTROL CHECKLIST).
    FIXED 2026-12-02: PepsiCo had no TTM revenue: its 16-week Q4 (112
    days), 24-week half and 36-week nine months fell outside
    `fundamentals.period_type` ranges; now Q 80-115, H 165-197, 9M 250-287

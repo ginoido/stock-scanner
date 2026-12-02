@@ -407,7 +407,10 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     return b
 
 
-def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None) -> pd.DataFrame:
+def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None,
+        g0_override: pd.Series | None = None, m_override: pd.Series | None = None) -> pd.DataFrame:
+    """... g0_override / m_override (reverse DCF, checks.py): starting
+    growth / normalized margin used instead of the method's own."""
     cyclical = cyclical or set()
     cyc = s["sub_industry"].isin(cyclical)
     rev0 = s["ttm_revenue"]
@@ -433,6 +436,10 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
     m_norm = m_norm.where(~(stage3 & (m_norm < m_now)), m_now)
     m_norm = m_norm.fillna(m_now)
     m_now = m_now.fillna(m_norm)
+    if g0_override is not None:
+        g0 = g0_override.reindex(s.index)
+    if m_override is not None:
+        m_norm = m_override.reindex(s.index)
     tax = col(s, "tax_norm").fillna(TAX_DEFAULT)
     wacc = s["wacc"]
     r_hist = col(s, "ronic_5y").fillna(col(s, "roic_3y"))

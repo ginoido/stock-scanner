@@ -438,7 +438,8 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
         | snap["corporate_action"]
     snap["warnings"] = V.warnings(snap)
     snap["review_reason"] = V.review_reasons(snap)
-    from . import decision   # method steps 8-9: scenarios, certainty, decision
+    from . import checks, decision   # method steps 8-9: checks, scenarios, certainty, decision
+    snap = pd.concat([snap, checks.run(snap, as_of, rf, V.CYCLICAL)], axis=1)
     snap = pd.concat([snap, decision.run(snap, V.CYCLICAL)], axis=1)
     snap["fx_missing"] = snap["currency"] != "USD"
     for c in [c for c in snap.columns if c.startswith("fair_value") or c in ("upside",)]:

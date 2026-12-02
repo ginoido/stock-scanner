@@ -381,7 +381,8 @@ def snapshot(as_of: pd.Timestamp, full: pd.DataFrame, info: pd.DataFrame, month:
     snap["needs_review"] = snap["needs_review"].fillna(False).astype(bool)
     snap["warnings"] = V.warnings(snap)
     snap["review_reason"] = V.review_reasons(snap)
-    from . import decision
+    from . import checks, decision
+    snap = pd.concat([snap, checks.run(snap, as_of, rf, V.CYCLICAL, reverse=False)], axis=1)
     snap = pd.concat([snap, decision.run(snap, V.CYCLICAL)], axis=1)
     snap["rankable"] = snap["fair_value_base"].notna() & ~snap["needs_review"]
     snap["as_of"] = as_of

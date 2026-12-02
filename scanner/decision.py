@@ -73,6 +73,8 @@ def certainty(s: pd.DataFrame, cyclical: set) -> pd.DataFrame:
     d["stress_test"] = np.where(col(s, "stress_fail").fillna(False).astype(bool), 20, 0)
     d["operating_loss"] = np.where(col(s, "dcf_margin_norm") <= 0, 25, 0)
     d["life_stage"] = col(s, "life_stage").map(STAGE_DEDUCTION).fillna(0)
+    # step 8 checks: a DCF more than 3x the earning power lowers certainty
+    d["dcf_far_above_epv"] = np.where(col(s, "dcf_far_above_epv").fillna(False).astype(bool), 10, 0)
     score = (100 - d.sum(axis=1)).clip(lower=0)
     out = pd.DataFrame(index=s.index)
     out["certainty_score"] = score
