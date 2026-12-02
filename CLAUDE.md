@@ -36,9 +36,9 @@ updated.
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
 5. Check: `python -m pytest -q` (45 pass) and `python -m scanner analyze`
    (last run 2026-12-01 evening: "Valued 2737 of 3099").
-6. Stage 2 is done (2026-12-01). Next is stage 3: a short Hebrew plan was
-   given to the user on 2026-12-01 evening; waiting for the user's decision
-   (see "Stage 3 plan" under stage 3). Do not start before the OK. Open refinements are under "Still open".
+6. Stage 3 started (user, 2026-12-02): both EODHD plans to be bought by
+   the user; key via the secure form (request_credential, host eodhd.com).
+   See "Stage 3" under "Stages and status". Open refinements are under "Still open".
 7. After any paid Claude run: `python -m scanner snapshot`, then commit and
    push `snapshots/` with the code.
 
@@ -685,8 +685,15 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    flags; (4) calibrate a probability that "cheap" / "expensive" is right
    (isotonic / logistic, train on old years, test on newer); (5) show it
    per stock; (6) check model views (GM, oil, Tesla, median -10%).
-   Open decisions for the user: EODHD Fundamentals month ($60) now or later;
-   pre-2009 Claude extraction ($100-150) or start from 2009 (free).
+   DECIDED by the user 2026-12-02: stage 3 started; buy BOTH EODHD plans
+   now — EOD All World $20/month ongoing, Fundamentals $60 one month only
+   (then cancel). Pre-2009: first try EODHD Fundamentals (30+ years for
+   ~11,000 major US tickers, 10 years for small ones). Limits to check in
+   the paid month: fundamentals of delisted companies only for those
+   delisted after 2018 (so 2008-crisis failures are missing -> survivorship
+   bias before 2009), and whether EODHD keeps filing dates / original (not
+   restated) numbers (else look-ahead). Claude pre-2009 extraction
+   ($100-150) only if EODHD is not enough, and only with the user's OK.
 4. Technical analysis: today, this week, 2 weeks, 1 month, 6 months, 2 years;
    direction, target / price range, probability, if-then scenarios; macro and
    earnings days widen the range. Also for indices and sector ETFs.
