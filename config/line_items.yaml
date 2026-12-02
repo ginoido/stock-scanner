@@ -430,3 +430,21 @@ convertible_conversion_price:
   kind: stock
   unit: per_share
   concepts: [us-gaap:DebtInstrumentConvertibleConversionPrice1]
+# Uncertain tax positions roll-forward (ASC 740): how much of the reserve
+# was settled (paid) vs released without payment, per year
+utb_balance:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:UnrecognizedTaxBenefits]
+utb_settlements:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:UnrecognizedTaxBenefitsDecreasesResultingFromSettlementsWithTaxingAuthorities]
+utb_lapses:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:UnrecognizedTaxBenefitsReductionsResultingFromLapseOfApplicableStatuteOfLimitations]
+utb_prior_decreases:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:UnrecognizedTaxBenefitsDecreasesResultingFromPriorPeriodTaxPositions]

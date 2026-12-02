@@ -258,6 +258,21 @@ def debt_includes_finance_leases(snap: pd.DataFrame) -> pd.Series:
                      index=snap.index)
 
 
+COMBINED_PENSION_TAGS = ["PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent",
+                         "PensionAndOtherPostretirementAndPostemploymentBenefitPlansLiabilitiesNoncurrent"]
+
+
+def pension_tag_combined(snap: pd.DataFrame, as_of: pd.Timestamp) -> pd.Series:
+    """True where the company's balance-sheet pension tag already covers
+    retiree health (OPEB) in the last 2 years: its separate OPEB tag is
+    then a part of it, not an addition (44 companies tag both)."""
+    import pyarrow.parquet as pq
+    t = pq.read_table(store.table_path("sec_facts"), columns=["cik", "concept", "end"],
+                      filters=[("concept", "in", COMBINED_PENSION_TAGS)]).to_pandas()
+    t = t[pd.to_datetime(t["end"]) >= as_of - pd.DateOffset(years=2)]
+    return snap["cik"].isin(set(t["cik"]))
+
+
 def add_contingent(snap: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
     """Contingent liabilities read from the latest annual report's notes
     (contingent.py, USD): accrued (base case) and the extra in the bad
@@ -362,6 +377,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap = add_kpis(snap)
     snap = add_contingent(snap, as_of)
     snap["debt_includes_finance_leases"] = debt_includes_finance_leases(snap)
+    snap["pension_tag_combined"] = pension_tag_combined(snap, as_of)
     snap["corporate_action"] = corporate_actions(snap, prices)
     bench = store.load_table("prices_benchmarks")
     snap["beta_raw"] = snap["ticker"].map(V.betas(prices, bench, as_of))

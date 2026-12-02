@@ -291,7 +291,10 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     # balance-sheet pension + retiree-health liabilities are the fallback;
     # the larger of the two when both exist)
     funded = (-col(s, "pension_funded_status_c")).clip(lower=0)
-    bs = col(s, "pension_liability_bs_c").clip(lower=0) + col(s, "opeb_liability_bs_c").clip(lower=0).fillna(0)
+    opeb = col(s, "opeb_liability_bs_c").clip(lower=0)
+    # a combined pension + retiree-health tag already holds the OPEB part
+    opeb = opeb.where(~col(s, "pension_tag_combined").fillna(False).astype(bool), 0)
+    bs = col(s, "pension_liability_bs_c").clip(lower=0) + opeb.fillna(0)
     bs = bs.fillna(col(s, "opeb_liability_bs_c").clip(lower=0))
     us = pd.concat([funded, bs], axis=1).max(axis=1)
     ifrs = col(s, "pension_net_liability_c").clip(lower=0)
