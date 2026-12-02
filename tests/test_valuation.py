@@ -36,7 +36,8 @@ def test_growth_adds_value_only_above_cost_of_capital():
 def test_dcf_subtracts_net_debt_and_skips_negative_margins():
     a = V.dcf(base_row(total_debt=500.0, cash_and_investments=100.0), rf=0.03)["dcf_base"].iloc[0]
     b = V.dcf(base_row(), rf=0.03)["dcf_base"].iloc[0]
-    assert abs((b - a) - 400.0) < 1e-6
+    # debt 500 less cash 100 beyond the 2% of sales the business needs (20)
+    assert abs((b - a) - 420.0) < 1e-6
     neg = V.dcf(base_row(op_margin_3y=-0.05, op_margin_10y=-0.05, ebit=-50.0), rf=0.03)
     assert np.isnan(neg["dcf_base"].iloc[0])
     assert neg["dcf_no_value_reason"].iloc[0] == "no_normalized_profit"

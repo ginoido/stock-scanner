@@ -36,6 +36,10 @@ import pandas as pd
 from .metrics import col, safe_div
 
 W3, W5, W10 = "1100D", "1830D", "3660D"
+BRIDGE_ITEMS = ["preferred_stock", "equity_method_investments", "long_term_investments",
+                "pension_funded_status", "pension_net_liability", "options_outstanding",
+                "options_strike", "rsu_unvested", "debt_due_year2"]
+OPERATING_CASH = 0.02        # of sales, kept in the business (step 5)
 INFLATION = 0.025          # long-run inflation for replacing old plants (step 3)
 ASSET_HEAVY = 0.15         # net PP&E / total assets above this = asset heavy
 RONIC_CAP = 0.50           # step 6: historical RONIC used between WACC and 50%
@@ -161,6 +165,11 @@ def history(full: pd.DataFrame) -> pd.DataFrame:
     b2 = _back(a, ["op_margin_adj", "op_margin_10y"], 2)
     a["margin_up_3y"] = ((a["op_margin_adj"] > a["op_margin_10y"]) & (b1["op_margin_adj"] > b1["op_margin_10y"])
                          & (b2["op_margin_adj"] > b2["op_margin_10y"])).fillna(False)
+    # step 5 items reported only in annual reports (options, maturities,
+    # pensions...): the last known figure, up to 4 periods back
+    from .metrics import _carry
+    for item in BRIDGE_ITEMS:
+        a[item + "_c"] = _carry(a, item) if item in a else np.nan
     first = a.groupby("cik")["period_end"].transform("min")
     a["history_years"] = (a["period_end"] - first).dt.days / 365.25
     keep = ["cik", "period_end", "tax_norm", "ebit_adj", "dep_ex_acq", "da_is_depreciation_only", "nopat", "op_margin_adj",
@@ -169,7 +178,7 @@ def history(full: pd.DataFrame) -> pd.DataFrame:
             "maint_capex_dep", "maint_capex", "maint_gap_ratio", "capex_gap_ratio",
             "maint_to_sales_3y", "capex_to_dep_10y", "owner_earnings", "op_margin_3y",
             "op_margin_10y", "op_margin_q25_10y", "op_margin_q75_10y", "history_years",
-            "building_ahead", "margin_up_3y"]
+            "building_ahead", "margin_up_3y"] + [i + "_c" for i in BRIDGE_ITEMS]
     return a[keep]
 
 
@@ -257,6 +266,62 @@ def bridge_debt(s: pd.DataFrame) -> pd.Series:
     return debt + sep.fillna(0)
 
 
+def bridge(s: pd.DataFrame) -> pd.DataFrame:
+    """Step 5: from the value of the operations to the value per existing
+    share. Claims (minus) and extra assets (plus), each its own column so
+    the output can show every line; dilution from options (treasury
+    method) and RSUs as a ratio of new to existing shares."""
+    tax = col(s, "tax_norm").fillna(TAX_DEFAULT)
+    rev = col(s, "ttm_revenue").clip(lower=0).fillna(0)
+    b = pd.DataFrame(index=s.index)
+    b["bridge_debt"] = bridge_debt(s)
+    # pension / OPEB deficit after tax: US GAAP funded status (assets -
+    # obligation, negative = deficit); IFRS net defined-benefit liability
+    us = (-col(s, "pension_funded_status_c")).clip(lower=0)
+    ifrs = col(s, "pension_net_liability_c").clip(lower=0)
+    b["bridge_pension"] = us.fillna(ifrs).fillna(0) * (1 - tax)
+    b["bridge_preferred"] = col(s, "preferred_stock_c").clip(lower=0).fillna(0)
+    # minority interest at the company's own price-to-book
+    eqv = col(s, "equity")
+    pb = safe_div(col(s, "market_cap"), eqv.where(eqv > 0)).clip(0.5, 10).fillna(1.0)
+    b["bridge_minority"] = col(s, "minority").fillna(0).clip(lower=0) * pb
+    # cash beyond what the business needs to run (2% of sales)
+    cash = col(s, "cash_and_investments").fillna(0)
+    b["bridge_cash"] = (cash - OPERATING_CASH * rev).clip(lower=0)
+    # investees and long-term investments at book (the larger of the two
+    # tags: LongTermInvestments often already includes the investees)
+    emi = col(s, "equity_method_investments_c").clip(lower=0)
+    lti = col(s, "long_term_investments_c").clip(lower=0)
+    b["bridge_investments"] = pd.concat([emi, lti], axis=1).max(axis=1).fillna(0)
+    b["bridge_net_claims"] = (b["bridge_debt"] + b["bridge_pension"] + b["bridge_preferred"]
+                              + b["bridge_minority"] - b["bridge_cash"] - b["bridge_investments"])
+    # dilution (USD statements only: strike prices are per statement share,
+    # the price per ADR may cover several shares)
+    shares = col(s, "shares_outstanding_bs").fillna(col(s, "ttm_shares_diluted_avg"))
+    price = col(s, "price")
+    usd = col(s, "statement_currency").fillna("USD").eq("USD")
+    opts = col(s, "options_outstanding_c").clip(lower=0).fillna(0)
+    strike = col(s, "options_strike_c")
+    itm = (price > strike) & strike.notna()
+    new_opt = (opts * (1 - safe_div(strike, price))).where(itm, 0).fillna(0)
+    new_rsu = col(s, "rsu_unvested_c").clip(lower=0).fillna(0)
+    ratio = safe_div(new_opt + new_rsu, shares).where(usd & (shares > 0), 0).fillna(0)
+    # a count > 25% of the shares is more likely a unit error than real
+    b["dilution_ratio"] = ratio.where(ratio <= 0.25, 0)
+    b["dilution_suspect"] = ratio > 0.25
+    # stress test ("who is swimming naked"): debt due within 2 years vs
+    # cash + 2 years of owner earnings; interest cover at today's rates
+    due2 = col(s, "debt_current").fillna(0) + col(s, "short_term_borrowings").fillna(0) \
+        + col(s, "debt_due_year2_c").fillna(0)
+    oe = col(s, "owner_earnings").clip(lower=0).fillna(0)
+    b["stress_due_2y"] = due2
+    b["stress_cover_2y"] = safe_div(due2, cash + 2 * oe)
+    refi = b["bridge_debt"] * col(s, "cost_of_debt_pretax").fillna(0.08)
+    b["stress_interest_cover_refi"] = safe_div(col(s, "ebit_adj"), refi.where(refi > 0))
+    b["stress_fail"] = (b["stress_cover_2y"] > 1) & (due2 > 0)
+    return b
+
+
 def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None) -> pd.DataFrame:
     cyclical = cyclical or set()
     cyc = s["sub_industry"].isin(cyclical)
@@ -295,7 +360,8 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
         "high": dict(g0=g0 + 0.02, m=pd.concat([q75, m_norm], axis=1).max(axis=1),
                      gap=gap, dw=-0.005, ronic="base"),
     }
-    out = {}
+    br = bridge(s)
+    out = {c: br[c] for c in br.columns}
     for case, p in cases.items():
         w = (wacc + p["dw"]).clip(lower=g_term + 0.02)
         if p["ronic"] == "wacc":
@@ -324,7 +390,9 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
         rev11, nopat11 = revs[years], nopats[years]
         tv = (nopat11 * (1 - g_term / r1) - p["gap"] * rev11) / (w - g_term)
         ev = pv + tv / (1 + w) ** years
-        eq = ev - bridge_debt(s) + s["cash_and_investments"].fillna(0) - col(s, "minority").fillna(0)
+        # step 5: equity = operations - claims + extra assets, per existing
+        # share after dilution (so it compares with today's market cap)
+        eq = (ev - br["bridge_net_claims"]) / (1 + br["dilution_ratio"])
         ok = (m_norm > 0) & (rev0 > 0)
         out[f"dcf_{case}"] = eq.where(ok)
         if case == "base":

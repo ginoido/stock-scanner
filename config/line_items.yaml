@@ -354,3 +354,38 @@ real_estate_acquisitions:
   unit: money
   concepts: [us-gaap:PaymentsToAcquireCommercialRealEstate, us-gaap:PaymentsToAcquireRealEstate,
              us-gaap:PaymentsToDevelopRealEstateAssets]
+# ---- equity bridge (docs/valuation_method.md step 5, build part 7.2)
+# Preferred stock at its liquidation (redemption) value where tagged,
+# else its carrying value
+preferred_stock:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:PreferredStockLiquidationPreferenceValue, us-gaap:PreferredStockValueOutstanding, us-gaap:PreferredStockValue]
+equity_method_investments:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:EquityMethodInvestments, ifrs-full:InvestmentsAccountedForUsingEquityMethod]
+long_term_investments:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:LongTermInvestments, us-gaap:MarketableSecuritiesNoncurrent, us-gaap:AvailableForSaleSecuritiesDebtSecuritiesNoncurrent]
+pension_net_liability:
+  kind: stock
+  unit: money
+  concepts: [ifrs-full:NetDefinedBenefitLiabilityAsset]
+options_outstanding:
+  kind: stock
+  unit: shares
+  concepts: [us-gaap:ShareBasedCompensationArrangementByShareBasedPaymentAwardOptionsOutstandingNumber]
+options_strike:
+  kind: stock
+  unit: per_share
+  concepts: [us-gaap:ShareBasedCompensationArrangementByShareBasedPaymentAwardOptionsOutstandingWeightedAverageExercisePrice]
+rsu_unvested:
+  kind: stock
+  unit: shares
+  concepts: [us-gaap:ShareBasedCompensationArrangementByShareBasedPaymentAwardEquityInstrumentsOtherThanOptionsNonvestedNumber]
+debt_due_year2:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo]

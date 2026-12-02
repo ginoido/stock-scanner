@@ -70,3 +70,24 @@ def test_structural_margin_only_for_non_cyclicals_with_history():
     assert abs(young["dcf_margin_norm"].iloc[0] - 0.15) < 1e-12
     cyc = V.dcf(pd.DataFrame([{**row, "sub_industry": "metals_mining"}]), 0.03)
     assert abs(cyc["dcf_margin_norm"].iloc[0] - 0.15) < 1e-12
+
+
+def test_bridge_claims_assets_and_dilution():
+    s = pd.DataFrame([{
+        "total_debt": 100.0, "cash_and_investments": 50.0, "ttm_revenue": 1000.0, "tax_norm": 0.25,
+        "pension_funded_status_c": -40.0, "preferred_stock_c": 10.0, "minority": 5.0,
+        "market_cap": 400.0, "equity": 200.0, "equity_method_investments_c": 30.0,
+        "long_term_investments_c": 20.0, "shares_outstanding_bs": 100.0, "price": 20.0,
+        "options_outstanding_c": 10.0, "options_strike_c": 10.0, "rsu_unvested_c": 2.0,
+        "statement_currency": "USD", "debt_current": 10.0, "debt_due_year2_c": 20.0,
+        "owner_earnings": 50.0, "ebit_adj": 80.0, "cost_of_debt_pretax": 0.06}])
+    b = owner.bridge(s).iloc[0]
+    assert abs(b["bridge_pension"] - 30.0) < 1e-9          # 40 x (1 - 25%)
+    assert abs(b["bridge_minority"] - 10.0) < 1e-9         # 5 x P/B 2
+    assert abs(b["bridge_cash"] - 30.0) < 1e-9             # 50 - 2% x 1000
+    assert abs(b["bridge_investments"] - 30.0) < 1e-9      # larger of the two tags
+    assert abs(b["bridge_net_claims"] - (100 + 30 + 10 + 10 - 30 - 30)) < 1e-9
+    # options: 10 x (1 - 10/20) = 5 new shares; RSUs 2 -> 7%
+    assert abs(b["dilution_ratio"] - 0.07) < 1e-9
+    assert abs(b["stress_cover_2y"] - 30 / (50 + 100)) < 1e-9
+    assert not b["stress_fail"]

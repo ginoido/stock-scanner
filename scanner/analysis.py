@@ -14,7 +14,8 @@ from .metrics import col, safe_div
 
 log = logging.getLogger(__name__)
 
-NOT_MONEY = ("shares", "fp", "currency", "cik", "period_end", "available_date", "proved_reserves")
+NOT_MONEY = ("shares", "fp", "currency", "cik", "period_end", "available_date", "proved_reserves",
+             "options_outstanding", "rsu_unvested")
 
 
 def money_columns(fund: pd.DataFrame) -> list[str]:

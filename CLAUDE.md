@@ -41,6 +41,18 @@ this list in the same session whenever such a choice is made.
 11. 401 companies get no value ("no normalized profit") — check a sample
     that this is right and not a data gap.
 12. Model views from before: GM / Toyota cheap, oil majors, TSLA.
+13. Bridge (part 7.2): operating cash = 2% of sales; minority at the
+    company's P/B clipped 0.5-10; pension deficit x (1 - normal tax),
+    OPEB not separate; investees / long-term investments at book (risk of
+    double counting where investee income is inside EBIT); preferred at
+    liquidation value else carrying value.
+14. Dilution: options by treasury method, RSUs in full, USD statements
+    only; a count > 25% of shares is dropped as a likely unit error
+    (`dilution_suspect`); annual-only items carried up to 4 periods;
+    convertibles NOT included yet.
+15. Stress test: debt due in 2 years (current debt + short-term
+    borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
+    fail if > 1. Interest cover after refinancing reported, no threshold yet.
 
 ## Keep this file up to date (user's standing instruction)
 **Every time something important is decided, changed or finished, update this
