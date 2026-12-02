@@ -61,6 +61,15 @@ python -m scanner analyze                  # "Valued 2737 of 3099" + stage-3 pro
    `docs/research_notes.md`.
 4. Network: article hosts added to the environment (list in CLAUDE.md).
 
+## 2b. Night of 2026-12-02: the method's build order 7.1-7.6 is DONE
+Owner-earnings DCF, full bridge (incl. contingent liabilities from the
+notes, tax at the paid share), quality, scenarios / certainty / decision,
+checks, control (backtest rerun: NEW "cheap" beats the median stock 56% at
+12m / 58% at 24m vs 52 / 53% for the old method; "expensive" has no edge).
+Simple Hebrew list of everything open for the user: `docs/open_items_he.md`.
+A one-time follow-up is scheduled for 2026-12-03 00:20 UTC to finish the
+EODHD download (4,313 codes left).
+
 ## 3. NEXT (in this order)
 0. **Finish the EODHD download before cancelling Fundamentals (~2027-01-02)**:
    `setsid nohup python -m scanner eodhd fundamentals > f.log 2>&1 &`

@@ -1159,9 +1159,34 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    for no-moat companies growth adds no value, so no growth reaches the
    price — the method's own logic), implied_margin for 1,460 (AAPL needs
    ~88% margins, MSFT 54%, KO 70%). Tests 68.
-   NEXT: 7.6 control (unit tests with See's / FlightSafety numbers,
-   consistency, backtest rerun with the new method, 20 companies checked,
-   the CONTROL CHECKLIST).
+   **Part 7.6 control — done 2026-12-02 (night, user asleep, "continue")**:
+   unit tests with Buffett's 2007 numbers (See's 82/40 pre-tax ROIC,
+   FlightSafety (270-111)/509 = 31%) pass; consistency measured (item 8);
+   20 companies vs EODHD's independent figures (revenue 17/20 within 5%,
+   gaps explained, one real bug fixed: item 26); decision review of the
+   20 (item 27). BACKTEST RERUN with the new method (old results kept in
+   `bt_valuations_v1`; market caps / multiples for history checks in
+   `bt_market_panel`; 203 months, ~16 min; `calibrate` 17 s). Results
+   2012-2024 (beat = 12-month return above the month's median stock):
+   | call | n | beat 12m | beat 24m | median excess 12m |
+   | OLD cheap (upside > 15%) | 93,728 | 52.0% | 53.1% | |
+   | NEW cheap | 19,935 | 56.2% | 58.0% | +4.5% (24m +9.2%) |
+   | NEW cheap grade A | 10,097 | 58.1% | 60.0% | +5.9% (24m +11.0%) |
+   | NEW fair | 102,291 | 52.6% | 53.0% | +1.6% |
+   | NEW expensive | 100,169 | 50.5% | 49.9% | +0.3% |
+   | NEW too_hard | 30,217 | 48.3% | 48.0% | -1.3% |
+   Out of sample 2019+: NEW cheap 58.3% (12m) / 61.4% (24m) vs OLD 53.0 /
+   55.3. By year cheap beat 48-65% except 2019 (35%: growth year). Rank
+   IC 12m 0.020 -> 0.028. HONEST: the "cheap" call is clearly better than
+   before; the "expensive" call has NO edge (A-grade "expensive" stocks
+   beat the median 53% — quality companies stay expensive), so shorts
+   are not supported by history; median upside is still ~-30% (market
+   level, item 1). The backtest has no consensus / contingent / KPI /
+   captive data for the past and uses today's thresholds (some fitting
+   risk). Probabilities recalibrated (`analyze` uses the new models).
+   NEXT (needs the user): decide on the open items (HANDOFF.md / the
+   Hebrew list docs/open_items_he.md), then stage 4 (technical) or
+   method refinements.
    FIXED 2026-12-02: PepsiCo had no TTM revenue: its 16-week Q4 (112
    days), 24-week half and 36-week nine months fell outside
    `fundamentals.period_type` ranges; now Q 80-115, H 165-197, 9M 250-287
