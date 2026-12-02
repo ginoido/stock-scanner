@@ -4,7 +4,7 @@ Read this first, then CLAUDE.md (full project memory), then
 **`docs/valuation_method.md` — THE VALUATION METHOD ("the Torah")**.
 
 ## !!! The valuation method document governs all valuation code !!!
-`docs/valuation_method.md` (v3.0, Hebrew, final draft for approval) defines
+`docs/valuation_method.md` (v3.0, Hebrew, APPROVED by the user 2026-12-02) defines
 exactly how the system values a company and a stock: principles from
 Buffett / Munger primary texts, 10 steps with formulas and decision rules,
 sector models, data needs, gaps vs today's code, build order (part 7),
