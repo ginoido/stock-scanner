@@ -231,6 +231,20 @@ this list in the same session whenever such a choice is made.
     lasting > 1x for 155 (MSFT, ORCL, CRM, LMT, RTX, BA, GE, NOW, SNPS,
     WMB, KMI, SNDK...); condition-4 point now 249 companies. Backtest
     unchanged (cheap 56.1% / 58.5%).
+32. Backtest unmatched codes (2026-12-03): of the 1,345, 318 stopped
+    trading before 2012; most others are warrants / units / SPACs / funds,
+    local foreign lines (Kuwait, Russia, Philippines) or EODHD junk prices
+    (e.g. "$41,200" a share, prices carried years past a delisting). A
+    looser name search (difflib >= 0.85 vs XBRL filer names, >= 180 days
+    overlap with the real trading days) + hand check: 54 right matches,
+    22 already in the backtest under a later ticker (Tupperware, Conn's,
+    Luminar...), 32 added (`config/bt_cik_manual.csv`, `python -m scanner
+    backtest manual-ciks`; how = "manual"): CoreSite, Trulia, ETP, Saks,
+    Corinthian, Noranda, StoneMor, Southern Union, Vectren... 18 of them
+    reach the rankable backtest. Results unchanged: cheap 56.2% / 58.5%,
+    grade A 58.1% / 60.5%, expensive 51.1%, too_hard 48.5%. Not fixable:
+    First Republic (filed with the FDIC, no SEC XBRL). Remaining 1,313
+    unmatched = closed as "not a usable US common stock".
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).

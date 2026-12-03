@@ -107,11 +107,16 @@ Later stages: macro consensus before 2019 (stage 5); decision 4 sector
 models (utilities, REITs, banks, insurers) last before stage 4; the
 widened Buffett research round (user: only when nothing non-January is
 open); stage 7 (scheduling, branch protection, Yahoo-from-GitHub risk).
-Known limits, recorded: ~1,345 delisted codes without a CIK; 2010-11 thin;
+Known limits, recorded: 1,313 unmatched codes are not usable US common
+stocks (checked 2026-12-03, CLAUDE.md item 32); 2010-11 thin;
 no past consensus / contingent data in the backtest; Honda / Stellantis
 too_hard (decided); R2 snapshot size.
 Done 2026-12-03 afternoon: the 72 backtest companies (`backtest
-sec-missing`), GSK debt checked (no error), free RPO backlog (moat 4).
+sec-missing`), GSK debt checked (no error), free RPO backlog (moat 4:
+249 companies have the point), 32 more past companies matched by hand
+(`backtest manual-ciks`). Backtest after all of it: cheap 56.2% / 58.5%
+(12 / 24 m), grade A 58.1% / 60.5%, expensive 51.1%, too_hard 48.5%.
+Everything pushed to R2 (12:33 UTC).
 
 ## 3b. January plan: operating KPIs for maximum accuracy
 Today: one KPI per company from the LATEST 10-Q / 10-K only (~40% of the
