@@ -29,8 +29,12 @@ this list in the same session whenever such a choice is made.
    (MDT uncertain: no gross PP&E).
 5. Inflation factor for old asset-heavy plants: constant 2.5%, asset
    heavy = net PP&E > 15% of assets, age = accumulated / annual dep.
-6. Provisional moat score: condition 1 uses TODAY's WACC for past years;
-   condition 4 uses today's KPI only; 80% / 3-point / 3% thresholds.
+6. Provisional moat score: condition 1 FIXED 2026-12-03 — each year's
+   ROIC vs that year's WACC (today's WACC moved by the change in the
+   10-y Treasury yield since then, `owner._rf_at`; ERP / beta held at
+   today's; 91 companies +1 point); condition 4 still uses today's KPI
+   only (KPI history would need paid reading of old filings); 80% /
+   3-point / 3% thresholds.
 7. RONIC: historical capped at 50%, floored at WACC; long-run share of
    the gap 50% / 25% / 0% by moat; "grew without capital" = 50%.
 8. Growth investment charged on every NOPAT rise (also margin recovery),
@@ -92,9 +96,14 @@ this list in the same session whenever such a choice is made.
     the high end of "reasonably possible" losses, judgments under appeal
     (META AMI EUR 542M) and third-party guarantees. Passage selection
     (heading + claim words near money, 60k chars) may still miss matters;
-    test hand check 13/15 right (PCG same $243M on two fires = possible
-    duplicate, deduped by identical quote only; CC $99M of a $270M NPV
-    settlement possibly low).
+    test hand check 13/15 right. CHECKED 2026-12-03: PCG's two $243M
+    accruals are two real fires (Dixie, Mosquito) — the dedup rule had
+    DROPPED one; now only the same matter + amount + sentence is a
+    duplicate (PCG $1.65B -> $1.89B). CC: only the current $99M of a
+    $270M-NPV settlement was read (long-term part elsewhere, ~$170M low;
+    needs a re-read, paid). OPEN (method, user to decide): insurance
+    receivables recognised for the same matter (PCG $521M Dixie, $363M
+    Mosquito) are not netted against the accruals.
 19. Contingent build rules: a "total" absorbs same-kind items it covers
     only if its label says total / aggregate / all sites / provision for
     legal cases; business provisions filtered by words (sales deduction,

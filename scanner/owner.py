@@ -204,6 +204,23 @@ def yearly(full: pd.DataFrame, as_of: pd.Timestamp, years: int = 10) -> pd.DataF
     return f.groupby(["cik", "year"]).tail(1)
 
 
+_RF: list = []
+
+
+def _rf_at(dates: pd.Series) -> pd.Series:
+    """10-year Treasury yield (FRED DGS10) on or before each date."""
+    from . import store
+    if not _RF:
+        f = store.load_table("fred") if store.has_table("fred") else pd.DataFrame(columns=["series", "date", "value"])
+        r = f[f["series"] == "DGS10"].dropna(subset=["value"]).sort_values("date")
+        _RF.append(r.set_index("date")["value"] / 100)
+    r = _RF[0]
+    if r.empty:
+        return pd.Series(0.0, index=dates.index)
+    pos = r.index.searchsorted(pd.to_datetime(dates.values), side="right") - 1
+    return pd.Series(np.where(pos >= 0, r.values[np.clip(pos, 0, None)], r.iloc[0]), index=dates.index)
+
+
 def moat(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
     """Provisional moat score 0-5 (step 4), one point each:
     1 ROIC above WACC in >= 80% of the last 10 years
@@ -215,6 +232,10 @@ def moat(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.Data
     Each needs >= 5 yearly observations (1-3)."""
     y = yearly(full, as_of)
     y = y.merge(snap[["cik", "wacc", "sub_industry"]], on="cik", how="inner").copy()
+    # condition 1 compares each year's ROIC with THAT year's cost of
+    # capital: today's WACC moved by the change in the 10-year Treasury
+    # yield since then (ERP and beta held at today's level)
+    y["wacc"] = y["wacc"] + _rf_at(y["period_end"]) - _rf_at(pd.Series([as_of])).iloc[0]
     gm = safe_div(col(y, "gross_profit"), col(y, "ttm_revenue").where(col(y, "ttm_revenue") > 0))
     y["_gm"] = gm.where(gm.abs() < 2)
     y["_roic_above"] = (y["roic"] > y["wacc"]).where(y["roic"].notna())

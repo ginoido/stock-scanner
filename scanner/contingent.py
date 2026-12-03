@@ -297,7 +297,9 @@ def build(names: list[str]) -> pd.DataFrame:
     d = pd.concat([d.reset_index(drop=True), pd.DataFrame(checks)], axis=1)
     # the same amount from the same sentence listed twice (one table row
     # read as two matters): keep it once
-    d["_dup"] = d.duplicated(["cik", "accrued", "quote"]) & d["accrued"].notna()
+    # (the same matter only: PG&E's Dixie and Mosquito fires both carry a
+    # $243M accrual in identical table rows — two real matters)
+    d["_dup"] = d.duplicated(["cik", "matter", "accrued", "quote"]) & d["accrued"].notna()
     # normal business provisions read as a "matter" (Novo Nordisk: 340B
     # sales-discount provisions) are not contingent liabilities
     text = (d["matter"].fillna("") + " " + d["quote"].fillna("")).str.lower()
