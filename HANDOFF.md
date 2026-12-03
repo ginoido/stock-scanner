@@ -64,22 +64,13 @@ python -m scanner analyze                  # "Valued 2522 of 3099" + decisions /
   backtest map (615 added, 12 fixed). Details: CLAUDE.md checklist 6, 18,
   28. Tests: 71 pass.
 
-### Running when the session ended — CHECK FIRST
-A detached backtest chain was running (`bt_chain3.log`): backtest sec ->
-fundamentals -> panel -> run -> calibrate, with the 615 added codes.
-- If the machine still has the data: `grep -E "Traceback|Calibration
-  median 12m|As of 2026-11-30" bt_chain3.log`; when finished, compare with
-  the previous run (saved as bt_valuations_v1 = old method; the new-method
-  run before this one is not kept on disk), report "cheap" / "expensive"
-  hit rates as in CLAUDE.md part 7.6, then `python -m scanner analyze` and
-  `python -m scanner push`.
-- If the machine was reset (no data): `python -m scanner pull` (last push
-  2026-12-03 00:34, before the morning fixes), then redo the free steps:
-  `python -m scanner fundamentals`, `python -m scanner contingent build`,
-  `python -m scanner analyze`, `python -m scanner backtest eodhd-ciks`,
-  then the chain detached:
-  `setsid nohup sh -c "python -m scanner backtest sec && python -m scanner backtest fundamentals && python -m scanner backtest panel && rm -f data/clean/bt_valuations.parquet && python -m scanner backtest run && python -m scanner backtest calibrate" > bt_chain3.log 2>&1 &`
-  (~1.5 h), then `analyze` and `push`.
+### Backtest with the added codes — DONE 2026-12-03 07:57
+Rerun with the 615 added codes (5,073 companies in 2012-2024): NEW "cheap"
+beats the month's median stock 56.0% at 12 months / 57.8% at 24 (grade A
+58.1% / 60.1%; 2019+ 58.1%); fair 52.8%; "expensive" 50.4% (no edge);
+too_hard 48.2% — the same picture as before. analyze rerun; data pushed
+to R2 after it (check `python -m scanner pull list` shows a 2026-12-03
+~08:00 manifest; if not, run `push`).
 
 ### WAITING FOR THE USER'S DECISIONS (ask at the start, in Hebrew; the
 ### same list in Hebrew: docs/open_items_he.md section "החלטות")

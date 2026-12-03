@@ -173,7 +173,9 @@ this list in the same session whenever such a choice is made.
     predecessor CIK: APA, Six Flags), elsewhere the CIK whose XBRL
     filing span best fits the trading span wins (12 changed); 615 of the
     1,960 unmatched codes added (the rest fail the span check / no XBRL).
-    Backtest rerun with them (sec, fundamentals, panel, run, calibrate).
+    Backtest rerun with them (sec, fundamentals, panel, run, calibrate):
+    5,073 companies 2012-2024; cheap 56.0% / 57.8% (12 / 24 m), grade A
+    58.1% / 60.1%, expensive 50.4%, too_hard 48.2% — same picture.
     (d) Closed, no change needed: the 48 IFRS filers without lease-payment
     figures — the owner-earnings DCF uses EBIT (after right-of-use
     depreciation) with leases in debt, so lease payments are no longer
