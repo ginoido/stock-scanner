@@ -215,8 +215,10 @@ this list in the same session whenever such a choice is made.
     cheap beat 56.5% in base and 56.5-56.7% in every variant -> none of
     these thresholds is clearly wrong; kept. v3.4 backtest: cheap 56.1% /
     58.4% (12 / 24 m), grade A 58.0% / 60.3%, expensive 51.2%, too_hard
-    48.5% (same as v3.3). OPEN: 72 companies failed SEC 429 in that
-    `backtest sec` run (rerun it later).
+    48.5% (same as v3.3). The 72 companies that failed SEC 429 in that
+    run were fetched 2026-12-03 (`python -m scanner backtest sec-missing`,
+    adds only companies missing from the *_bt tables) and the backtest
+    rerun (old run kept as bt_valuations_v34a).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).
@@ -861,12 +863,13 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
        positive (382 values in all history; minority interest untouched,
        it can be negative). WPP +250% -> +69%, IHG -20% -> -39%, PSO
        +34% -> +14%. Test in tests/test_fixes.py.
-     - OPEN — GSK's "non-current borrowings" tag (21.7B GBP) is larger than
-       its total borrowings tag (14.5B): one of them holds another figure.
-       A general rule "use the total when the non-current part is larger"
-       was tried and REVERTED: for US filers the "total" tag is often a
-       partial figure (Marriott 0, Digital Realty 1.6B of ~16B, Capital
-       One 11B of ~48B). Needs a per-company check (GSK).
+     - CLOSED 2026-12-03 (hand check) — GSK debt: no conflict. The
+       21.7B GBP long-term borrowings are real (Q3 2026 6-K, after buying
+       Nuvalent / RAPT / 35Pharma; gross debt 23.7B = 2.0B short + 21.7B
+       long, net debt 20.7B), and the 14.45B "Borrowings" tag of the 2025
+       20-F is GSK's NET debt, not total borrowings (LT 14.7B + ST 3.0B).
+       Ours: total debt $30.3B = GBP 23.7B; long_term_debt_total picks the
+       largest tag, so the net-debt tag never wins. No change.
      - OPEN — 54 foreign filers still stale: no interim statements found
        even with the wider search (e.g. NVS picked a March bond document;
        Novartis Q3 not found), 8 rejected by the checks (ASR, BEPC, IVA,

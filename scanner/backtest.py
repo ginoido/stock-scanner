@@ -178,6 +178,29 @@ def sec_collect() -> None:
     sec.collect_companies(ciks, suffix="_bt")
 
 
+def sec_missing() -> None:
+    """Fetch only the companies missing from the *_bt tables (e.g. failed on
+    SEC HTTP 429 in a full `sec` run) and add them to those tables."""
+    from .sources import sec
+    m = store.load_table("bt_cik_map")
+    have = set(store.load_table("sec_profiles", columns=["cik"])["cik"])
+    have_bt = set(store.load_table("sec_profiles_bt", columns=["cik"])["cik"])
+    ciks = sorted(set(m["cik"].dropna().astype(int)) - have - have_bt)
+    log.info("SEC for the backtest: %d companies missing", len(ciks))
+    if not ciks:
+        return
+    sec.collect_companies(ciks, workers=2, suffix="_bt_add")
+    for t in ("sec_profiles", "sec_filings", "sec_facts"):
+        add = store.load_table(t + "_bt_add")
+        if len(add):
+            old = store.load_table(t + "_bt")
+            old = old[~old["cik"].isin(add["cik"])]
+            store.save_table(pd.concat([old, add], ignore_index=True), t + "_bt")
+        store.table_path(t + "_bt_add").unlink(missing_ok=True)
+    log.info("Added %d companies to the *_bt tables",
+             store.load_table("sec_profiles_bt", columns=["cik"])["cik"].nunique() - len(have_bt))
+
+
 def fundamentals() -> None:
     from . import fundamentals as F
     facts = store.load_table("sec_facts_bt", columns=F.FACT_COLUMNS)
@@ -664,6 +687,6 @@ def run_calibration() -> None:
 
 
 def run(action: str) -> None:
-    {"prices": prices, "map": map_ciks, "eodhd-ciks": merge_eodhd_ciks, "sec": sec_collect, "fundamentals": fundamentals,
+    {"prices": prices, "map": map_ciks, "eodhd-ciks": merge_eodhd_ciks, "sec": sec_collect, "sec-missing": sec_missing, "fundamentals": fundamentals,
      "splits": collect_splits, "panel": price_panel, "run": run_valuations,
      "calibrate": run_calibration}[action]()
