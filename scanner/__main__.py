@@ -231,6 +231,12 @@ def cmd_eodhd_interim(args):
     eodhd_interim.build()
 
 
+def cmd_threshold_check(args):
+    """Control: do the judgement thresholds look clearly wrong? (not tuning)"""
+    from . import threshold_check
+    threshold_check.run()
+
+
 def cmd_interim(args):
     """Claude API: interim results of foreign filers from 6-K text."""
     from . import interim
@@ -312,7 +318,7 @@ COMMANDS = {
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
     "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
-    "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim, "eodhd-interim": cmd_eodhd_interim,
+    "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim, "eodhd-interim": cmd_eodhd_interim, "threshold-check": cmd_threshold_check,
     "snapshot": cmd_snapshot, "restore": cmd_restore,
     "push": cmd_push, "pull": cmd_pull, "daily": cmd_daily, "kpi": cmd_kpi, "claude-daily": cmd_claude_daily,
     "backtest": cmd_backtest, "eodhd": cmd_eodhd, "contingent": cmd_contingent, "equity-income": cmd_equity_income,

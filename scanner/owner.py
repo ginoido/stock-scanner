@@ -53,6 +53,8 @@ COMMODITY = {"oil_gas_exploration_production", "oil_integrated_or_refining", "oi
              "coal", "metals_mining"}
 INFLATION = 0.025          # long-run inflation for replacing old plants (step 3)
 ASSET_HEAVY = 0.15         # net PP&E / total assets above this = asset heavy
+RONIC_SHARES = (0.5, 0.25, 0.0)  # step 6: share of the ROIC - WACC gap kept long run, moat 4-5 / 2-3 / 0-1
+RECESSION_DROP = (0.30, 0.20)    # step 8: year-1 sales drop, commodity / other cyclicals
 RONIC_CAP = 0.50           # step 6: historical RONIC used between WACC and 50%
 INTEREST_COVER_MIN = 1.5    # v3.4 step 5: stress test fails below this interest cover after refinancing
 LEASE_SPREAD = 0.02         # v3.4 step 4: interest on capitalized operating leases = 10-y Treasury + 2%
@@ -293,7 +295,7 @@ def ronic_long(s: pd.DataFrame) -> pd.Series:
     """Long-run return on new capital by moat (step 6): WACC + 50% / 25% / 0%
     of the historical gap (10-year median ROIC - WACC)."""
     gap = (col(s, "roic_10y").fillna(col(s, "roic_3y")).clip(upper=RONIC_CAP) - s["wacc"]).clip(lower=0).fillna(0)
-    share = np.select([s["moat_score"] >= 4, s["moat_score"] >= 2], [0.5, 0.25], 0.0)
+    share = np.select([s["moat_score"] >= 4, s["moat_score"] >= 2], list(RONIC_SHARES[:2]), RONIC_SHARES[2])
     return s["wacc"] + share * gap
 
 
@@ -535,7 +537,7 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
     # commodity producers, 20% for other cyclicals), then the base path;
     # margin starts at its 10-year low and recovers to normal in 5 years
     commodity = s["sub_industry"].isin(COMMODITY)
-    drop = pd.Series(np.where(commodity, -0.30, -0.20), index=s.index)
+    drop = pd.Series(np.where(commodity, -RECESSION_DROP[0], -RECESSION_DROP[1]), index=s.index)
     base_path = _growth_path(g0, g_term, years)
     trough = pd.concat([col(s, "op_margin_min_10y"), m_now], axis=1).min(axis=1).fillna(m_now)
     cases["recession"] = dict(g0=g0, m=m_norm, gap=gap, dw=0.0, ronic="base",
