@@ -4,13 +4,13 @@ Read this first in every new session. It holds what was agreed with the user,
 where the work stands, and what comes next.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v3.3, 2026-12-02) is the system's valuation
+`docs/valuation_method.md` (v3.4, 2026-12-03) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
-material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1, v3.2 and v3.3 changes approved the same day).** Build in the order of its
+material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1-v3.3 the same day; v3.4 decisions 2026-12-03).** Build in the order of its
 part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 
 ## CONTROL CHECKLIST — to verify in the method's control step (part 7.6)
@@ -188,6 +188,30 @@ this list in the same session whenever such a choice is made.
     leases to invested capital. MRK value $116B vs $351B: acquired R&D
     write-offs depress its margins; check the normalization. CHTR / AXON
     too_hard (debt, losses) — consistent with the method.
+29. v3.4 (2026-12-03) choices to control: operating-lease capital for the
+    quality ROIC (US GAAP OperatingLeaseLiability; before 2019 the first
+    known lease / sales ratio; interest = 10-y Treasury + 2%,
+    `owner.LEASE_SPREAD`): DAL great -> good, 83 business types moved;
+    newly-profitable stage 3 (10-y median margin <= 0, margin +2 pts,
+    any payout): 73 companies 4 -> 3, ~27 valued again (BILL, WK, YEXT);
+    acquired IPR&D: only the part above the company's 10-y median share
+    of revenue added back (`analysis.add_back_acquired_ipr_d`, tags
+    ResearchAndDevelopmentAssetAcquiredOtherThanThroughBusinessCombination
+    WrittenOff / ResearchAndDevelopmentInProcess, Pfizer-type R&D excl.
+    acquired), the added part becomes capital for 10 years; interest
+    cover < 1.5x after refinancing fails the stress test
+    (`owner.INTEREST_COVER_MIN`; profit = max(TTM, 3-y margin x sales);
+    rate = 10-y + synthetic-rating spread from that profit vs interest
+    paid; skipped when cash >= debt, financials, utilities, REITs):
+    287 fail; stale foreign filers from EODHD (`eodhd_interim.py`,
+    table sec_facts_eodhd, warning statements_from_eodhd = data warning):
+    35 of 52 updated, 17 not (no EODHD data / not newer / failed checks).
+    "expensive" = information only (`decision.actionable` = cheap only).
+30. Threshold control (decision 12, `scanner/threshold_check.py`,
+    `python -m scanner threshold-check`): every 3rd month 2012-2024,
+    variants build-ahead off / 2x, structural margin off, RONIC shares
+    strict / loose, milder recession; table `threshold_check`. CONTROL
+    ONLY (user: the backtest never tunes the method).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing reported, no threshold yet.

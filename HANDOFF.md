@@ -72,52 +72,26 @@ too_hard 48.2% — the same picture as before. analyze rerun; data pushed
 to R2 after it (check `python -m scanner pull list` shows a 2026-12-03
 ~08:00 manifest; if not, run `push`).
 
-### WAITING FOR THE USER'S DECISIONS (ask at the start, in Hebrew; the
-### same list in Hebrew: docs/open_items_he.md section "החלטות")
-Each has Claude's recommendation; method changes need a doc update to
-v3.4 after approval.
-1. "Expensive" as a short signal: no edge in the backtest -> show as
-   information only (recommended).
-2. Market level (median value ~30% below price): keep; "cheap" works
-   with it (recommended).
-3. Airlines / lease-heavy: add operating-lease liabilities to invested
-   capital for ROIC (quality only, not the value) — fixes DAL "great".
-4. Build the sector models the method already defines (part D):
-   utilities on rate base / excess return on equity (today "gruesome"),
-   REIT on AFFO (+ NAV when cap rates exist), banks with normalized credit
-   losses and excess capital over CET1 10.5%, insurers with the combined
-   ratio. Recommended: build.
-5. BILL-type companies (profitable now, margin rising, 10-y median a
-   loss, buying back shares): value on the margin reached (stage-3 rule
-   regardless of payout). Recommended.
-6. Merck-type acquired in-process R&D written off: treat as investment,
-   not expense (needs tag ResearchAndDevelopmentInProcess, SEC
-   re-collect). Recommended.
-7. Insurance receivables against contingent claims (PG&E) and long-term
-   parts of settlements (Chemours): needs a paid re-read (~$4) ->
-   January budget (December has ~$2.2 left). Recommended: defer.
-8. Stress test: interest cover after refinancing < 1.5x = fail.
-   Recommended.
-9. 54 stale foreign filers: update from the downloaded EODHD quarterly
-   statements (free, flagged; 86/92 matched in the earlier check).
-   Recommended.
-10. Honda / Stellantis finance arms: leave "too hard" (no split printed).
-11. Reporting lag (10-Q weeks after the press release, NVIDIA): leave for
-    now.
-12. Check 3-4 key thresholds one by one in the backtest (build-ahead
-    1.5x / 10%, structural margin 3 years, RONIC shares 50/25/0, recession
-    drop): free, ~20 min each. Recommended.
+### Decisions 2026-12-03 — ALL ANSWERED (method v3.4, see the doc's header)
+Approved: 1 (expensive = information only; a deeper study of over-priced
+stocks later), 2 (no change, Buffett's method), 3, 5, 6, 7 (January), 8
+(1.5x), 9, 10 (Honda / Stellantis stay too hard), 11, 12 (threshold
+check as CONTROL only, never tuning). Item 4 (sector models: utilities,
+REIT, banks, insurers) comes LAST.
+Built 2026-12-03: all of them except 4 and 7 (CLAUDE.md checklist 29-30).
 
-### USER ANSWERS 2026-12-03
-APPROVED: 3, 5, 6, 7 (defer to January), 9, 11. Item 4 (sector models) LAST.
-Asked for a simple explanation: 1, 2, 8, 12 (12 = the existing backtest
-already tests the method as a whole; 12 means testing single thresholds
-one by one). 10 not answered yet. All work follows docs/valuation_method.md.
+### Running (2026-12-03 ~08:35 UTC): chain2.log
+SEC re-collect (new IPR&D tags) -> eodhd-interim -> fundamentals ->
+analyze -> backtest sec / fundamentals / run (old run kept as
+bt_valuations_v33) / calibrate -> analyze -> threshold-check -> push.
+If the machine was reset before "CHAIN2 DONE": pull, then rerun the
+steps of chain2 (scratchpad script is gone; commands are listed above).
 
-### After the decisions
-User wants (2026-12-03): FIRST the method improvements above, THEN stage
-4 technical analysis — to be planned TOGETHER and in order (the user has
-many long-term and short-term ideas; ask for them, do not start alone).
+### NEXT (user, 2026-12-03)
+1. Report the v3.4 backtest and the threshold control to the user.
+2. STOP and do a new research round on Buffett's strategies: check that
+   the method document matches them EXACTLY (user's request).
+3. Then item 4 (sector models), then stage 4 planned together.
 
 ## 3. Still open besides the decisions (details in CLAUDE.md)
 - Backtest: ~1,345 delisted codes still without a CIK; 2010-11 thin (XBRL
