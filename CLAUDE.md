@@ -1222,9 +1222,9 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    level, item 1). The backtest has no consensus / contingent / KPI /
    captive data for the past and uses today's thresholds (some fitting
    risk). Probabilities recalibrated (`analyze` uses the new models).
-   NEXT (needs the user): decide on the open items (HANDOFF.md / the
-   Hebrew list docs/open_items_he.md), then stage 4 (technical) or
-   method refinements.
+   NEXT (needs the user): decide on the 12 open decisions (HANDOFF.md
+   section 2b / docs/open_items_he.md), then the method improvements,
+   then stage 4 (technical) planned together with the user.
    FIXED 2026-12-02: PepsiCo had no TTM revenue: its 16-week Q4 (112
    days), 24-week half and 36-week nine months fell outside
    `fundamentals.period_type` ranges; now Q 80-115, H 165-197, 9M 250-287

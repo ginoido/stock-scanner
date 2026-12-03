@@ -61,14 +61,82 @@ python -m scanner analyze                  # "Valued 2737 of 3099" + stage-3 pro
    `docs/research_notes.md`.
 4. Network: article hosts added to the environment (list in CLAUDE.md).
 
-## 2b. Night of 2026-12-02: the method's build order 7.1-7.6 is DONE
-Owner-earnings DCF, full bridge (incl. contingent liabilities from the
-notes, tax at the paid share), quality, scenarios / certainty / decision,
-checks, control (backtest rerun: NEW "cheap" beats the median stock 56% at
-12m / 58% at 24m vs 52 / 53% for the old method; "expensive" has no edge).
-Simple Hebrew list of everything open for the user: `docs/open_items_he.md`.
-EODHD download FINISHED 2026-12-03 (10,712 codes); Fundamentals plan
-can be cancelled.
+## 2b. State at the end of the session (2026-12-03 morning) — START HERE
+
+### Done in this session (2026-12-02 / 03)
+- EODHD: macro calendar + full fundamentals of 10,712 codes downloaded
+  (Fundamentals plan can be cancelled now; latest ~2027-01-02).
+- Valuation method v3.0 approved, then v3.1 / v3.2 / v3.3 changes approved
+  (`docs/valuation_method.md`); build order 7.1-7.6 DONE: owner-earnings
+  DCF (`owner.py`), full bridge incl. contingent liabilities from the
+  notes (`contingent.py`, paid ~$4) and tax at the paid share, quality
+  (`quality.py`), scenarios / certainty / decision (`decision.py`), checks
+  (`checks.py`), control (unit tests, consistency, 20 companies vs EODHD,
+  backtest rerun: NEW "cheap" beats the median stock 56% / 58% at 12 / 24
+  months vs 52 / 53% for the old method; "expensive" has NO edge).
+- Morning of 2026-12-03 (user: "close all open ends"): current-debt
+  double count fixed (116 companies), Etsy combined debt tag, PG&E dedup
+  bug, moat condition 1 with each year's rate, EODHD CIKs merged into the
+  backtest map (615 added, 12 fixed). Details: CLAUDE.md checklist 6, 18,
+  28. Tests: 71 pass.
+
+### Running when the session ended — CHECK FIRST
+A detached backtest chain was running (`bt_chain3.log`): backtest sec ->
+fundamentals -> panel -> run -> calibrate, with the 615 added codes.
+- If the machine still has the data: `grep -E "Traceback|Calibration
+  median 12m|As of 2026-11-30" bt_chain3.log`; when finished, compare with
+  the previous run (saved as bt_valuations_v1 = old method; the new-method
+  run before this one is not kept on disk), report "cheap" / "expensive"
+  hit rates as in CLAUDE.md part 7.6, then `python -m scanner analyze` and
+  `python -m scanner push`.
+- If the machine was reset (no data): `python -m scanner pull` (last push
+  2026-12-03 00:34, before the morning fixes), then redo the free steps:
+  `python -m scanner fundamentals`, `python -m scanner contingent build`,
+  `python -m scanner analyze`, `python -m scanner backtest eodhd-ciks`,
+  then the chain detached:
+  `setsid nohup sh -c "python -m scanner backtest sec && python -m scanner backtest fundamentals && python -m scanner backtest panel && rm -f data/clean/bt_valuations.parquet && python -m scanner backtest run && python -m scanner backtest calibrate" > bt_chain3.log 2>&1 &`
+  (~1.5 h), then `analyze` and `push`.
+
+### WAITING FOR THE USER'S DECISIONS (ask at the start, in Hebrew; the
+### same list in Hebrew: docs/open_items_he.md section "החלטות")
+Each has Claude's recommendation; method changes need a doc update to
+v3.4 after approval.
+1. "Expensive" as a short signal: no edge in the backtest -> show as
+   information only (recommended).
+2. Market level (median value ~30% below price): keep; "cheap" works
+   with it (recommended).
+3. Airlines / lease-heavy: add operating-lease liabilities to invested
+   capital for ROIC (quality only, not the value) — fixes DAL "great".
+4. Build the sector models the method already defines (part D):
+   utilities on rate base / excess return on equity (today "gruesome"),
+   REIT on AFFO (+ NAV when cap rates exist), banks with normalized credit
+   losses and excess capital over CET1 10.5%, insurers with the combined
+   ratio. Recommended: build.
+5. BILL-type companies (profitable now, margin rising, 10-y median a
+   loss, buying back shares): value on the margin reached (stage-3 rule
+   regardless of payout). Recommended.
+6. Merck-type acquired in-process R&D written off: treat as investment,
+   not expense (needs tag ResearchAndDevelopmentInProcess, SEC
+   re-collect). Recommended.
+7. Insurance receivables against contingent claims (PG&E) and long-term
+   parts of settlements (Chemours): needs a paid re-read (~$4) ->
+   January budget (December has ~$2.2 left). Recommended: defer.
+8. Stress test: interest cover after refinancing < 1.5x = fail.
+   Recommended.
+9. 54 stale foreign filers: update from the downloaded EODHD quarterly
+   statements (free, flagged; 86/92 matched in the earlier check).
+   Recommended.
+10. Honda / Stellantis finance arms: leave "too hard" (no split printed).
+11. Reporting lag (10-Q weeks after the press release, NVIDIA): leave for
+    now.
+12. Check 3-4 key thresholds one by one in the backtest (build-ahead
+    1.5x / 10%, structural margin 3 years, RONIC shares 50/25/0, recession
+    drop): free, ~20 min each. Recommended.
+
+### After the decisions
+User wants (2026-12-03): FIRST the method improvements above, THEN stage
+4 technical analysis — to be planned TOGETHER and in order (the user has
+many long-term and short-term ideas; ask for them, do not start alone).
 
 ## 3. NEXT (in this order)
 0. **Finish the EODHD download before cancelling Fundamentals (~2027-01-02)**:
