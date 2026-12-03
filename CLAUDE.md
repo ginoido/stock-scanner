@@ -266,7 +266,8 @@ this list in the same session whenever such a choice is made.
     pricing power: gross-margin fall > 2 pts in a CPI > 4% year (2021-23
     in the data; before 2021 only stability applies). Buffett indicator
     (Z.1 equities / GDP) 251% (2026-04) — information only.
-    Effect today: cheap 203 -> 164, grade A 1,007 -> 600, too_hard 773.
+    Today after v4.0: cheap 164, grade A 600, too_hard 773 (when part 7.4
+    was built: cheap 203, A 1,007, too_hard 564 — other changes since too).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).
