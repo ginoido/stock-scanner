@@ -226,7 +226,11 @@ this list in the same session whenever such a choice is made.
     tagged only since 2018). RPO counts multi-year contracts (Boeing,
     software subscriptions) — check that long-contract businesses without
     real customer loyalty are not over-rewarded. KPI history (paid,
-    January plan in HANDOFF 3b) would complete condition 4.
+    January plan in HANDOFF 3b) would complete condition 4. RESULT
+    2026-12-03: RPO known for 831 companies (IFRS tag works: ASML, SAP),
+    lasting > 1x for 155 (MSFT, ORCL, CRM, LMT, RTX, BA, GE, NOW, SNPS,
+    WMB, KMI, SNDK...); condition-4 point now 249 companies. Backtest
+    unchanged (cheap 56.1% / 58.5%).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).
