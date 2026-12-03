@@ -4,13 +4,13 @@ Read this first in every new session. It holds what was agreed with the user,
 where the work stands, and what comes next.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v3.4, 2026-12-03) is the system's valuation
+`docs/valuation_method.md` (v4.0, 2026-12-03) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
-material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1-v3.3 the same day; v3.4 decisions 2026-12-03).** Build in the order of its
+material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1-v3.3 the same day; v3.4 decisions and v4.0 "how Buffett selects" 2026-12-03).** Build in the order of its
 part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 
 ## CONTROL CHECKLIST — to verify in the method's control step (part 7.6)
@@ -245,6 +245,28 @@ this list in the same session whenever such a choice is made.
     grade A 58.1% / 60.5%, expensive 51.1%, too_hard 48.5%. Not fixable:
     First Republic (filed with the FDIC, no SEC XBRL). Remaining 1,313
     unmatched = closed as "not a usable US common stock".
+33. v4.0 "how Buffett selects" (2026-12-03, `scanner/selection.py`,
+    tables `industry_mortality` / `growth_base_rates` built by `python -m
+    scanner backtest selection-tables` from all backtest statements, dead
+    companies included, point in time; FRED GDP + NCBEILQ027S added).
+    Judgment calls to control: mortality = revenue < 50% of 5 years ago or
+    stopped trading below half the price (5 years, not 10: data from 2009;
+    revenue halving also catches spin-offs / divestitures), top quarter of
+    sub-industries with >= 10 companies (today: pharma_biotech 21%,
+    consumer_finance, internet, retail, it_services...; 679 companies);
+    NOPAT drop > 25% in >= 3 of 10 years, 2020 skipped, cyclicals not
+    tested (250); growth above the 90th percentile of realised 5-y revenue
+    CAGR by size (p90: 59% / 25% / 19% / 14% / 12% for < $250M / < $1B /
+    < $5B / < $25B / larger; 166 companies incl. NVDA, MSFT, GOOGL, LLY —
+    consensus growth for mega caps is rare by base rates); buyback flag vs
+    our own "expensive" call (a price > value test flagged 945 companies
+    because of item 1; now 396, still AAPL / NVDA / WMT — our strict DCF);
+    impairments / (goodwill + intangibles) > 20% over 5 y (368; the tag
+    includes asset impairments); stock pay > 20% of NOPAT 3 y (509);
+    pricing power: gross-margin fall > 2 pts in a CPI > 4% year (2021-23
+    in the data; before 2021 only stability applies). Buffett indicator
+    (Z.1 equities / GDP) 251% (2026-04) — information only.
+    Effect today: cheap 203 -> 164, grade A 1,007 -> 600, too_hard 773.
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).

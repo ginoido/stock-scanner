@@ -59,6 +59,8 @@ RONIC_CAP = 0.50           # step 6: historical RONIC used between WACC and 50%
 INTEREST_COVER_MIN = 1.5    # v3.4 step 5: stress test fails below this interest cover after refinancing
 LEASE_SPREAD = 0.02         # v3.4 step 4: interest on capitalized operating leases = 10-y Treasury + 2%
 RPO_MIN = 1.0               # moat condition 4: backlog (RPO) > 1 year of revenue
+PRICING_POWER_DROP = 0.02   # v4.0 moat condition 2: max gross-margin fall in a high-inflation year
+HIGH_INFLATION = 0.04       # v4.0: CPI annual average above this = high-inflation year
 TAX_MIN, TAX_MAX, TAX_DEFAULT = 0.15, 0.30, 0.21
 # method v3.1 (approved by the user 2026-12-02), steps 3 and 6
 BUILD_AHEAD_RULE = True
@@ -227,6 +229,19 @@ def yearly(full: pd.DataFrame, as_of: pd.Timestamp, years: int = 10) -> pd.DataF
 
 
 _RF: list = []
+_INFL: list = []
+
+
+def _inflation_years() -> set:
+    """Calendar years whose average CPI rose more than HIGH_INFLATION."""
+    from . import store
+    if not _INFL:
+        f = store.load_table("fred") if store.has_table("fred") else pd.DataFrame(columns=["series", "date", "value"])
+        c = f[f["series"] == "CPIAUCSL"].dropna(subset=["value"])
+        yr = c.groupby(pd.to_datetime(c["date"]).dt.year)["value"].mean()
+        yoy = yr.pct_change()
+        _INFL.append(set(yoy[yoy > HIGH_INFLATION].index.astype(int)))
+    return _INFL[0]
 
 
 def _rf_at(dates: pd.Series) -> pd.Series:
@@ -246,7 +261,8 @@ def _rf_at(dates: pd.Series) -> pd.Series:
 def moat(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
     """Provisional moat score 0-5 (step 4), one point each:
     1 ROIC above WACC in >= 80% of the last 10 years
-    2 gross margin's standard deviation over 10 years < 3 points
+    2 pricing power: gross margin's standard deviation over 10 years < 3
+      points AND no fall > 2 points in a high-inflation year (v4.0)
     3 operating margin above the sub-industry median in >= 80% of years
     4 recurring revenue / loyalty: NRR > 100%, backlog > 1 year of revenue,
       or positive same-store sales (latest KPI only for now), or
@@ -268,6 +284,14 @@ def moat(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.Data
     med = y.groupby(["sub_industry", "year"])["op_margin_adj"].transform("median")
     n_peers = y.groupby(["sub_industry", "year"])["op_margin_adj"].transform("count")
     y["_above_peers"] = (y["op_margin_adj"] > med).where(y["op_margin_adj"].notna() & (n_peers >= 5))
+    # condition 2, pricing power (method v4.0, Buffett FCIC 2010): the
+    # gross margin may not fall more than 2 points in a high-inflation year
+    # (CPI annual average > 4%) against the median of the 3 years before
+    infl = _inflation_years()
+    y = y.sort_values(["cik", "period_end"])
+    prior = y.groupby("cik")["_gm"].transform(lambda x: x.shift(1).rolling(3, min_periods=2).median())
+    y["_gm_fell_in_inflation"] = (y["year"].isin(infl) & ((y["_gm"] - prior) < -PRICING_POWER_DROP)
+                                  & y["_gm"].notna() & prior.notna())
     # condition 4, free history: remaining performance obligations (tagged
     # since 2018) / revenue of the same year
     y["_rpo_ratio"] = safe_div(col(y, "remaining_performance_obligation"),
@@ -280,6 +304,7 @@ def moat(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.Data
         "years_gm": g["_gm"].count(),
         "share_margin_above_peers": g["_above_peers"].mean(),
         "years_peers": g["_above_peers"].count(),
+        "gm_fell_in_inflation": g["_gm_fell_in_inflation"].any(),
     })
     # backlog > 1 year of revenue in the latest year AND (when >= 3 years are
     # tagged) in each of the last 3 years - lasting, like same-store sales
@@ -294,7 +319,8 @@ def moat(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.Data
         | (kpi.eq("same_store_sales") & (kv > 0)) | out["backlog_lasting"].fillna(False).astype(bool)
     pts = pd.DataFrame({
         "moat_roic": (out["share_roic_above_wacc"] >= 0.8) & (out["years_roic"] >= 5),
-        "moat_stable_gross_margin": (out["gross_margin_std_10y"] < 0.03) & (out["years_gm"] >= 5),
+        "moat_stable_gross_margin": (out["gross_margin_std_10y"] < 0.03) & (out["years_gm"] >= 5)
+        & ~out["gm_fell_in_inflation"].fillna(False).astype(bool),
         "moat_margin_above_peers": (out["share_margin_above_peers"] >= 0.8) & (out["years_peers"] >= 5),
         "moat_recurring": c4.fillna(False),
         "moat_low_capital": col(snap, "maint_to_sales_3y") < 0.03,

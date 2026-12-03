@@ -417,6 +417,11 @@ def merge_owner(full: pd.DataFrame) -> pd.DataFrame:
     return full.drop(columns=dup).merge(h, on=["cik", "period_end"])
 
 
+def _with(snap: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
+    """Add / replace columns."""
+    return pd.concat([snap.drop(columns=[c for c in new.columns if c in snap.columns]), new], axis=1)
+
+
 def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFrame:
     as_of = as_of or pd.Timestamp.today().normalize()
     fund = fix_interest(add_extracted_debt(fix_liability_signs(store.load_table("fundamentals_latest"))))
@@ -475,9 +480,15 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
         | snap["corporate_action"]
     snap["warnings"] = V.warnings(snap)
     snap["review_reason"] = V.review_reasons(snap)
-    from . import checks, decision   # method steps 8-9: checks, scenarios, certainty, decision
+    from . import checks, decision, selection   # method steps 8-9: checks, scenarios, certainty, decision
+    snap = _with(snap, selection.run(snap, full, as_of, V.CYCLICAL))   # v4.0: how Buffett selects
     snap = pd.concat([snap, checks.run(snap, as_of, rf, V.CYCLICAL)], axis=1)
     snap = pd.concat([snap, decision.run(snap, V.CYCLICAL)], axis=1)
+    snap["selection_rank"] = selection.rank_cheap(snap)
+    lvl = selection.market_level()
+    if lvl:
+        log.info("Market level (Buffett indicator, information only): equities / GDP = %.0f%% (%s)",
+                 100 * lvl["market_value_to_gdp"], lvl["as_of"])
     snap["fx_missing"] = snap["currency"] != "USD"
     for c in [c for c in snap.columns if c.startswith("fair_value") or c in ("upside",)]:
         snap.loc[snap["fx_missing"], c] = np.nan

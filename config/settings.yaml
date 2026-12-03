@@ -57,6 +57,8 @@ fred:
     PAYEMS: Nonfarm payrolls
     ICSA: Initial jobless claims
     GDPC1: Real GDP
+    GDP: Nominal GDP (Buffett market-level indicator)
+    NCBEILQ027S: Market value of corporate equities (Fed Z.1, Buffett indicator)
     INDPRO: Industrial production
     RSAFS: Retail sales
     HOUST: Housing starts

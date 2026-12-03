@@ -327,7 +327,9 @@ KEEP = ["as_of", "cik", "code", "name", "sector", "sub_industry", "foreign_filer
         "piotroski_f", "altman_z", "beneish_m", "fcf_yield", "earnings_yield", "pb", "ev_ebitda",
         "revenue_cagr_3y", "net_margin_3y", "roe", "moat_score", "roic_10y", "ronic_5y",
         "maint_gap_ratio", "check_peers_vs_value", "fair_value_weighted", "certainty_score",
-        "certainty_grade", "decision", "business_type", "life_stage", "red_flag_count"]
+        "certainty_grade", "decision", "business_type", "life_stage", "red_flag_count",
+        "fast_changing_industry", "earnings_inconsistent", "growth_above_base_rate", "red_flags",
+        "margin_of_safety"]
 STALE_DAYS = 450        # no statements for ~15 months: company stopped filing
 
 
@@ -459,7 +461,9 @@ def snapshot(as_of: pd.Timestamp, full: pd.DataFrame, info: pd.DataFrame, month:
     snap["needs_review"] = snap["needs_review"].fillna(False).astype(bool)
     snap["warnings"] = V.warnings(snap)
     snap["review_reason"] = V.review_reasons(snap)
-    from . import checks, decision
+    from . import checks, decision, selection
+    sel = selection.run(snap, full, as_of, V.CYCLICAL)
+    snap = pd.concat([snap.drop(columns=[c for c in sel.columns if c in snap.columns]), sel], axis=1)
     snap = pd.concat([snap, checks.run(snap, as_of, rf, V.CYCLICAL, reverse=False)], axis=1)
     snap = pd.concat([snap, decision.run(snap, V.CYCLICAL)], axis=1)
     snap["rankable"] = snap["fair_value_base"].notna() & ~snap["needs_review"]
@@ -704,7 +708,12 @@ def run_calibration() -> None:
     probabilities()
 
 
+def _selection_tables() -> None:
+    from . import selection
+    selection.build_tables()
+
+
 def run(action: str) -> None:
-    {"prices": prices, "map": map_ciks, "eodhd-ciks": merge_eodhd_ciks, "sec": sec_collect, "sec-missing": sec_missing, "manual-ciks": add_manual_ciks, "fundamentals": fundamentals,
+    {"prices": prices, "map": map_ciks, "eodhd-ciks": merge_eodhd_ciks, "sec": sec_collect, "sec-missing": sec_missing, "manual-ciks": add_manual_ciks, "selection-tables": _selection_tables, "fundamentals": fundamentals,
      "splits": collect_splits, "panel": price_panel, "run": run_valuations,
      "calibrate": run_calibration}[action]()
