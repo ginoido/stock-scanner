@@ -244,7 +244,7 @@ long_term_debt_total:
   # Income: LongTermDebt $37M of one loan vs NotesPayable $26.5B): take the
   # largest, not the first
   pick: largest
-  concepts: [us-gaap:LongTermDebt, us-gaap:DebtLongtermAndShorttermCombinedAmount, us-gaap:LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities, us-gaap:SecuredDebt, us-gaap:DebtAndCapitalLeaseObligations, us-gaap:ConvertibleDebt, us-gaap:NotesPayable, us-gaap:DebtInstrumentCarryingAmount, ifrs-full:Borrowings]
+  concepts: [us-gaap:LongTermDebt, us-gaap:LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities, us-gaap:SecuredDebt, us-gaap:DebtAndCapitalLeaseObligations, us-gaap:ConvertibleDebt, us-gaap:NotesPayable, us-gaap:DebtInstrumentCarryingAmount, ifrs-full:Borrowings]
 debt_current:
   kind: stock
   unit: money
@@ -452,3 +452,9 @@ utb_prior_decreases:
   kind: flow
   unit: money
   concepts: [us-gaap:UnrecognizedTaxBenefitsDecreasesResultingFromPriorPeriodTaxPositions]
+# Long- AND short-term debt in one figure (Etsy): kept apart, because the
+# short-term borrowings must not be added to it again (metrics.total_debt)
+debt_combined_total:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:DebtLongtermAndShorttermCombinedAmount]

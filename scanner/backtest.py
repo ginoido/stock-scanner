@@ -129,6 +129,42 @@ def map_ciks(min_dollar_volume: float = 1e6) -> pd.DataFrame:
     return s
 
 
+def merge_eodhd_ciks() -> pd.DataFrame:
+    """Use EODHD's CIK (General.CIK) to (1) settle codes where it differs
+    from our map and (2) add codes we could not match. A CIK is kept only
+    if its XBRL filings overlap the code's trading span (first filing
+    before the last price + 120 days, last filing within ~15 months of
+    the last price); when both qualify, the smaller gap between the last
+    filing and the last price wins. Our SEC-ticker matches for listed
+    codes are kept (EODHD often holds a predecessor's CIK)."""
+    m = store.load_table("bt_cik_map")
+    g = store.load_table("eodhd_general", columns=["code", "cik"]).rename(columns={"cik": "ecik"})
+    f = store.load_table("bt_xbrl_filers")
+    span = f.groupby("cik").agg(first_filed=("first_filed", "min"), last_filed=("last_filed", "max"))
+    m = m.merge(g.drop_duplicates("code"), on="code", how="left")
+
+    def gap(cik):
+        a = cik.map(span["first_filed"])
+        b = cik.map(span["last_filed"])
+        ok = (a <= m["last_price"] + pd.Timedelta(days=120)) & (b >= m["last_price"] - pd.Timedelta(days=460))
+        return (b - m["last_price"]).dt.days.abs().where(ok)
+
+    ours, theirs = gap(m["cik"].astype("float").astype("Int64")), gap(m["ecik"])
+    by_ticker = m["how"].eq("ticker")
+    take = m["ecik"].notna() & theirs.notna() & ~by_ticker & (ours.isna() | (theirs < ours))
+    changed = take & m["cik"].notna() & (m["cik"] != m["ecik"])
+    added = take & m["cik"].isna()
+    m.loc[take, "cik"] = m.loc[take, "ecik"]
+    m.loc[changed, "how"] = "eodhd_fixed"
+    m.loc[added, "how"] = "eodhd"
+    m["cik"] = m["cik"].astype("Int64")
+    log.info("EODHD CIKs: %d codes changed, %d added (of %d unmatched); still unmatched %d",
+             int(changed.sum()), int(added.sum()), int(m["cik"].isna().sum() + added.sum()),
+             int(m["cik"].isna().sum()))
+    store.save_table(m.drop(columns=["ecik"]), "bt_cik_map")
+    return m
+
+
 # ---------------------------------------------------------------- SEC data of other companies
 
 def sec_collect() -> None:
@@ -627,6 +663,6 @@ def run_calibration() -> None:
 
 
 def run(action: str) -> None:
-    {"prices": prices, "map": map_ciks, "sec": sec_collect, "fundamentals": fundamentals,
+    {"prices": prices, "map": map_ciks, "eodhd-ciks": merge_eodhd_ciks, "sec": sec_collect, "fundamentals": fundamentals,
      "splits": collect_splits, "panel": price_panel, "run": run_valuations,
      "calibrate": run_calibration}[action]()

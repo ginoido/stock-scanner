@@ -170,7 +170,7 @@ def add_back_special_charges(snap: pd.DataFrame) -> pd.DataFrame:
     return snap
 
 
-LIABILITY_ITEMS = ["long_term_debt_noncurrent", "long_term_debt_total", "debt_current",
+LIABILITY_ITEMS = ["long_term_debt_noncurrent", "long_term_debt_total", "debt_current", "debt_combined_total",
                    "short_term_borrowings", "current_liabilities", "total_liabilities",
                    "accounts_payable", "lease_liabilities", "operating_lease_liability",
                    "deferred_revenue"]

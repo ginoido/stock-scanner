@@ -146,6 +146,30 @@ this list in the same session whenever such a choice is made.
     operating loss $3.5B, MRK acquired R&D). NVIDIA's latest quarter
     (Oct 2026) is not in our data: we use filed 10-Qs, not earnings
     press releases (8-K) — data lags results by a few weeks.
+28. FIXED 2026-12-03 (user: "close all open ends"): (a) current debt
+    counted twice — `fundamentals.stock_wide` carried each balance-sheet
+    item up to 3 quarters on its own, so a 6-K / 10-Q with current
+    borrowings got the annual short-term borrowings added again (GSK:
+    $34.3B -> $30.3B, ~= GBP 23.7B as printed); now the two current-debt
+    lines move as a pair (`DEBT_GROUP`); long-term debt still carried
+    (T-Mobile / Con Edison tag it only yearly — a first, wider group rule
+    broke them and was narrowed). (b) Etsy: DebtLongtermAndShortterm
+    CombinedAmount was in the long-term list, short-term borrowings added
+    on top ($4.3B vs $3.0B) -> own item `debt_combined_total`, total debt =
+    max(combined, long-term + short-term) (`metrics.total_debt`). 116
+    companies' debt moved > 5% (89 down, mostly -8..-13%; XOM now $34.25B =
+    EODHD's figure; HON $16.6B -> $28.7B). (c) EODHD CIKs
+    (`backtest.merge_eodhd_ciks`, `python -m scanner backtest eodhd-ciks`):
+    191 disagreements — keep our SEC-ticker matches (EODHD often holds a
+    predecessor CIK: APA, Six Flags), elsewhere the CIK whose XBRL
+    filing span best fits the trading span wins (12 changed); 615 of the
+    1,960 unmatched codes added (the rest fail the span check / no XBRL).
+    Backtest rerun with them (sec, fundamentals, panel, run, calibrate).
+    (d) Closed, no change needed: the 48 IFRS filers without lease-payment
+    figures — the owner-earnings DCF uses EBIT (after right-of-use
+    depreciation) with leases in debt, so lease payments are no longer
+    used; Telus (too_hard: debt vs thin cash flow — model view); ADT
+    (maintenance = depreciation 0.74B > tagged capex 0.19B, conservative).
 27. 20-company decision review (7.6): DAL counts as "great" (10-y median
     ROIC 21%) although Buffett calls airlines gruesome — tangible invested
     capital leaves out the leased fleet (operating leases), inflating

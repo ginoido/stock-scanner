@@ -71,7 +71,13 @@ def total_debt(df):
     lt = noncurrent + current
     lt = lt.where(noncurrent.notna(), total_lt)
     debt = lt.fillna(0) + st
-    has_any = noncurrent.notna() | total_lt.notna() | col(df, "short_term_borrowings").notna()
+    # one tag for long- and short-term debt together (Etsy): never add the
+    # short-term borrowings to it again; the larger of the two readings
+    combined = col(df, "debt_combined_total")
+    debt = pd.concat([debt.where(lt.notna() | col(df, "short_term_borrowings").notna()), combined],
+                     axis=1).max(axis=1)
+    has_any = noncurrent.notna() | total_lt.notna() | col(df, "short_term_borrowings").notna() \
+        | combined.notna()
     return debt.where(has_any)
 
 

@@ -34,6 +34,10 @@ FACT_COLUMNS = ["cik", "taxonomy", "concept", "unit", "val", "start", "end", "fp
 # A value first published more than this many days after the period's own
 # report is not treated as known on the report date (strict point-in-time).
 PIT_GRACE_DAYS = 10
+# current debt lines: when a report gives one of them, the other is not
+# taken from an older report (long-term debt is carried: T-Mobile and Con
+# Edison tag it only in the annual report)
+DEBT_GROUP = ["debt_current", "short_term_borrowings"]
 NO_CARRY = {"ttm_revenue", "ttm_net_income", "ttm_net_income_common", "ttm_operating_cash_flow",
             "ttm_operating_income", "ttm_pretax_income", "ttm_gross_profit", "ttm_eps_diluted",
             "ttm_eps_basic"}
@@ -279,9 +283,19 @@ def assemble(quarters: pd.DataFrame, ttm: pd.DataFrame, stocks: pd.DataFrame,
     def stock_wide(df, value):
         # Some balance sheet items (debt detail, reserves) appear only in the
         # annual report: carry the last value forward up to 3 quarters.
+        # Current debt lines move as a pair: when a report gives one, the
+        # other is not taken from an older report (GSK: Sept 2026 current
+        # borrowings from the 6-K + Dec 2025 short-term borrowings = the
+        # same debt counted twice)
         w = _wide(df, value, "")
         w = w.reindex(w.index.union(ends.set_index(["cik", "end"]).index))
-        return w.groupby(level=0).ffill(limit=3)
+        group = [c for c in DEBT_GROUP if c in w.columns]
+        fresh = w[group].notna().any(axis=1) if group else None
+        before = w[group].copy() if group else None
+        w = w.groupby(level=0).ffill(limit=3)
+        if group:
+            w.loc[fresh, group] = before.loc[fresh]
+        return w
 
     pit = pd.concat([_wide(masked(quarters), "val", "q_"), ttm_wide(masked(ttm), "val"),
                      stock_wide(masked(stocks), "val")], axis=1)

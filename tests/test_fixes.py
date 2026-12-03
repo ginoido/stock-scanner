@@ -122,3 +122,13 @@ def test_lease_rpages_rerun_keeps_earlier_figures(tmp_path, monkeypatch):
     out = lease_rpages.collect()
     assert list(out["cik"]) == [1] and out["val"].iloc[0] == 5.0
     assert out["end"].dtype.kind == "M"
+
+
+def test_combined_debt_tag_is_not_doubled_with_short_term():
+    import pandas as pd
+    from scanner.metrics import total_debt
+    # Etsy: LongTermDebt 1.69 + ShortTermBorrowings 1.30; combined tag 2.99
+    d = pd.DataFrame([{"long_term_debt_total": 1.69, "short_term_borrowings": 1.30, "debt_combined_total": 2.99}])
+    assert abs(total_debt(d).iloc[0] - 2.99) < 1e-9
+    only = pd.DataFrame([{"debt_combined_total": 5.0}])
+    assert total_debt(only).iloc[0] == 5.0
