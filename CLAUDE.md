@@ -268,6 +268,18 @@ this list in the same session whenever such a choice is made.
     (Z.1 equities / GDP) 251% (2026-04) — information only.
     Today after v4.0: cheap 164, grade A 600, too_hard 773 (when part 7.4
     was built: cheap 203, A 1,007, too_hard 564 — other changes since too).
+    BACKTEST v4.0 (control, 2012-2024, beat the median stock 12 / 24 m;
+    v3.4 run kept as bt_valuations_v34d): cheap 56.4% / 58.5% (n 15,676;
+    was 56.2 / 58.5, n 18,054), cheap grade A 59.1% / 61.1% (was 58.1 /
+    60.5), expensive 51.4%, too_hard 48.5% (n 24k -> 39k). Each new flag
+    vs the rest (12 m): fast-changing industry 50.3 vs 52.2, inconsistent
+    earnings 51.3 vs 52.0, growth above base rate 51.1 vs 52.1, failed
+    acquisitions 50.3 vs 52.2, heavy stock pay 50.5 vs 52.3 — all in the
+    expected direction; buyback-above-value 54.1 vs 51.7 = OPPOSITE: it
+    leans on our "expensive" call, which has no edge (quality compounders
+    buy back while our strict DCF calls them expensive). Kept as written
+    (control only, no tuning); recorded for the user / the later study of
+    over-priced stocks.
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).

@@ -116,8 +116,11 @@ python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions 
    industries and inconsistent earnings, pricing power in moat condition
    2, three management red flags (buybacks above value, failed
    acquisitions, heavy stock pay), growth vs base rates, info-only market
-   level / Graham checks / order of the cheap list. WAITING for the
-   user's approval; then update the Torah, then code.
+   level / Graham checks / order of the cheap list. APPROVED and BUILT
+   2026-12-03 as method v4.0 (`scanner/selection.py`; CLAUDE.md items
+   33). Backtest control: cheap 56.4% / 58.5%, grade A 59.1% / 61.1%;
+   all new flags point the right way except buyback-above-value
+   (relies on the weak "expensive" call). Data pushed to R2.
 4. Decision 4: sector models (utilities, REITs, banks, insurers).
 5. Stage 4 (technical analysis), planned together with the user.
 6. Later stages: macro consensus before 2019 has no source (stage 5);
