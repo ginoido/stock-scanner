@@ -98,13 +98,44 @@ Known gap: in `backtest sec` 72 of 4,838 companies failed with SEC HTTP
    the method document matches them EXACTLY (user's request).
 3. Then item 4 (sector models), then stage 4 planned together.
 
-## 3. Still open besides the decisions (details in CLAUDE.md)
-- Backtest: ~1,345 delisted codes still without a CIK; 2010-11 thin (XBRL
-  new); no past consensus / contingent / KPI data in the backtest.
-- Data: Honda / Stellantis finance arms; KPIs ~40% coverage; KPI history
-  for moat condition 4 (paid); R2 snapshot size.
-- Macro consensus before 2019: no source yet (stage 5).
-- Stage 7: scheduling, branch protection, Yahoo-from-GitHub risk.
+## 3. Still open (user, 2026-12-03) — this list replaces earlier ones
+Waiting for the January Claude budget (or earlier if the user adds money):
+- Decision 7: insurance receivables vs contingent accruals (PG&E) and the
+  long-term part of settlements (Chemours): paid re-read, ~$4.
+- Operating KPIs history (moat condition 4 + forecast): see 3b, ~$3-7.
+Later stages: macro consensus before 2019 (stage 5); decision 4 sector
+models (utilities, REITs, banks, insurers) last before stage 4; the
+widened Buffett research round (user: only when nothing non-January is
+open); stage 7 (scheduling, branch protection, Yahoo-from-GitHub risk).
+Known limits, recorded: ~1,345 delisted codes without a CIK; 2010-11 thin;
+no past consensus / contingent data in the backtest; Honda / Stellantis
+too_hard (decided); R2 snapshot size.
+Done 2026-12-03 afternoon: the 72 backtest companies (`backtest
+sec-missing`), GSK debt checked (no error), free RPO backlog (moat 4).
+
+## 3b. January plan: operating KPIs for maximum accuracy
+Today: one KPI per company from the LATEST 10-Q / 10-K only (~40% of the
+763 group companies; same-store sales, occupancy, backlog, NRR). Free and
+done 2026-12-03: RPO (us-gaap RevenueRemainingPerformanceObligation, since
+2018) gives backlog history for every company that tags it.
+Do both steps below; the annual report alone is NOT enough for NRR:
+1. Annual reports (10-K / 20-F / 40-F), last ~10 years: each 10-K prints
+   the current AND prior year, so every 2nd year's 10-K covers 10 years
+   (~5 filings per company). Same-store sales, occupancy and backlog are
+   almost always there. Code: extend `scanner/kpi.py` with a `history`
+   action (filings list from sec_filings, same passages / checks as
+   `kpi run`, one row per company + fiscal year -> table `kpi_history`).
+   Cost: kpi_all was ~$0.0004 per filing (476 filings $0.194) ->
+   ~763 x 5 x $0.0004 = ~$1.5, x2 safety ~$3.
+2. Earnings press releases (8-K exhibit 99.1), only for companies / years
+   still missing after step 1 (mostly software NRR, which many 10-Ks do
+   not print): ~200-300 companies x up to 40 quarters, smaller passages
+   (~$0.0003 each) -> ~$2-4.
+Total for maximum accuracy: ~$3.5-7 (estimate; test on ~30 companies
+first, check by hand, then run). Then: `owner.moat` condition 4 uses the
+history (same-store sales > 0 three years running, NRR > 100%, backlog > 1
+year) per year as of each date; also usable in the backtest (as-of the
+filing date). `python -m scanner snapshot` + commit after the paid runs.
 
 ## 4. Paid services
 | Service | Status | Cost |

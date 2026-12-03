@@ -58,6 +58,7 @@ RECESSION_DROP = (0.30, 0.20)    # step 8: year-1 sales drop, commodity / other 
 RONIC_CAP = 0.50           # step 6: historical RONIC used between WACC and 50%
 INTEREST_COVER_MIN = 1.5    # v3.4 step 5: stress test fails below this interest cover after refinancing
 LEASE_SPREAD = 0.02         # v3.4 step 4: interest on capitalized operating leases = 10-y Treasury + 2%
+RPO_MIN = 1.0               # moat condition 4: backlog (RPO) > 1 year of revenue
 TAX_MIN, TAX_MAX, TAX_DEFAULT = 0.15, 0.30, 0.21
 # method v3.1 (approved by the user 2026-12-02), steps 3 and 6
 BUILD_AHEAD_RULE = True
@@ -248,7 +249,9 @@ def moat(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.Data
     2 gross margin's standard deviation over 10 years < 3 points
     3 operating margin above the sub-industry median in >= 80% of years
     4 recurring revenue / loyalty: NRR > 100%, backlog > 1 year of revenue,
-      or positive same-store sales (latest KPI only for now)
+      or positive same-store sales (latest KPI only for now), or
+      remaining performance obligations > 1 year of revenue (SEC tag, free
+      history: latest year and each of the last 3 when tagged)
     5 low capital need: maintenance capex < 3% of sales
     Each needs >= 5 yearly observations (1-3)."""
     y = yearly(full, as_of)
@@ -265,6 +268,10 @@ def moat(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.Data
     med = y.groupby(["sub_industry", "year"])["op_margin_adj"].transform("median")
     n_peers = y.groupby(["sub_industry", "year"])["op_margin_adj"].transform("count")
     y["_above_peers"] = (y["op_margin_adj"] > med).where(y["op_margin_adj"].notna() & (n_peers >= 5))
+    # condition 4, free history: remaining performance obligations (tagged
+    # since 2018) / revenue of the same year
+    y["_rpo_ratio"] = safe_div(col(y, "remaining_performance_obligation"),
+                               col(y, "ttm_revenue").where(col(y, "ttm_revenue") > 0))
     g = y.groupby("cik")
     out = pd.DataFrame({
         "years_roic": g["_roic_above"].count(),
@@ -274,11 +281,17 @@ def moat(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.Data
         "share_margin_above_peers": g["_above_peers"].mean(),
         "years_peers": g["_above_peers"].count(),
     })
+    # backlog > 1 year of revenue in the latest year AND (when >= 3 years are
+    # tagged) in each of the last 3 years - lasting, like same-store sales
+    r = y.dropna(subset=["_rpo_ratio"]).groupby("cik")["_rpo_ratio"]
+    last3 = r.apply(lambda x: x.tail(3).min() if len(x) >= 3 else x.iloc[-1])
+    out["rpo_to_revenue"] = r.last()
+    out["backlog_lasting"] = last3 > RPO_MIN
     out = snap[["cik"]].join(out, on="cik").set_index(snap.index)
     kpi = col(snap, "kpi_name")
     kv = col(snap, "kpi_value")
     c4 = (kpi.eq("net_revenue_retention") & (kv > 100)) | (col(snap, "backlog_to_revenue") > 1) \
-        | (kpi.eq("same_store_sales") & (kv > 0))
+        | (kpi.eq("same_store_sales") & (kv > 0)) | out["backlog_lasting"].fillna(False).astype(bool)
     pts = pd.DataFrame({
         "moat_roic": (out["share_roic_above_wacc"] >= 0.8) & (out["years_roic"] >= 5),
         "moat_stable_gross_margin": (out["gross_margin_std_10y"] < 0.03) & (out["years_gm"] >= 5),

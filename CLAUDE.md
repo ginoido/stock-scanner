@@ -219,6 +219,14 @@ this list in the same session whenever such a choice is made.
     run were fetched 2026-12-03 (`python -m scanner backtest sec-missing`,
     adds only companies missing from the *_bt tables) and the backtest
     rerun (old run kept as bt_valuations_v34a).
+31. Moat condition 4 from RPO (2026-12-03, free): remaining performance
+    obligations / revenue > 1 (`owner.RPO_MIN`) in the latest year AND in
+    each of the last 3 yearly observations when >= 3 are tagged (same
+    "lasting" idea as the method's 3 years of same-store sales; RPO is
+    tagged only since 2018). RPO counts multi-year contracts (Boeing,
+    software subscriptions) — check that long-contract businesses without
+    real customer loyalty are not over-rewarded. KPI history (paid,
+    January plan in HANDOFF 3b) would complete condition 4.
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).

@@ -39,6 +39,15 @@ rd_excl_acquired:
   kind: flow
   unit: money
   concepts: [us-gaap:ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost]
+# backlog: remaining performance obligations (ASC 606 / IFRS 15, tagged
+# since 2018) = contracted revenue not yet recognised; free history for
+# moat condition 4 ("backlog > 1 year of revenue")
+remaining_performance_obligation:
+  kind: stock
+  unit: money
+  pick: largest
+  concepts: [us-gaap:RevenueRemainingPerformanceObligation,
+             ifrs-full:TransactionPriceAllocatedToRemainingPerformanceObligations]
 operating_expenses:
   kind: flow
   unit: money

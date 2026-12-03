@@ -193,3 +193,21 @@ def test_operating_leases_lower_quality_roic():
     assert (h["roic_lease"].iloc[2:] < h["roic"].iloc[2:]).all()
     # before the liability was reported: the first known lease / sales ratio
     assert h["operating_lease_capital"].iloc[0] == 400.0
+
+
+def test_moat_backlog_from_rpo_needs_three_lasting_years():
+    import pandas as pd
+    from scanner import owner
+    rows = []
+    for cik, ratios in [(1, [1.5, 1.4, 1.3, 1.2]), (2, [1.5, 0.8, 1.3, 1.2]), (3, [None, None, None, 1.2])]:
+        for i, r in enumerate(ratios):
+            rows.append({"cik": cik, "period_end": pd.Timestamp(f"{2022 + i}-12-31"),
+                         "available_date": pd.Timestamp(f"{2023 + i}-02-15"),
+                         "ttm_revenue": 100.0, "remaining_performance_obligation": None if r is None else 100.0 * r,
+                         "op_margin_adj": 0.1, "roic": 0.1, "gross_profit": 40.0})
+    full = pd.DataFrame(rows)
+    snap = pd.DataFrame({"cik": [1, 2, 3], "wacc": [0.08] * 3, "sub_industry": ["x"] * 3,
+                         "maint_to_sales_3y": [0.1] * 3})
+    m = owner.moat(snap, full, pd.Timestamp("2026-06-30"))
+    # 1: all of the last 3 years > 1; 2: one of the last 3 below 1; 3: only one year tagged
+    assert list(m["moat_points"].str.contains("recurring")) == [True, False, True]
