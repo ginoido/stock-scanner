@@ -211,10 +211,15 @@ this list in the same session whenever such a choice is made.
     `python -m scanner threshold-check`): every 3rd month 2012-2024,
     variants build-ahead off / 2x, structural margin off, RONIC shares
     strict / loose, milder recession; table `threshold_check`. CONTROL
-    ONLY (user: the backtest never tunes the method).
+    ONLY (user: the backtest never tunes the method). RESULT 2026-12-03:
+    cheap beat 56.5% in base and 56.5-56.7% in every variant -> none of
+    these thresholds is clearly wrong; kept. v3.4 backtest: cheap 56.1% /
+    58.4% (12 / 24 m), grade A 58.0% / 60.3%, expensive 51.2%, too_hard
+    48.5% (same as v3.3). OPEN: 72 companies failed SEC 429 in that
+    `backtest sec` run (rerun it later).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
-    fail if > 1. Interest cover after refinancing reported, no threshold yet.
+    fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).
 
 ## Keep this file up to date (user's standing instruction)
 **Every time something important is decided, changed or finished, update this
