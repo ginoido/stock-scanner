@@ -129,6 +129,24 @@ def map_ciks(min_dollar_volume: float = 1e6) -> pd.DataFrame:
     return s
 
 
+def add_manual_ciks() -> pd.DataFrame:
+    """CIKs found by a second, looser name search (2026-12-03) and checked
+    by hand: `config/bt_cik_manual.csv` (code, cik). EODHD's price span is
+    often wrong for old codes (prices carried years past the delisting),
+    so the first pass's span check missed them. Only codes still without a
+    CIK are filled; how = "manual"."""
+    from .settings import ROOT
+    m = store.load_table("bt_cik_map")
+    add = pd.read_csv(ROOT / "config" / "bt_cik_manual.csv").set_index("code")["cik"]
+    take = m["cik"].isna() & m["code"].isin(add.index)
+    m.loc[take, "cik"] = m.loc[take, "code"].map(add)
+    m.loc[take, "how"] = "manual"
+    m["cik"] = m["cik"].astype("Int64")
+    log.info("Manual CIKs added: %d codes; still unmatched %d", int(take.sum()), int(m["cik"].isna().sum()))
+    store.save_table(m, "bt_cik_map")
+    return m
+
+
 def merge_eodhd_ciks() -> pd.DataFrame:
     """Use EODHD's CIK (General.CIK) to (1) settle codes where it differs
     from our map and (2) add codes we could not match. A CIK is kept only
@@ -687,6 +705,6 @@ def run_calibration() -> None:
 
 
 def run(action: str) -> None:
-    {"prices": prices, "map": map_ciks, "eodhd-ciks": merge_eodhd_ciks, "sec": sec_collect, "sec-missing": sec_missing, "fundamentals": fundamentals,
+    {"prices": prices, "map": map_ciks, "eodhd-ciks": merge_eodhd_ciks, "sec": sec_collect, "sec-missing": sec_missing, "manual-ciks": add_manual_ciks, "fundamentals": fundamentals,
      "splits": collect_splits, "panel": price_panel, "run": run_valuations,
      "calibrate": run_calibration}[action]()
