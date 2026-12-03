@@ -126,3 +126,33 @@ Damodaran's own pages, McKinsey's book) win where they differ.
 - 2014: Munger broke Buffett's cigar-butt habits.
 - Munger, USC 1994: "Over the long term, it's hard for a stock to earn a
   much better return than the business which underlies it earns."
+
+## 10. Research round 2026-12-03 (user: "how Buffett picks investments, not only valuation; then serious general sources")
+Primary texts read (verbatim): Berkshire letters 1989, 1993, 1996, 2007, 2011; acquisition criteria (2001 annual report); FCIC interview 2010 (via transcript reports). Not reachable from this environment: Fortune 1999 / 2001 (fortune.com, money.cnn.com) and the partnership letters (ivey.uwo.ca) — taken from secondary reports, marked.
+
+### Buffett / Munger (tier 1)
+- **Four filters** (2007): "a) a business we understand; b) favorable long-term economics; c) able and trustworthy management; and d) a sensible price tag." "Our criterion of 'enduring' causes us to rule out companies in industries prone to rapid and continuous change ... it precludes investment certainty." A business needing a superstar manager "cannot be deemed great".
+- **Acquisition criteria** (2001 AR, repeated yearly): large; "Demonstrated consistent earning power (future projections are of no interest to us, nor are 'turnaround' situations)"; "good returns on equity while employing little or no debt"; management in place; "Simple businesses (if there's lots of technology, we won't understand it)"; an offering price.
+- **Risk** (1993): risk = "the possibility of loss or injury", not volatility / beta. The five factors of real risk: (1) certainty with which the long-term economics can be evaluated; (2) certainty with which management can be evaluated — ability to realize potential and to wisely employ cash flows; (3) certainty that management channels the rewards to shareholders rather than to itself; (4) the purchase price; (5) taxation and inflation (purchasing-power return). Concentration may decrease risk for the investor who knows businesses; the know-nothing investor should diversify (index).
+- **Institutional imperative** (1989): resist change; projects / acquisitions soak up available funds; the leader's cravings get supporting studies; peers mindlessly imitated (expansion, acquisitions, pay). "far better to buy a wonderful company at a fair price than a fair company at a wonderful price"; "Time is the friend of the wonderful business, the enemy of the mediocre."
+- **Buybacks** (2011): only when (1) ample funds for operating / liquidity needs and (2) "its stock is selling at a material discount to the company's intrinsic business value, conservatively calculated"; "Continuing shareholders are hurt unless shares are purchased below intrinsic value"; "what is smart at one price is dumb at another".
+- **Pricing power** (FCIC, 26 May 2010): "The single most important decision in evaluating a business is pricing power"; "An extraordinary business does not require good management."
+- **1996**: circle of competence; goal = rational price, easily understandable business, earnings "virtually certain to be materially higher five, ten and twenty years from now"; ten-year holding; look-through earnings (investees' retained earnings counted).
+- **EBITDA** (2000, secondary): "References to EBITDA make us shudder"; CEOs predicting growth rates is "deceptive and dangerous" (secondary).
+- **Market level** (Fortune 2001, secondary): total market value / GNP "probably the best single measure of where valuations stand"; ~70-80% attractive, near 200% "playing with fire"; limitations admitted.
+- **Partnership era** (secondary): generals (undervalued), workouts (corporate events / arbitrage), controls.
+- **Munger**: circle of competence, inversion, three baskets "yes / no / too tough" (Poor Charlie's Almanack, secondary).
+
+### Serious general sources (tier 2)
+- **Buffett's Alpha** (Frazzini, Kabiller, Pedersen, FAJ 2018, Graham & Dodd award): Berkshire's alpha disappears after controlling for betting-against-beta and quality-minus-junk: leverage (~1.7x, float) on cheap, safe, high-quality stocks.
+- **Quality Minus Junk** (Asness, Frazzini, Pedersen, RAS 2019): quality = profitability, growth, safety, payout; quality stocks earn higher risk-adjusted returns in the US and 24 countries.
+- **Graham** (Intelligent Investor ch. 14): defensive criteria — adequate size, strong finances, no deficit in 10 years, 20 years of dividends, EPS +1/3 over 10 years (3-y averages), P/E <= 15 on 3-y average earnings, P/B <= 1.5 (P/E x P/B <= 22.5).
+- **Fisher** (1958): 15 qualitative points, "scuttlebutt" (not measurable from filings).
+- **Lynch**: six categories (slow growers, stalwarts, fast growers, cyclicals, turnarounds, asset plays) — close to our life stages.
+- **Greenblatt**: ROC = EBIT / (net working capital + net fixed assets) (tangible), earnings yield = EBIT / EV — good business at a cheap price; same idea as ours.
+- **Klarman** (Margin of Safety 1991): price is the only source of extra return; margin protects against errors; cash as an option.
+- **Marks** (Oaktree memos, "Risk Revisited" 2014): risk = permanent loss, not volatility; second-level thinking (what is already priced in); cycles.
+- **Mauboussin** (Expectations Investing; The Base Rate Book 2016): start from what the price implies (reverse DCF), then test the implied growth against base rates; sustained very high growth is very rare.
+- **McKinsey** (ROIC studies 2006 / 2013): high ROIC tends to persist (about half of > 20% companies stay high a decade later); low-ROIC companies often get acquired or fail; convergence is partial.
+- **Damodaran**: "lazy" value screens (low P/E, P/B) stopped working; quality = excess return over the cost of capital.
+- **Academic evidence** (for the later "expensive" study): accruals (Sloan 1996), net share issuance (Pontiff-Woodgate 2008), asset growth (Cooper-Gulen-Schill 2008), gross profitability (Novy-Marx 2013), Piotroski F-score (2000) — overpricing tends to sit in high issuance, high accruals, high asset growth, low profitability.

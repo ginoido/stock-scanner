@@ -110,9 +110,14 @@ python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions 
    backlog > 1 year) and in the backtest by filing date. After paid runs:
    `python -m scanner snapshot` + commit.
 **Next steps (in this order, user 2026-12-03):**
-3. Widened research round on Buffett's strategies -> improve the method
-   document ("the Torah") and the system accordingly (user approves each
-   method change). WAITING for the user's go.
+3. Widened research round on Buffett's strategies — DONE 2026-12-03
+   (`docs/research_notes.md` section 10). Proposal for method v4.0 in
+   `docs/method_v4_proposal.md` (Hebrew): certainty for fast-changing
+   industries and inconsistent earnings, pricing power in moat condition
+   2, three management red flags (buybacks above value, failed
+   acquisitions, heavy stock pay), growth vs base rates, info-only market
+   level / Graham checks / order of the cheap list. WAITING for the
+   user's approval; then update the Torah, then code.
 4. Decision 4: sector models (utilities, REITs, banks, insurers).
 5. Stage 4 (technical analysis), planned together with the user.
 6. Later stages: macro consensus before 2019 has no source (stage 5);
