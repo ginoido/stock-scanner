@@ -80,15 +80,20 @@ check as CONTROL only, never tuning). Item 4 (sector models: utilities,
 REIT, banks, insurers) comes LAST.
 Built 2026-12-03: all of them except 4 and 7 (CLAUDE.md checklist 29-30).
 
-### Running (2026-12-03 ~08:35 UTC): chain2.log
-SEC re-collect (new IPR&D tags) -> eodhd-interim -> fundamentals ->
-analyze -> backtest sec / fundamentals / run (old run kept as
-bt_valuations_v33) / calibrate -> analyze -> threshold-check -> push.
-If the machine was reset before "CHAIN2 DONE": pull, then rerun the
-steps of chain2 (scratchpad script is gone; commands are listed above).
+### v3.4 results (chain2 DONE 2026-12-03 10:18 UTC, pushed to R2)
+Backtest 2012-2024, beat the month's median stock (12m / 24m):
+cheap 56.1% / 58.4% (same as v3.3), cheap grade A 58.0% / 60.3%, cheap
+2019+ 58.2% / 62.1%, fair 52.8%, expensive 51.2% (no edge), too_hard
+48.5% (23,982 vs 23,144: the interest-cover stress test). v3.4 changes
+move the backtest very little. Threshold control (`threshold_check`,
+every 3rd month): every variant gives cheap 56.5-56.7% -> no threshold
+is clearly wrong; nothing changed (control only).
+Known gap: in `backtest sec` 72 of 4,838 companies failed with SEC HTTP
+429 (rate limit) and are missing from this run (~1.5%); fix = rerun
+`python -m scanner backtest sec` later (then fundamentals / run).
 
 ### NEXT (user, 2026-12-03)
-1. Report the v3.4 backtest and the threshold control to the user.
+1. DONE: v3.4 backtest and threshold control reported.
 2. STOP and do a new research round on Buffett's strategies: check that
    the method document matches them EXACTLY (user's request).
 3. Then item 4 (sector models), then stage 4 planned together.
