@@ -286,6 +286,11 @@ this list in the same session whenever such a choice is made.
     measured (BA 0.59, DAL, UAL, NKE, CHTR, DG, JD, ILMN, GPN, FTI 0.37);
     AAPL 2.4x, NVDA 8x, MSFT 2.0x, WMT 1.9x not flagged. Judgment: 3-year
     lag, 75% line, absolute price (market moves included).
+    BACKTEST with the outcome rule (control; previous run kept as
+    bt_valuations_v40a): flagged stocks beat the median 48.1% (12 m) /
+    45.9% (24 m) vs 52.1% / 52.4% for the rest -> now the RIGHT direction
+    (was 54.1% opposite); cheap 56.6% / 58.6%, cheap grade A 59.6% /
+    61.5%, expensive 51.5%, too_hard 48.5%. Data pushed to R2.
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).

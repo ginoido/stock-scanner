@@ -118,9 +118,9 @@ python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions 
    acquisitions, heavy stock pay), growth vs base rates, info-only market
    level / Graham checks / order of the cheap list. APPROVED and BUILT
    2026-12-03 as method v4.0 (`scanner/selection.py`; CLAUDE.md items
-   33). Backtest control: cheap 56.4% / 58.5%, grade A 59.1% / 61.1%;
-   all new flags point the right way except buyback-above-value
-   (relies on the weak "expensive" call). Data pushed to R2.
+   33). Buyback flag now judged by outcome (user's choice). Backtest
+   control: cheap 56.6% / 58.6%, grade A 59.6% / 61.5%; all new flags
+   point the right way (buyback flag 48.1% vs 52.1%). Data pushed to R2.
 4. Decision 4: sector models (utilities, REITs, banks, insurers).
 5. Stage 4 (technical analysis), planned together with the user.
 6. Later stages: macro consensus before 2019 has no source (stage 5);
