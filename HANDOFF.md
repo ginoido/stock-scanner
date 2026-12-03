@@ -108,6 +108,12 @@ v3.4 after approval.
     1.5x / 10%, structural margin 3 years, RONIC shares 50/25/0, recession
     drop): free, ~20 min each. Recommended.
 
+### USER ANSWERS 2026-12-03
+APPROVED: 3, 5, 6, 7 (defer to January), 9, 11. Item 4 (sector models) LAST.
+Asked for a simple explanation: 1, 2, 8, 12 (12 = the existing backtest
+already tests the method as a whole; 12 means testing single thresholds
+one by one). 10 not answered yet. All work follows docs/valuation_method.md.
+
 ### After the decisions
 User wants (2026-12-03): FIRST the method improvements above, THEN stage
 4 technical analysis — to be planned TOGETHER and in order (the user has
