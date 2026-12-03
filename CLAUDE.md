@@ -255,6 +255,10 @@ updated.
   is still being built; `daily` is run by hand when needed. Scheduling
   comes at stage 7, when the system is ready.
 - Do not start a new stage before the user agrees. Explain the plan first.
+- **One summary only (user, 2026-12-03):** each new summary of "what was
+  done / what is left" (HANDOFF.md, docs/open_items_he.md) REPLACES the
+  previous one — rewrite or delete the old summary, never keep two side by
+  side, so there is no confusion about the current state.
 - Never write the user's email or API keys into code, config, commits or chat.
 - Commit and push work on branch `stage-1-data-collection` (the user's repo
   `ginoido/stock-scanner`). Commit messages end with the session attribution.
