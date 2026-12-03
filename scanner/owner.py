@@ -54,6 +54,8 @@ COMMODITY = {"oil_gas_exploration_production", "oil_integrated_or_refining", "oi
 INFLATION = 0.025          # long-run inflation for replacing old plants (step 3)
 ASSET_HEAVY = 0.15         # net PP&E / total assets above this = asset heavy
 RONIC_CAP = 0.50           # step 6: historical RONIC used between WACC and 50%
+INTEREST_COVER_MIN = 1.5    # v3.4 step 5: stress test fails below this interest cover after refinancing
+LEASE_SPREAD = 0.02         # v3.4 step 4: interest on capitalized operating leases = 10-y Treasury + 2%
 TAX_MIN, TAX_MAX, TAX_DEFAULT = 0.15, 0.30, 0.21
 # method v3.1 (approved by the user 2026-12-02), steps 3 and 6
 BUILD_AHEAD_RULE = True
@@ -112,7 +114,8 @@ def history(full: pd.DataFrame) -> pd.DataFrame:
     op_cl = col(a, "current_liabilities") - col(a, "debt_current").fillna(0) \
         - col(a, "short_term_borrowings").fillna(0)
     a["op_working_capital"] = op_ca - op_cl
-    a["invested_capital"] = a["op_working_capital"] + col(a, "ppe_net") + col(a, "intangibles").fillna(0)
+    a["invested_capital"] = a["op_working_capital"] + col(a, "ppe_net") + col(a, "intangibles").fillna(0) \
+        + col(a, "ipr_capital").fillna(0)   # v3.4: acquired R&D added back is capital
     a["invested_capital_gw"] = a["invested_capital"] + col(a, "goodwill").fillna(0)
     prev = _back(a, ["invested_capital", "invested_capital_gw", "ttm_revenue"], 1, tol_days=25)
     for name in ("invested_capital", "invested_capital_gw"):
@@ -122,6 +125,22 @@ def history(full: pd.DataFrame) -> pd.DataFrame:
         # the return is above any cap
         r = r.where(~((avg <= 0) & (a["nopat"] > 0)), RONIC_CAP)
         a["roic" if name == "invested_capital" else "roic_gw"] = r
+    # method v3.4 step 4 (quality only): US GAAP operating leases are
+    # capital too (an airline's leased fleet). Lease liability added to
+    # invested capital and its interest (10-y Treasury + 2%) to NOPAT.
+    # Before ASC 842 (2019) no liability is reported: the company's first
+    # known lease / sales ratio x that year's sales (estimate).
+    ol = col(a, "operating_lease_liability").where(lambda x: x > 0)
+    ratio = safe_div(ol, pos_rev)
+    first_ratio = ratio.groupby(a["cik"]).transform(lambda x: x.bfill())
+    ol = ol.fillna(first_ratio * pos_rev).fillna(0)
+    lease_int = ol * (_rf_at(a["period_end"]) + LEASE_SPREAD) * (1 - a["tax_norm"])
+    ic_l = a["invested_capital"] + ol
+    prev_l = _back(a.assign(_icl=ic_l), ["_icl"], 1, tol_days=25)["_icl"]
+    avg_l = (ic_l + prev_l.fillna(ic_l)) / 2
+    r = safe_div(a["nopat"] + lease_int, avg_l.where(avg_l > 0))
+    a["roic_lease"] = r.where(~((avg_l <= 0) & (a["nopat"] > 0)), RONIC_CAP).where(a["roic"].notna())
+    a["operating_lease_capital"] = ol
     a["roic_3y"] = _roll(a, "roic", W3)
     a["roic_10y"] = _roll(a, "roic", W10, min_periods=3)
     # RONIC over 5 years
@@ -186,7 +205,7 @@ def history(full: pd.DataFrame) -> pd.DataFrame:
     a["history_years"] = (a["period_end"] - first).dt.days / 365.25
     keep = ["cik", "period_end", "tax_norm", "ebit_adj", "dep_ex_acq", "da_is_depreciation_only", "nopat", "op_margin_adj",
             "op_working_capital", "invested_capital", "invested_capital_gw", "roic", "roic_gw",
-            "roic_3y", "roic_10y", "ronic_5y", "capex_total", "maint_capex_greenwald",
+            "roic_lease", "operating_lease_capital", "roic_3y", "roic_10y", "ronic_5y", "capex_total", "maint_capex_greenwald",
             "maint_capex_dep", "maint_capex", "maint_gap_ratio", "capex_gap_ratio",
             "maint_to_sales_3y", "capex_to_dep_10y", "owner_earnings", "op_margin_3y",
             "op_margin_10y", "op_margin_q25_10y", "op_margin_q75_10y", "op_margin_min_10y", "history_years",
@@ -238,7 +257,9 @@ def moat(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.Data
     y["wacc"] = y["wacc"] + _rf_at(y["period_end"]) - _rf_at(pd.Series([as_of])).iloc[0]
     gm = safe_div(col(y, "gross_profit"), col(y, "ttm_revenue").where(col(y, "ttm_revenue") > 0))
     y["_gm"] = gm.where(gm.abs() < 2)
-    y["_roic_above"] = (y["roic"] > y["wacc"]).where(y["roic"].notna())
+    # quality uses ROIC with operating leases as capital (v3.4)
+    y["_roic_q"] = col(y, "roic_lease").fillna(y["roic"])
+    y["_roic_above"] = (y["_roic_q"] > y["wacc"]).where(y["_roic_q"].notna())
     med = y.groupby(["sub_industry", "year"])["op_margin_adj"].transform("median")
     n_peers = y.groupby(["sub_industry", "year"])["op_margin_adj"].transform("count")
     y["_above_peers"] = (y["op_margin_adj"] > med).where(y["op_margin_adj"].notna() & (n_peers >= 5))
@@ -419,6 +440,37 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     refi = b["bridge_debt"] * col(s, "cost_of_debt_pretax").fillna(0.08)
     b["stress_interest_cover_refi"] = safe_div(col(s, "ebit_adj"), refi.where(refi > 0))
     b["stress_fail"] = (b["stress_cover_2y"] > 1) & (due2 > 0)
+    # v3.4: operating profit below 1.5x the interest on all debt at
+    # today's rate also fails (not for financials: debt is their raw
+    # material, and they have no operating-profit line)
+    from .quality import _financial
+    fin = s["sub_industry"].map(_financial).fillna(False).astype(bool) if "sub_industry" in s \
+        else pd.Series(False, index=s.index)
+    # operating profit: the larger of today's and the 3-year median margin
+    # x sales (a one-off write-off is not a refinancing problem); no test
+    # when cash covers the debt, nor for utilities / REITs until their
+    # own sector models (method part D, item 4)
+    rev = col(s, "ttm_revenue")
+    ebit_n = pd.concat([col(s, "ebit_adj"), col(s, "op_margin_3y") * rev.where(rev > 0)], axis=1).max(axis=1)
+    # refinancing rate: today's 10-y yield + the spread of the synthetic
+    # rating from the NORMAL operating profit / interest actually paid
+    # (the WACC's rating uses today's profit; a one-off write-off would
+    # otherwise give an A-rated company a junk rate and fail it twice)
+    from .valuation import RATING_SPREADS
+    cov_n = safe_div(ebit_n, col(s, "ttm_interest_expense").abs()).fillna(100)
+    spread = pd.Series(RATING_SPREADS[-1][1], index=s.index)
+    for bound, sp in reversed(RATING_SPREADS):
+        spread = spread.where(cov_n < bound, sp)
+    rf = col(s, "risk_free").fillna(col(s, "cost_of_debt_pretax") - 0.02)
+    refi = b["bridge_debt"] * (rf + spread)
+    b["stress_refi_rate"] = rf + spread
+    b["stress_interest_cover_refi"] = safe_div(ebit_n, refi.where(refi > 0))
+    excluded = s["sub_industry"].isin(["utility", "reit"]) if "sub_industry" in s \
+        else pd.Series(False, index=s.index)
+    weak = (b["stress_interest_cover_refi"] < INTEREST_COVER_MIN) & refi.gt(0) & ebit_n.notna() \
+        & ~fin & ~excluded & (cash < b["bridge_debt"])
+    b["stress_interest_fail"] = weak
+    b["stress_fail"] = b["stress_fail"] | weak
     # captive finance arms: the consolidated current debt is mostly the
     # arm's (funded by its receivables): no industrial stress test here
     capt = col(s, "captive_adjusted").fillna(False).astype(bool)

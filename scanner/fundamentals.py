@@ -29,7 +29,7 @@ KEYS = ["cik", "item"]
 # leaves out (instances), foreign interim results read from 6-K text (interim),
 # IFRS lease payments from SEC's rendered cash-flow page (rpages)
 EXTRA_FACT_TABLES = ["sec_facts_interim", "sec_facts_instances", "sec_facts_rpages",
-                     "sec_facts_predecessors"]
+                     "sec_facts_predecessors", "sec_facts_eodhd"]
 FACT_COLUMNS = ["cik", "taxonomy", "concept", "unit", "val", "start", "end", "fp", "form", "filed"]
 # A value first published more than this many days after the period's own
 # report is not treated as known on the report date (strict point-in-time).

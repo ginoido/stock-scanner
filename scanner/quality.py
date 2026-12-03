@@ -57,7 +57,8 @@ def business_type(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -
     fin = snap["sub_industry"].map(_financial).fillna(False)
     hurdle = snap["wacc"].where(~fin, col(snap, "cost_of_equity"))
     y = _yearly(full, as_of).merge(snap[["cik"]].assign(wacc=hurdle.values, _fin=fin.values), on="cik")
-    y["roic"] = y["roic"].where(~y["_fin"], col(y, "roe"))
+    # v3.4: operating leases count as capital for quality (airlines)
+    y["roic"] = col(y, "roic_lease").fillna(y["roic"]).where(~y["_fin"], col(y, "roe"))
     y["invested_capital"] = y["invested_capital"].where(~y["_fin"], col(y, "equity"))
     y["nopat"] = y["nopat"].where(~y["_fin"], col(y, "ttm_net_income"))
     y = y.sort_values(["cik", "period_end"])
@@ -172,6 +173,7 @@ def life_stage(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> p
     1 start-up        loss, revenue < $100M and the operating loss got bigger
     2 fast growth     operating loss, revenue growing
     3 op. leverage    profitable, margin up > 2 points in 3 years, little paid out
+                    (or any payout when the 10-y median margin is a loss, v3.4)
     4 capital return  profitable and paying out (dividends + buybacks > 10% of profit)
     5 decline         revenue down in each of the last 2 years"""
     y = _yearly(full, as_of, years=4).sort_values(["cik", "period_end"])
@@ -206,7 +208,13 @@ def life_stage(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> p
     m_now = safe_div(col(snap, "ebit_adj"), col(snap, "ttm_revenue").where(col(snap, "ttm_revenue") > 0))
     m3 = snap["cik"].map(g["ebit_adj"].first() / g["ttm_revenue"].first().where(g["ttm_revenue"].first() > 0))
     profitable = s.isna() & (m_now > 0)
-    s = s.where(~profitable, np.where(pays, 4, np.where(m_now > m3 + 0.02, 3, 4)))
+    rising = (m_now > m3 + 0.02).values
+    # v3.4: newly profitable (10-y median margin a loss) with the margin
+    # rising is stage 3 even when it already pays out (BILL buys back
+    # shares): the payout test only separates stages 3 / 4 for companies
+    # with a profitable history
+    newly = (col(snap, "op_margin_10y") <= 0).values
+    s = s.where(~profitable, np.where(rising & (newly | ~pays), 3, 4))
     return pd.Series(s.values, index=snap.index, dtype=float)
 
 

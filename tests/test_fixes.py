@@ -132,3 +132,21 @@ def test_combined_debt_tag_is_not_doubled_with_short_term():
     assert abs(total_debt(d).iloc[0] - 2.99) < 1e-9
     only = pd.DataFrame([{"debt_combined_total": 5.0}])
     assert total_debt(only).iloc[0] == 5.0
+
+
+def test_acquired_ipr_d_above_usual_level_is_added_back():
+    """v3.4 step 2: acquired in-process R&D written off (Merck 2023) is an
+    investment; only the part above the company's usual level is added back
+    and it becomes capital."""
+    import pandas as pd
+    from scanner import analysis
+    pe = pd.date_range("2016-12-31", periods=8, freq="YE")
+    f = pd.DataFrame({"cik": 1, "period_end": pe, "ttm_revenue": 1000.0, "ebit": 200.0, "ebitda": 250.0,
+                      "ttm_net_income": 150.0,
+                      "ttm_acquired_ipr_d": [10.0, 10, 10, 10, 10, 10, 10, 210]})
+    out = analysis.add_back_acquired_ipr_d(f)
+    last = out.iloc[-1]
+    assert abs(last["ipr_added_back"] - 200.0) < 1e-6      # 210 - usual 1% x 1000
+    assert abs(last["ebit"] - 400.0) < 1e-6
+    assert out["ipr_added_back"].iloc[:-1].eq(0).all()      # the usual level stays a cost
+    assert last["ipr_capital"] > 0

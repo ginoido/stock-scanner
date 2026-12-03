@@ -327,6 +327,7 @@ def statements(info: pd.DataFrame) -> pd.DataFrame:
     full = fund.merge(acc.drop(columns=["available_date", "currency"]), on=["cik", "period_end"])
     full["gross_profit"] = full["gross_margin"] * full["ttm_revenue"]
     full = A.cap_float_fcf(full, info[["cik", "sic", "sub_industry"]])
+    full = A.add_back_acquired_ipr_d(full)
     full = full.merge(V.history_features(full), on=["cik", "period_end"])
     return A.merge_owner(full)
 

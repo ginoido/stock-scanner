@@ -35,3 +35,20 @@ def test_life_stage_decline_and_operating_leverage():
     g = _full([100, 100, 100, 100, 100, 110, 120, 130], [1, 1, 1, 1, 1, 2, 6, 13], [1] * 8, [0.1] * 8)
     s = _snap(ebit_adj=13.0, ttm_revenue=130.0, ttm_net_income=1.0)
     assert quality.life_stage(s, g, as_of).iloc[0] == 3
+
+
+def test_newly_profitable_company_that_buys_back_is_stage_3():
+    """v3.4: profitable now, margin rising, 10-y median a loss -> stage 3
+    even with buybacks (Bill.com); with a profitable past -> stage 4."""
+    import pandas as pd
+    from scanner import quality
+    pe = pd.date_range("2022-12-31", periods=4, freq="YE")
+    full = pd.DataFrame({"cik": 1, "period_end": pe, "available_date": pe, "ttm_revenue": [100.0, 120, 140, 160],
+                         "ebit_adj": [-10.0, -2, 4, 10], "ttm_net_income": [-10.0, -2, 5, 12],
+                         "ttm_buybacks": [0.0, 0, 10, 10], "ttm_dividends_paid": 0.0})
+    snap = full.tail(1).copy()
+    snap["op_margin_10y"] = -0.05
+    as_of = pd.Timestamp("2026-01-31")
+    assert quality.life_stage(snap, full, as_of).iloc[0] == 3
+    snap["op_margin_10y"] = 0.08
+    assert quality.life_stage(snap, full, as_of).iloc[0] == 4

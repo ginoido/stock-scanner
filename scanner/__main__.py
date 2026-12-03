@@ -225,6 +225,12 @@ def cmd_oil(args):
         oil.build(["oil_test", "oil_all"])
 
 
+def cmd_eodhd_interim(args):
+    """Stale foreign filers' newer statements from EODHD (free, method v3.4)."""
+    from . import eodhd_interim
+    eodhd_interim.build()
+
+
 def cmd_interim(args):
     """Claude API: interim results of foreign filers from 6-K text."""
     from . import interim
@@ -297,7 +303,7 @@ def cmd_status(args):
 
 
 STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "prices", "macro", "fdic", "short-interest",
-         "insider", "13f", "trials", "yahoo", "fundamentals", "analyze"]
+         "insider", "13f", "trials", "yahoo", "eodhd-interim", "fundamentals", "analyze"]
 COMMANDS = {
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
@@ -306,7 +312,7 @@ COMMANDS = {
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
     "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
-    "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim,
+    "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim, "eodhd-interim": cmd_eodhd_interim,
     "snapshot": cmd_snapshot, "restore": cmd_restore,
     "push": cmd_push, "pull": cmd_pull, "daily": cmd_daily, "kpi": cmd_kpi, "claude-daily": cmd_claude_daily,
     "backtest": cmd_backtest, "eodhd": cmd_eodhd, "contingent": cmd_contingent, "equity-income": cmd_equity_income,

@@ -29,7 +29,7 @@ import pandas as pd
 from .metrics import col, safe_div
 
 P_BAD, P_BASE, P_GOOD, P_RECESSION = 0.25, 0.50, 0.25, 0.10
-DATA_WARNINGS = ["capex_estimated", "cash_flow_estimated", "stale_report", "debt_from_filing_text",
+DATA_WARNINGS = ["statements_from_eodhd", "capex_estimated", "cash_flow_estimated", "stale_report", "debt_from_filing_text",
                  "debt_stale", "lease_payments_estimated", "interest_replaced", "dilution_suspect"]
 CYCLICAL_OR_COMMODITY = None   # filled from valuation.CYCLICAL at call time
 STAGE_DEDUCTION = {1: 30, 2: 20, 3: 10, 5: 10}
@@ -102,9 +102,13 @@ def decide(s: pd.DataFrame) -> pd.DataFrame:
     out["decision_reason"] = np.select(
         [wv.isna(), grade.eq("D"), cheap, dear, cheap_blocked],
         ["no fair value", "certainty grade D", "price below the required margin of safety",
-         "price far above value and above the good case", "cheap but the bad case loses > 40% (needs grade A)"],
+         "price far above value and above the good case (information only, not a short signal: v3.4)", "cheap but the bad case loses > 40% (needs grade A)"],
         "inside the margin of safety band")
     out["margin_of_safety"] = 1 - safe_div(price, wv)
+    # method v3.4 (user 2026-12-03): only "cheap" is a call to act on;
+    # "expensive" is shown as information (in the backtest it had no edge
+    # as a short) until a separate study of over-priced stocks
+    out["actionable"] = out["decision"].eq("cheap")
     return out
 
 

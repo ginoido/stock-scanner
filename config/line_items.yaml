@@ -26,6 +26,19 @@ rnd:
   kind: flow
   unit: money
   concepts: [us-gaap:ResearchAndDevelopmentExpense]
+# method v3.4 step 2: acquired in-process R&D written off at purchase
+# (Merck 2023 $11.4B) is an investment, not an operating cost
+acquired_ipr_d:
+  kind: flow
+  unit: money
+  pick: largest
+  concepts: [us-gaap:ResearchAndDevelopmentAssetAcquiredOtherThanThroughBusinessCombinationWrittenOff,
+             us-gaap:ResearchAndDevelopmentInProcess]
+# R&D without acquired in-process R&D (Pfizer): total R&D - this = acquired
+rd_excl_acquired:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost]
 operating_expenses:
   kind: flow
   unit: money

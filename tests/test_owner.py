@@ -165,3 +165,31 @@ def test_flightsafety_2007_incremental_return():
     pretax_ronic = h["ronic_5y"] / (1 - h["tax_norm"])
     assert abs(pretax_ronic - (270 - 111) / 509) < 1e-6
     assert 0.30 < pretax_ronic < 0.32
+
+
+def test_interest_cover_after_refinancing_fails_below_1_5():
+    """v3.4 step 5: operating profit < 1.5x the interest on all debt at
+    today's rate fails the stress test; not when cash covers the debt."""
+    row = {"total_debt": 1000.0, "cash_and_investments": 10.0, "ttm_revenue": 1000.0, "tax_norm": 0.21,
+           "market_cap": 500.0, "equity": 300.0, "statement_currency": "USD", "owner_earnings": 50.0,
+           "ebit_adj": 60.0, "op_margin_3y": 0.05, "ttm_interest_expense": 50.0, "risk_free": 0.04,
+           "cost_of_debt_pretax": 0.06, "ttm_operating_income": 60.0, "sub_industry": "chemicals"}
+    b = owner.bridge(pd.DataFrame([row])).iloc[0]
+    assert b["stress_interest_cover_refi"] < 1.5 and b["stress_interest_fail"] and b["stress_fail"]
+    rich = owner.bridge(pd.DataFrame([{**row, "cash_and_investments": 2000.0}])).iloc[0]
+    assert not rich["stress_interest_fail"]
+    util = owner.bridge(pd.DataFrame([{**row, "sub_industry": "utility"}])).iloc[0]
+    assert not util["stress_interest_fail"]
+    # a one-off loss this year: the 3-year margin decides
+    oneoff = owner.bridge(pd.DataFrame([{**row, "ebit_adj": -100.0, "op_margin_3y": 0.30}])).iloc[0]
+    assert not oneoff["stress_interest_fail"]
+
+
+def test_operating_leases_lower_quality_roic():
+    """v3.4 step 4: operating leases are capital for the quality ROIC."""
+    c = _company([1000.0] * 8, [50.0] * 8, [50.0] * 8, [500.0] * 8, [150.0] * 8)
+    c["operating_lease_liability"] = [np.nan, 400.0, 400.0, 400.0, 400.0, 400.0, 400.0, 400.0]
+    h = owner.history(c)
+    assert (h["roic_lease"].iloc[2:] < h["roic"].iloc[2:]).all()
+    # before the liability was reported: the first known lease / sales ratio
+    assert h["operating_lease_capital"].iloc[0] == 400.0

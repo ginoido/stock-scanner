@@ -170,6 +170,39 @@ def add_back_special_charges(snap: pd.DataFrame) -> pd.DataFrame:
     return snap
 
 
+def add_back_acquired_ipr_d(full: pd.DataFrame) -> pd.DataFrame:
+    """Method v3.4 step 2: in-process R&D bought outside a business
+    combination and written off at once (Merck 2023 $11.4B, 2024 $3.5B) is
+    an investment, not an operating cost. The company's usual level (its
+    10-year median share of revenue, point in time) stays a cost - a drug
+    maker that buys pipeline every year needs it to stay in business - and
+    the part above it is added back to EBIT / EBITDA (net income after 21%
+    tax). The added-back amounts become capital (`ipr_capital`, the last
+    10 years' sum) in invested capital, so ROIC is not flattered."""
+    from .owner import W10, _roll
+    f = full.sort_values(["cik", "period_end"]).reset_index(drop=True)
+    rev = col(f, "ttm_revenue").where(col(f, "ttm_revenue") > 0)
+    direct = col(f, "ttm_acquired_ipr_d").abs()
+    implied = (col(f, "ttm_rnd") - col(f, "ttm_rd_excl_acquired")).clip(lower=0)
+    ipr = direct.fillna(implied).fillna(0)
+    f["_ipr_ratio"] = safe_div(ipr, rev).fillna(0)
+    usual = _roll(f, "_ipr_ratio", W10, min_periods=1).fillna(0)
+    excess = (ipr - usual * rev).clip(lower=0).fillna(0)
+    f["acquired_ipr_d"] = ipr
+    f["ipr_added_back"] = excess
+    for c in ("ebit", "ebitda"):
+        if c in f:
+            f[c] = f[c] + excess
+    if "ttm_net_income" in f:
+        f["ttm_net_income"] = f["ttm_net_income"] + excess * 0.79
+    f["_ex"] = excess
+    yrs = ((f["period_end"] - f.groupby("cik")["period_end"].transform("min")).dt.days / 365.25 + 1).clip(upper=10)
+    f["ipr_capital"] = _roll(f, "_ex", W10, how="mean", min_periods=1).fillna(0) * yrs
+    n = f.loc[excess > 0, "cik"].nunique()
+    log.info("Acquired in-process R&D above the usual level added back: %d companies", n)
+    return f.drop(columns=["_ipr_ratio", "_ex"])
+
+
 LIABILITY_ITEMS = ["long_term_debt_noncurrent", "long_term_debt_total", "debt_current", "debt_combined_total",
                    "short_term_borrowings", "current_liabilities", "total_liabilities",
                    "accounts_payable", "lease_liabilities", "operating_lease_liability",
@@ -396,6 +429,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     full = fund.merge(acc.drop(columns=["available_date", "currency"]), on=["cik", "period_end"])
     full["gross_profit"] = full["gross_margin"] * full["ttm_revenue"]
     full = cap_float_fcf(full)
+    full = add_back_acquired_ipr_d(full)
     full = full.merge(V.history_features(full), on=["cik", "period_end"])
     full = merge_owner(full)
 
@@ -404,6 +438,9 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap = snap.merge(u[["cik", "ticker", "name", "sector", "sub_industry", "market_cap",
                          "market_cap_source", "price", "avg_dollar_volume"]], on="cik")
     snap = fix_market_cap(snap)
+    if store.has_table("sec_facts_eodhd"):   # eodhd_interim.py: newest period from EODHD
+        e = store.load_table("sec_facts_eodhd", columns=["cik", "end"]).groupby("cik")["end"].max()
+        snap["statements_from_eodhd"] = snap["period_end"].eq(snap["cik"].map(e))
     snap = add_back_special_charges(snap)
     snap = add_oil_reserves(snap, as_of)
     snap = captive.adjust_snapshot(snap)   # finance arms valued apart
