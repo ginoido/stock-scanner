@@ -67,8 +67,8 @@ notes, tax at the paid share), quality, scenarios / certainty / decision,
 checks, control (backtest rerun: NEW "cheap" beats the median stock 56% at
 12m / 58% at 24m vs 52 / 53% for the old method; "expensive" has no edge).
 Simple Hebrew list of everything open for the user: `docs/open_items_he.md`.
-A one-time follow-up is scheduled for 2026-12-03 00:20 UTC to finish the
-EODHD download (4,313 codes left).
+EODHD download FINISHED 2026-12-03 (10,712 codes); Fundamentals plan
+can be cancelled.
 
 ## 3. NEXT (in this order)
 0. **Finish the EODHD download before cancelling Fundamentals (~2027-01-02)**:

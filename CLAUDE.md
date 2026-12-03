@@ -998,16 +998,21 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      first, then delisted newest first) + universe = 10,713 codes, raw in
      `data/raw/eodhd/fundamentals/part_*.jsonl.gz` (~40 KB each gz). Costs
      10 calls each; stops near the 100,000 daily limit and resumes.
-     2026-12-02: 6,400 done, **4,313 left -> run again on 2026-12-03 (and
-     after if needed), then `eodhd parse` and `push`. Must finish before
-     the cancel (~2027-01-02).**
+     2026-12-02: 6,400 done; **DONE 2026-12-03 00:27 UTC: all 10,712 codes
+     (only AAC_old 404)**. EODHD shows yesterday's call count until the
+     first call of a new day -> `_used_today` treats an old date as 0.
+     The Fundamentals plan can now be cancelled (~2027-01-02 latest).
    - `parse` -> `eodhd_general` (CIK, ISIN, sector, delisting date, first
      statement dates), `eodhd_earnings_history` (EPS actual vs estimate per
      quarter; estimates for ~1,700 companies in 2005 rising to ~4,700 in
      2021), `eodhd_earnings_trend`, `eodhd_earnings_annual`, `eodhd_shares`.
-     First parse (6,399 companies): EODHD CIK agrees with our map for 5,376
-     of 5,938 codes, disagrees 111 (OPEN: check which is right), gives a CIK
-     for 338 of 445 codes we could not match so far (of those downloaded).
+     Full parse 2026-12-03: 10,712 companies (9,648 with CIK, 9,093 with
+     quarterly statements), EPS history 424,598 rows (347,929 with an
+     analysts' estimate), shares 576,621 rows. EODHD CIK agrees with our
+     map for 8,034 of 8,225 compared codes, disagrees 191 (OPEN: check
+     which is right), and gives a CIK for 1,420 of the 1,960 codes we
+     could not match (OPEN: add them to bt_cik_map -> less survivorship
+     bias in the backtest).
    - NOT used yet (next, after the download): add the EODHD CIKs to
      `bt_cik_map` (fewer unmatched delisted codes), historical consensus as
      a backtest feature, shares history to check the backtest market caps.

@@ -98,7 +98,12 @@ def _done() -> set[str]:
 
 
 def _used_today() -> int:
-    return int(eodhd.get("user").get("apiRequests") or 0)
+    """Calls used today. EODHD keeps showing yesterday's count (and date)
+    until the first call of a new day, so an old date means 0."""
+    u = eodhd.get("user")
+    if str(u.get("apiRequestsDate")) != pd.Timestamp.utcnow().strftime("%Y-%m-%d"):
+        return 0
+    return int(u.get("apiRequests") or 0)
 
 
 def collect_fundamentals() -> None:
