@@ -49,3 +49,25 @@ def test_mortality_counts_revenue_halving_and_cheap_exits_not_takeovers():
     m = selection.mortality_at(full, sub, pd.DataFrame(prices), pd.Timestamp("2021-03-01"))
     assert m.loc[0, "cohort_n"] == 12
     assert abs(m.loc[0, "mortality"] - 2 / 12) < 1e-9
+
+
+def test_buyback_outcome_flags_buybacks_that_lost_value():
+    import scanner.selection as S
+    rows, prices = [], []
+    for cik, later in ((1, 5.0), (2, 12.0)):     # paid ~10: 1 fell to 5, 2 rose to 12
+        for y in (2017, 2018, 2019):
+            rows.append({"cik": cik, "period_end": pd.Timestamp(f"{y}-12-31"),
+                         "available_date": pd.Timestamp(f"{y + 1}-02-15"), "ttm_buybacks": -50.0,
+                         "nopat": 100.0})
+            for m in range(1, 13):
+                prices.append({"cik": cik, "date": pd.Timestamp(f"{y}-{m:02d}-28"), "adj_close": 10.0})
+        for y in (2020, 2021, 2022, 2023):
+            for m in range(1, 13):
+                prices.append({"cik": cik, "date": pd.Timestamp(f"{y}-{m:02d}-28"), "adj_close": later})
+    S._CACHE["bt_prices_month"] = pd.DataFrame(prices)
+    try:
+        snap = pd.DataFrame({"cik": [1, 2], "market_cap": [1000.0, 1000.0]})
+        out = S._management(snap, pd.DataFrame(rows), pd.Timestamp("2023-06-30"))
+    finally:
+        S._CACHE.pop("bt_prices_month", None)
+    assert list(out["flag_buyback_above_value"]) == [True, False]

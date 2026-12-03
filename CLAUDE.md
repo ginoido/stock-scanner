@@ -277,9 +277,15 @@ this list in the same session whenever such a choice is made.
     acquisitions 50.3 vs 52.2, heavy stock pay 50.5 vs 52.3 — all in the
     expected direction; buyback-above-value 54.1 vs 51.7 = OPPOSITE: it
     leans on our "expensive" call, which has no edge (quality compounders
-    buy back while our strict DCF calls them expensive). Kept as written
-    (control only, no tuning); recorded for the user / the later study of
-    over-priced stocks.
+    buy back while our strict DCF calls them expensive). DECIDED by the
+    user 2026-12-03: measure buybacks by their OUTCOME instead, prices
+    only: buybacks of the 5 fiscal years ending >= 3 years ago, each at
+    its year's average price; flag when 3 years later the shares bought
+    are worth < 75% of the price paid (dollar-weighted) and buybacks >= 2%
+    of market cap (`selection.BUYBACK_*`). Today 148 flagged of 1,656
+    measured (BA 0.59, DAL, UAL, NKE, CHTR, DG, JD, ILMN, GPN, FTI 0.37);
+    AAPL 2.4x, NVDA 8x, MSFT 2.0x, WMT 1.9x not flagged. Judgment: 3-year
+    lag, 75% line, absolute price (market moves included).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).

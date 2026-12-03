@@ -13,9 +13,10 @@ Certainty (step 9), each -10 points:
   above the 90th percentile of what companies of that size achieved
   (table `growth_base_rates`).
 Management red flags (step 4), counted with the other red flags:
-- flag_buyback_above_value (2011): > half of 5 years' buyback dollars
-  spent in fiscal years when our method called the stock "expensive" in
-  most months, and buybacks >= 2% of today's market cap.
+- flag_buyback_above_value (2011, judged by the outcome, decided
+  2026-12-03): buybacks of the 5 fiscal years ending 3 years ago, each
+  year at its average price; 3 years later the shares bought are worth
+  < 75% of what was paid (dollar-weighted), buybacks >= 2% of market cap.
 - flag_failed_acquisitions (1989, institutional imperative): impairments
   over 5 years > 20% of goodwill + intangibles at the start.
 - flag_heavy_stock_pay (1993: rewards to management "rather than to
@@ -39,7 +40,8 @@ NOPAT_DROP, DROP_YEARS, SKIP_YEARS = 0.25, 3, {2020}
 MORTALITY_YEARS, MORTALITY_Q, MIN_COHORT, MIN_REVENUE = 5, 0.75, 10, 5e7
 BASE_RATE_Q = 0.90
 SIZE_BUCKETS = [0, 2.5e8, 1e9, 5e9, 2.5e10, np.inf]
-BUYBACK_SHARE, BUYBACK_MIN, IMPAIR_SHARE, SBC_SHARE = 0.5, 0.02, 0.20, 0.20
+BUYBACK_MIN, BUYBACK_LAG, BUYBACK_OUTCOME = 0.02, 3, 0.75
+IMPAIR_SHARE, SBC_SHARE = 0.20, 0.20
 
 _CACHE: dict = {}
 
@@ -167,31 +169,44 @@ def _forecast_cagr5(s: pd.DataFrame) -> pd.Series:
 def _management(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
     y5 = _yearly(full, as_of, 5).sort_values(["cik", "period_end"])
     out = pd.DataFrame(index=snap.index)
-    # (a) buybacks while the price was above our weighted value
-    v = _table("bt_valuations")
-    if v.empty or "decision" not in v:
-        v = _table("bt_valuations_prev")
+    # (a) buybacks judged by their outcome (v4.0 as decided 2026-12-03):
+    # each fiscal year's buybacks vs the average price that year and the
+    # price 3 years after the year end; only buybacks at least 3 years old
+    # (window: the 5 fiscal years ending 3 years before as_of). Prices
+    # only, no valuation model.
     flag_a = pd.Series(False, index=snap.index)
-    if len(v) and "decision" in v:
-        # "above value" = our method's own "expensive" call that month (price
-        # >= 1.5-2x the weighted value and above the good case): the plain
-        # price > value test flags almost every buyback, because the strict
-        # DCF sees the whole market below its price (control item 1)
-        vv = v[(v["as_of"] <= as_of) & v["decision"].notna()][["cik", "as_of", "decision"]]
-        vv = vv.assign(year=vv["as_of"].dt.year, dear=vv["decision"].eq("expensive"))
-        dear_year = vv.groupby(["cik", "year"])["dear"].mean() > 0.5
-        bb = y5[["cik", "year"]].copy()
-        bb["buybacks"] = col(y5, "ttm_buybacks").abs()
-        bb["dear"] = pd.MultiIndex.from_frame(bb[["cik", "year"]]).map(dear_year)
-        bb = bb.dropna(subset=["buybacks", "dear"])
-        tot = bb.groupby("cik")["buybacks"].sum()
-        dear_sum = bb[bb["dear"].astype(bool)].groupby("cik")["buybacks"].sum()
-        share = safe_div(dear_sum.reindex(tot.index).fillna(0), tot.where(tot > 0))
-        mc = snap.set_index("cik")["market_cap"]
-        material = safe_div(tot, tot.index.map(mc).to_series(index=tot.index)) >= BUYBACK_MIN
-        flagged = share[(share > BUYBACK_SHARE) & material]
-        flag_a = snap["cik"].isin(flagged.index)
-        out["buyback_share_above_value"] = snap["cik"].map(share)
+    px = _table("bt_prices_month")
+    if len(px):
+        px = px[px["date"] <= as_of][["cik", "date", "adj_close"]]
+        ya = _yearly(full, as_of, 9)
+        ya = ya[(ya["period_end"] <= as_of - pd.DateOffset(years=BUYBACK_LAG))
+                & (ya["period_end"] > as_of - pd.DateOffset(years=BUYBACK_LAG + 5))]
+        ya = pd.DataFrame({"cik": ya["cik"], "period_end": ya["period_end"],
+                           "buybacks": col(ya, "ttm_buybacks").abs()})
+        ya = ya[ya["buybacks"] > 0].drop_duplicates(["cik", "period_end"])
+        if len(ya):
+            p = px[px["cik"].isin(ya["cik"])].sort_values("date")
+            # average price over the fiscal year, and the price 3 years after its end
+            pm = p.merge(ya[["cik", "period_end"]], on="cik")
+            inyear = (pm["date"] <= pm["period_end"]) & (pm["date"] > pm["period_end"] - pd.DateOffset(years=1))
+            avg = pm[inyear].groupby(["cik", "period_end"])["adj_close"].mean()
+            ya["paid"] = pd.MultiIndex.from_frame(ya[["cik", "period_end"]]).map(avg)
+            later = ya[["cik", "period_end"]].assign(date=ya["period_end"] + pd.DateOffset(years=BUYBACK_LAG))
+            later = pd.merge_asof(later.sort_values("date"), p[["cik", "date", "adj_close"]],
+                                  on="date", by="cik", direction="backward",
+                                  tolerance=pd.Timedelta(days=40))
+            ya = ya.merge(later[["cik", "period_end", "adj_close"]].rename(columns={"adj_close": "later"}),
+                          on=["cik", "period_end"], how="left").dropna(subset=["paid", "later"])
+            ya = ya[ya["paid"] > 0]
+            if len(ya):
+                g = ya.assign(w=ya["buybacks"] * ya["later"] / ya["paid"]).groupby("cik")
+                ratio = g["w"].sum() / g["buybacks"].sum()
+                tot = g["buybacks"].sum()
+                mc = tot.index.map(snap.set_index("cik")["market_cap"]).to_series(index=tot.index)
+                material = safe_div(tot, mc) >= BUYBACK_MIN
+                flagged = ratio[(ratio < BUYBACK_OUTCOME) & material]
+                flag_a = snap["cik"].isin(flagged.index)
+                out["buyback_value_after_3y"] = snap["cik"].map(ratio)
     out["flag_buyback_above_value"] = flag_a
     # (b) impairments vs goodwill + intangibles at the start of the window
     imp = col(y5, "ttm_impairments").abs().groupby(y5["cik"]).sum(min_count=1)
