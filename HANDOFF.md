@@ -1,10 +1,10 @@
-# Handoff for the next session (written 2026-12-03 afternoon) — the ONLY current summary
+# Handoff for the next session (written 2026-12-04) — the ONLY current summary
 
 Read this first, then CLAUDE.md (full project memory), then
 **`docs/valuation_method.md` — THE VALUATION METHOD ("the Torah")**.
 
 ## !!! The valuation method document governs all valuation code !!!
-`docs/valuation_method.md` (v3.4, Hebrew, APPROVED by the user 2026-12-02 / 03) defines
+`docs/valuation_method.md` (v4.0, Hebrew, APPROVED by the user 2026-12-02 / 03) defines
 exactly how the system values a company and a stock: principles from
 Buffett / Munger primary texts, 10 steps with formulas and decision rules,
 sector models, data needs, gaps vs today's code, build order (part 7),
@@ -37,7 +37,7 @@ git fetch origin stage-1-data-collection && git checkout stage-1-data-collection
 pip install -r requirements.txt            # now includes scikit-learn
 python -m scanner pull                     # data from R2 (~2.2 GB incl. backtest tables)
 python -m scanner status
-python -m pytest -q                        # 76 tests pass
+python -m pytest -q                        # 80 tests pass
 python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions / probabilities
 ```
 - Long jobs detached: `setsid nohup python -m scanner <cmd> > x.log 2>&1 &`.
@@ -45,94 +45,77 @@ python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions 
 - EODHD key is in the env (`SCANNER_EODHD_API_KEY`); `scanner/sources/eodhd.py`
   masks the token in every error; limiter 800 calls/min.
 
-## 2. Where we stand (2026-12-03 afternoon) — the ONE summary, START HERE
+## 2. Where we stand (2026-12-04) — the ONE summary, START HERE
 
-### 2a. What was done in the 2026-12-02 / 03 sessions (short)
-- Valuation method ("the Torah", `docs/valuation_method.md`) written from
-  Buffett / Munger's own writings, approved, then v3.1-v3.4 changes approved.
-- Whole method built (build order 7.1-7.6): owner-earnings DCF (`owner.py`),
-  full equity bridge incl. contingent liabilities read from the notes
-  (`contingent.py`, paid ~$4) and tax at the paid share, quality
-  (`quality.py`), scenarios / certainty / decision (`decision.py`), checks
-  (`checks.py`), control (unit tests, 20 companies vs EODHD, backtest).
-- EODHD: prices incl. delisted, splits, macro calendar 2019+, full
-  fundamentals JSON of 10,712 codes downloaded (Fundamentals plan can be
-  cancelled).
-- Morning fixes 2026-12-03: debt counted twice (116 companies), Etsy debt,
-  PG&E duplicate rule, moat condition 1 by each year's rate, 615 EODHD CIKs.
-- The 12 decisions (2026-12-03) -> method v3.4, all built except 4 (sector
-  models, last) and 7 (January): operating leases in quality ROIC (DAL
-  great -> good), newly profitable companies = stage 3 (BILL, WK, YEXT
-  valued), acquired IPR&D added back above the usual level (MRK -65% ->
-  -10%), interest cover < 1.5x after refinancing fails the stress test
-  (287), stale foreign filers updated from EODHD (34 of 51), "expensive" =
-  information only (not a short signal), threshold check = control only.
-- Afternoon 2026-12-03: 72 backtest companies that failed on SEC 429
-  fetched (`backtest sec-missing`); GSK debt checked by hand (correct);
-  free RPO backlog from SEC for moat condition 4 (831 companies, 155 with
-  backlog > 1 year of revenue 3 years running, 249 with the point in
-  all); unmatched past codes searched again: 32 companies added
-  (`config/bt_cik_manual.csv`), the remaining 1,313 are not usable US
-  common stocks (closed).
-- Backtest now (2012-2024, beat the month's median stock, 12 / 24 months):
-  cheap 56.2% / 58.5%, cheap grade A 58.1% / 60.5%, fair 52.8%, expensive
-  51.1% (no edge), too_hard 48.5%. Threshold variants all 56.5-56.7%.
-- All data pushed to R2 (2026-12-03 12:33 UTC). 76 tests pass.
+### 2a. Done in the 2026-12-02 / 03 sessions (short)
+- Valuation method ("the Torah") written from Buffett / Munger's own
+  writings and approved; v3.1-v3.4 changes approved; whole method built
+  (owner-earnings DCF, full equity bridge incl. contingent liabilities,
+  quality, scenarios / certainty / decision, checks, control).
+- The 12 decisions of 2026-12-03 built (v3.4): operating leases in quality
+  ROIC, newly profitable = stage 3, acquired IPR&D added back, interest
+  cover < 1.5x fails the stress test, stale foreign filers from EODHD,
+  "expensive" = information only, threshold check = control only.
+- Free fixes: 72 backtest companies (SEC 429) fetched; GSK debt checked
+  (correct); RPO backlog from SEC for moat condition 4 (249 companies);
+  32 past companies matched by hand (`config/bt_cik_manual.csv`); the
+  remaining 1,313 unmatched codes are not usable US common stocks.
+- Research round "how Buffett selects" (`docs/research_notes.md` s. 10)
+  -> method v4.0, approved and built (`scanner/selection.py`): pricing
+  power in moat condition 2; red flags for buybacks that lost value
+  (judged by the price 3 years later, prices only), failed acquisitions,
+  heavy stock pay; certainty -10 for fast-changing industry, inconsistent
+  earnings, growth above base rates; info only: Buffett market indicator
+  (equities / GDP 251%), Graham checks, order of the cheap list.
+- Backtest (control only, 2012-2024, beat the month's median stock 12 /
+  24 m): cheap 56.6% / 58.6%, cheap grade A 59.6% / 61.5% (best so far),
+  expensive 51.5% (no edge, info only), too_hard 48.5%. Every new flag
+  points the right way. Data pushed to R2 (2026-12-03 18:16 UTC).
 
-### 2b. Everything still open — ONE list
-**For the January Claude budget (or earlier if the user adds money; total
-~$7.5-11):**
-1. Decision 7 (~$4): insurance receivables recognised against contingent
-   accruals (PG&E $521M Dixie, $363M Mosquito) are not netted; the
-   long-term part of settlements is missing (Chemours: only $99M current of
-   a $270M-NPV settlement read). How: re-read those notes with
-   `contingent.py` (passages incl. "insurance receivable" / "long-term
-   portion"), add fields insurance_recovery and settlement_long_term, net
-   recoveries only when recognised on the balance sheet (method rule to
-   approve first). Test on ~20 companies, then all with accruals.
-2. Operating KPIs history (~$3.5-7, user: take ALL three sources for moat
-   condition 4 and the forecast): RPO from SEC is done (free). Still:
-   a) Annual reports (10-K / 20-F / 40-F), last ~10 years: each 10-K prints
-      the current AND prior year, so every 2nd year's report covers 10
-      years (~5 filings per company). Same-store sales, occupancy, backlog
-      are almost always there. Code: `scanner/kpi.py` new action
-      `history` (filings from sec_filings, same passages / checks as `kpi
-      run`, one row per company + fiscal year -> table `kpi_history`).
-      Cost: kpi_all ~$0.0004 per filing -> ~763 x 5 x $0.0004 = ~$1.5,
-      x2 safety ~$3.
-   b) Earnings press releases (8-K exhibit 99.1), only for companies /
-      years still missing after (a) — mostly software NRR, which many
-      10-Ks do not print: ~200-300 companies x up to 40 quarters, ~$0.0003
-      each -> ~$2-4.
-   The annual report alone is NOT enough (NRR). Test ~30 companies first,
-   check by hand, then run. Then `owner.moat` condition 4 per year as of
-   each date (same-store sales > 0 three years running, NRR > 100%,
-   backlog > 1 year) and in the backtest by filing date. After paid runs:
-   `python -m scanner snapshot` + commit.
-**Next steps (in this order, user 2026-12-03):**
-3. Widened research round on Buffett's strategies — DONE 2026-12-03
-   (`docs/research_notes.md` section 10). Proposal for method v4.0 in
-   `docs/method_v4_proposal.md` (Hebrew): certainty for fast-changing
-   industries and inconsistent earnings, pricing power in moat condition
-   2, three management red flags (buybacks above value, failed
-   acquisitions, heavy stock pay), growth vs base rates, info-only market
-   level / Graham checks / order of the cheap list. APPROVED and BUILT
-   2026-12-03 as method v4.0 (`scanner/selection.py`; CLAUDE.md items
-   33). Buyback flag now judged by outcome (user's choice). Backtest
-   control: cheap 56.6% / 58.6%, grade A 59.6% / 61.5%; all new flags
-   point the right way (buyback flag 48.1% vs 52.1%). Data pushed to R2.
-4. Decision 4: sector models (utilities, REITs, banks, insurers).
-5. Stage 4 (technical analysis), planned together with the user.
-6. Later stages: macro consensus before 2019 has no source (stage 5);
-   website (6); automation, branch protection, Yahoo-from-GitHub risk (7);
-   paper trading (8).
-**Known limits, recorded (no fix planned now):** Honda / Stellantis finance
-arms not separable (too_hard, decided); First Republic not in the backtest
-(FDIC filer); 2010-11 backtest thin; no past consensus / contingent data in
-the backtest; ~54 foreign filers with stale statements (no interim found /
-rejected); R2 snapshot size; control checklist items in CLAUDE.md (1-32).
-**Reminders:** cancel EODHD Fundamentals by 2027-01-02; Claude budget ~$2.2
-left for December.
+### 2b. NEXT: decision 4, sector models (plan given 2026-12-03, WAITING
+for the user's OK on the plan and on two decisions)
+Today: utilities on the plain DCF (39 of 91 too_hard: the formula calls a
+regulated return "gruesome"); REITs / real estate / BDCs / asset
+managers / brokers / consumer finance on peer multiples only
+(`valuation.RELATIVE_ONLY`, against the method: multiples are checks);
+banks / insurers on a basic excess-return model.
+Plan (in this order): (1) utilities: rate-base model (earnings = regulated
+assets x equity share x allowed ROE), quality judged vs the allowed
+return; (2) REITs: DCF on AFFO (FFO - maintenance capex); (3) BDCs:
+reported NAV adjusted for credit quality; (4) banks: through-the-cycle
+ROE with average credit losses, capital above the target (FDIC data for
+US banks) added; (5) insurers: 5-year combined ratio, underwriting
+profit raises certainty, losses lower it; (6) asset managers / brokers:
+owner-earnings DCF; (7) consumer finance: like banks; (8) control:
+backtest + hand check of a few companies per sector.
+DECISIONS for the user:
+  A. REIT cap rates (no free reliable source): NAV only as a CHECK at the
+     10-y Treasury + a fixed spread per property type; AFFO DCF is the
+     main value (recommended).
+  B. Utilities' allowed ROE (only in regulatory decisions, not in
+     filings): estimate from the company's own 5-y ROE, clipped 8-11%
+     (recommended), or read filings in January (~$0.3).
+
+### 2c. Everything else still open
+**January Claude budget (~$7.5-11):** decision 7 (~$4: insurance
+receivables vs contingent accruals at PG&E, long-term part of
+settlements at Chemours; re-read the notes with `contingent.py`); KPI
+history for moat condition 4 (~$3.5-7): annual reports 10 years (~5
+filings per company, ~$1.5-3) + earnings press releases (8-K ex. 99.1)
+only for gaps, mostly software NRR (~$2-4); test 30 companies first;
+code: `kpi.py` action `history` -> table `kpi_history`; then
+`python -m scanner snapshot` + commit.
+**Later:** study of over-priced stocks ("expensive" has no edge; academic
+leads: issuance, accruals, asset growth, low gross profitability); stage
+4 technical (plan together); stage 5 macro (consensus before 2019 has no
+source); stage 6 website; stage 7 automation, branch protection, Yahoo
+from GitHub risk; stage 8 paper trading.
+**Known limits:** Honda / Stellantis too_hard (decided); First Republic
+not in the backtest (FDIC filer); ~54 foreign filers with stale
+statements; no past consensus / contingent data in the backtest; control
+checklist items 1-33 in CLAUDE.md.
+**Reminders:** cancel EODHD Fundamentals by 2027-01-02; Claude budget
+~$2.2 left for December.
 
 ## 4. Paid services
 | Service | Status | Cost |
