@@ -179,3 +179,24 @@ quote was not found in a primary text). Possible addition (needs the
 user's OK): show a simple "Buffett 10-year check" per company — owner
 earnings in 10 years at a conservative growth x a conservative multiple
 vs today's price — as information next to the DCF.
+
+## 12. User's link (2026-12-04): The Investor's Podcast / BuffettsBooks, "Lesson 35: Warren Buffett DCF Intrinsic Value Calculator" (Preston Pysh & Stig Brodersen; secondary, tier 3; Walmart example from 2013)
+Method: 10-year average free cash flow as "owner earnings"; short-term
+growth from the 10-year net income CAGR (Walmart 9B -> 17B = 7.32%) for
+~10 years; then perpetuity growth 2-3% ("simply the estimated
+inflation"); a "generic 10%" discount rate = the return you require;
+divide by shares; intrinsic value > price = bargain. Extra: solve for
+the discount rate that equals today's price = "expected annual return"
+(Walmart at $75.2 -> 7.76% a year). Also stresses: "estimates are exactly
+what you get"; two people get two numbers.
+Check vs the Torah: same skeleton as our DCF (10 explicit years +
+terminal, g <= 3%). Ours is stricter where Buffett is: owner earnings
+with MAINTENANCE capex only (they use total FCF averaged); growth must be
+paid for with reinvestment at RONIC (1992 letter; their growth is free);
+normalized margins and scenarios instead of one point. Their "required
+return" (10%) is close to our WACC (~9% median).
+Useful addition (needs the user's OK): show per company the EXPECTED
+ANNUAL RETURN at today's price (the discount rate that makes our base
+DCF equal the price), next to the 10-year Treasury — Buffett compares a
+business's return with long government bonds (Aesop 2000). Information
+only; fits with the "Buffett 10-year check" of section 11.
