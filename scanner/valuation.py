@@ -21,10 +21,13 @@ from .metrics import col, safe_div
 # ---------------------------------------------------------------- model choice
 
 FINANCIAL_EXCESS_RETURN = {"bank", "insurance_life", "insurance_property_casualty"}
+# Peer multiples per sector: a CHECK only (method v4.1, part D). Values
+# come from the owner-earnings DCF or the sector model (sector_models.py).
 RELATIVE_ONLY = {"reit": ["p_ffo", "pb"], "bdc": ["pb"], "real_estate_operator": ["pb", "ev_ebitda"],
                  "asset_manager_broker": ["pe", "pb"], "consumer_finance": ["pe", "pb"],
-                 "financial_other": ["pe", "pb"], "insurance_broker": ["pe", "ev_ebitda"]}
-CYCLICAL = {"oil_gas_exploration_production", "oil_integrated_or_refining", "oil_gas_services",
+                 "financial_other": ["pe", "pb"], "insurance_broker": ["pe", "ev_ebitda"],
+                 "mortgage_reit": ["pb"]}
+CYCLICAL = {"utility_merchant", "oil_gas_exploration_production", "oil_integrated_or_refining", "oil_gas_services",
             "coal", "metals_mining", "chemicals", "semiconductors", "semiconductor_equipment",
             "automotive", "auto_manufacturers", "marine_transport", "homebuilder", "construction_materials",
             "paper_packaging", "forest_products"}
@@ -49,6 +52,8 @@ RATING_SPREADS = [(8.5, 0.0040), (6.5, 0.0055), (5.5, 0.0070), (4.25, 0.0078), (
 
 
 def model_family(sub: str) -> str:
+    """Legacy family by sub-industry (backtest features of old runs). The
+    value itself: combine() uses the sector model where one ran."""
     if sub in FINANCIAL_EXCESS_RETURN:
         return "excess_return"
     if sub in RELATIVE_ONLY:
@@ -532,7 +537,10 @@ def review_reasons(s: pd.DataFrame) -> pd.Series:
 
 
 def combine(s: pd.DataFrame) -> pd.DataFrame:
-    fam = s["sub_industry"].map(model_family)
+    # method v4.1 part D: a sector model where the sector has one, else the
+    # owner-earnings DCF; peer multiples never give the value
+    sk = col(s, "sector_model").fillna("").astype(str)
+    fam = pd.Series(np.where(sk != "", "sector", "dcf"), index=s.index)
     pre_revenue = (s["sub_industry"] == "pharma_biotech") & (s["ttm_revenue"].fillna(0) < 50e6)
     out = pd.DataFrame(index=s.index)
     # Unknown debt only matters where value runs through enterprise value
@@ -546,17 +554,11 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
     nav = {case: (col(s, "oil_standardized_measure") * f - net_debt).where(ep)
            for case, f in (("low", 0.8), ("base", 1.0), ("high", 1.2))}
     out["nav_base"] = nav["base"]
-    # docs/valuation_method.md step 8: the intrinsic model is the value;
-    # peer multiples are only a check (rel_*), never averaged in. Sectors
-    # without an intrinsic model yet (REITs, BDCs, brokers...) stay on
-    # peer multiples until their own model is built.
     for case in ("low", "base", "high"):
-        intrinsic = s[f"dcf_{case}"].where(fam == "dcf", s[f"er_{case}"])
+        intrinsic = s[f"dcf_{case}"].where(fam == "dcf", col(s, f"sec_{case}"))
         intrinsic = pd.concat([intrinsic, nav[case]], axis=1).mean(axis=1, skipna=True).where(
             ep, intrinsic)
-        rel = s[f"rel_{case}"]
-        blended = intrinsic.where(fam != "relative_only", rel)
-        blended = blended.where(~pre_revenue, col(s, f"bio_{case}"))
+        blended = intrinsic.where(~pre_revenue, col(s, f"bio_{case}"))
         out[f"fair_value_{case}"] = blended.where(~debt_blocks)
     # Equity can't be worth less than zero (shareholders' loss is limited)
     for case in ("low", "base", "high"):
@@ -573,9 +575,13 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
     bio_model = np.where(col(s, "bio_base").notna(), "biotech_pipeline", "not_valued_pre_revenue")
     no_dcf = (fam == "dcf") & s["dcf_base"].isna() & ~ep & ~pre_revenue & ~debt_blocks
     reason = col(s, "dcf_no_value_reason").fillna("").replace("", "no_dcf")
+    no_sec = (fam == "sector") & col(s, "sec_base").isna() & ~pre_revenue
+    sec_reason = col(s, "sec_no_value_reason").fillna("").astype(str).replace("", "no_sector_value")
     out["model"] = np.where(pre_revenue, bio_model,
                             np.where(debt_blocks, "not_valued_debt_unknown",
-                                     np.where(no_dcf, "not_valued_" + reason.astype(str), fam)))
+                                     np.where(no_dcf, "not_valued_" + reason.astype(str),
+                                              np.where(no_sec, "not_valued_" + sec_reason,
+                                                       np.where(fam == "sector", sk, fam)))))
     # check, not value: peers' multiples vs the intrinsic value
     out["check_peers_vs_value"] = safe_div(s["rel_base"], out["fair_value_base"]) - 1
     return out

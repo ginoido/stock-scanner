@@ -1,0 +1,449 @@
+"""Sector models (docs/valuation_method.md part D, method v4.1, approved by
+the user 2026-12-04: "every sector is different").
+
+Peer multiples never give a value. Each sector is valued on its own
+economics:
+
+  utility_regulated  rate base: residual income on regulated equity
+                     (equity - goodwill - preferred) at the allowed ROE
+                     (own 5-y median, clipped 8-11%: decision B), rate base
+                     growing with net PP&E (5-y, 0-8%) fading to g
+  utility_merchant   no regulatory assets: owner-earnings DCF, cyclical
+                     (sub-industry renamed "utility_merchant")
+  reit_equity        DCF on AFFO (FFO - 1/3 of D&A), growth paid at
+                     R = max(Ke, AFFO / undepreciated equity); NAV at the
+                     10-y Treasury + 2 pts only as a check (decision A)
+  lender             banks, consumer finance, balance-sheet brokers,
+                     mortgage REITs: residual income on a through-the-cycle
+                     ROE (average credit losses) plus US banks' capital
+                     above a 10.5% CET1 target (FDIC)
+  insurer_pc / _life residual income on ROE without the year's
+                     underwriting luck (5-y loss ratio); combined ratio and
+                     reserve development lower the certainty
+  bdc                reported NAV less expected extra credit losses from
+                     the portfolio's fair value vs cost
+
+Everything else (asset managers without a lending balance sheet, insurance
+brokers, real-estate operators) runs on the general owner-earnings DCF.
+Output columns: sector_model, sec_low / sec_base / sec_high,
+sec_no_value_reason, sec_earnings_norm and information columns.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from . import store
+from .metrics import col, safe_div
+
+# ---- thresholds (judgment calls: CLAUDE.md control checklist item 34)
+REGULATED_MIN = 0.03          # regulatory assets + liabilities / total assets
+ALLOWED_ROE = (0.08, 0.11)    # decision B: own 5-y ROE on equity ex goodwill, clipped
+RATE_BASE_GROWTH = (0.0, 0.08)
+UTILITY_GOOD_ROE = 0.07       # earned ROE below this = "other" (cannot earn its allowance)
+REIT_REAL_ESTATE_MIN = 0.20   # real estate / assets above this = equity REIT
+REIT_MAINT_SHARE = 1 / 3      # maintenance capex = 1/3 of D&A (no uniform tag)
+REIT_GROWTH = (0.0, 0.06)
+REIT_G_LONG = 0.025
+NAV_SPREAD = 0.02             # decision A: cap rate = 10-y Treasury + 2 pts (check only)
+LENDER_LIABILITIES = 0.80     # liabilities / assets above this = lending balance sheet
+LENDER_LOANS = 0.30           # loans / assets above this = lender
+CET1_TARGET = 0.105
+EXCESS_CAPITAL_CAP = 0.30     # excess capital at most 30% of common equity
+LOSS_RATE_YEARS = 5           # minimum years for a through-the-cycle loss rate
+LOSS_BAD = 1.5                # bad case: credit losses x 1.5
+ROE_CLIP = (0.0, 0.25)
+TAX = 0.21
+BDC_EXTRA_LOSS = 0.5          # expected further loss = half the unrealized depreciation
+BDC_NAV_FALL = -0.10          # NAV per share down > 10% in 3 years = certainty -10
+
+LENDER_SUBS = {"consumer_finance", "asset_manager_broker", "financial_other"}
+DCF_SUBS = {"insurance_broker", "real_estate_operator"}
+
+_CACHE: dict[str, pd.DataFrame] = {}
+
+
+# ---------------------------------------------------------------- classification
+
+def refine_sub_industry(s: pd.DataFrame) -> pd.Series:
+    """Merchant power producers out of `utility` (cyclical DCF), mortgage
+    REITs out of `reit` (lenders)."""
+    sub = s["sub_industry"].copy()
+    assets = col(s, "total_assets").where(col(s, "total_assets") > 0)
+    reg = safe_div(col(s, "regulatory_assets").fillna(0) + col(s, "regulatory_liabilities").fillna(0), assets)
+    sub[(sub == "utility") & ~(reg > REGULATED_MIN)] = "utility_merchant"
+    re = pd.concat([col(s, "real_estate_net"), col(s, "ppe_net")], axis=1).max(axis=1)
+    re_share = safe_div(re, assets)
+    levered = safe_div(col(s, "total_liabilities"), assets) > 0.7
+    sub[(sub == "reit") & ((re_share <= REIT_REAL_ESTATE_MIN) | (re_share.isna() & levered))] = "mortgage_reit"
+    return sub
+
+
+def kind(s: pd.DataFrame) -> pd.Series:
+    sub = s["sub_industry"]
+    assets = col(s, "total_assets").where(col(s, "total_assets") > 0)
+    lending = (col(s, "deposits").fillna(0) > 0) \
+        | (safe_div(col(s, "total_liabilities"), assets) > LENDER_LIABILITIES) \
+        | (safe_div(col(s, "loans_net"), assets) > LENDER_LOANS)
+    k = pd.Series("", index=s.index, dtype=object)
+    k[sub.eq("utility")] = "utility_regulated"
+    k[sub.eq("reit")] = "reit_equity"
+    k[sub.isin(["bank", "mortgage_reit"])] = "lender"
+    k[sub.isin(LENDER_SUBS) & lending] = "lender"
+    k[sub.eq("insurance_property_casualty")] = "insurer_pc"
+    k[sub.eq("insurance_life")] = "insurer_life"
+    k[sub.eq("bdc")] = "bdc"
+    return k
+
+
+def is_financial_kind(k: pd.Series) -> pd.Series:
+    """Quality measured as ROE vs the cost of equity (debt is raw material)."""
+    return k.isin(["lender", "insurer_pc", "insurer_life", "bdc"])
+
+
+# ---------------------------------------------------------------- helpers
+
+def _yearly(full: pd.DataFrame, as_of: pd.Timestamp, years: int) -> pd.DataFrame:
+    from .owner import yearly
+    return yearly(full, as_of, years)
+
+
+def _by_cik(s: pd.DataFrame, series: pd.Series) -> pd.Series:
+    return s["cik"].map(series)
+
+
+def _common_equity(s: pd.DataFrame) -> pd.Series:
+    return col(s, "equity") - col(s, "preferred_stock").fillna(0).clip(lower=0)
+
+
+def _residual_income(b0: pd.Series, roe: pd.Series, ke: pd.Series, g1: pd.Series, g: float,
+                     years: int = 10) -> pd.Series:
+    """Equity = B0 + sum (ROE - Ke) x B(t-1) / (1+Ke)^t + terminal, book
+    growing at g1 in years 1-5 fading linearly to g in year 10."""
+    ke = ke.clip(lower=g + 0.02)
+    b, pv = b0.copy(), b0.copy()
+    for t in range(1, years + 1):
+        pv = pv + (roe - ke) * b / (1 + ke) ** t
+        gt = g1 if t <= 5 else g1 + (g - g1) * (t - 5) / (years - 5)
+        b = b * (1 + gt)
+    return pv + (roe - ke) * b / (ke - g) / (1 + ke) ** years
+
+
+def _faded_residual_income(b0: pd.Series, roe: pd.Series, ke: pd.Series, moat: pd.Series, g: float,
+                           years: int = 10) -> pd.Series:
+    """Step 6 for financials: the return above the cost of equity fades in
+    10 years to its long-run share by moat score (owner.RONIC_SHARES:
+    moat 4-5 keeps 50%, 2-3 keeps 25%, 0-1 nothing); book grows at g."""
+    from .owner import RONIC_SHARES
+    ke = ke.clip(lower=g + 0.02)
+    share = pd.Series(np.select([moat >= 4, moat >= 2], RONIC_SHARES[:2], RONIC_SHARES[2]), index=roe.index)
+    roe_long = ke + share * (roe - ke).clip(lower=0) + (roe - ke).clip(upper=0)
+    b, pv = b0.copy(), b0.copy()
+    for t in range(1, years + 1):
+        r_t = roe + (roe_long - roe) * (t - 1) / (years - 1)
+        pv = pv + (r_t - ke) * b / (1 + ke) ** t
+        b = b * (1 + g)
+    return pv + (roe_long - ke) * b / (ke - g) / (1 + ke) ** years
+
+
+def _finish(s: pd.DataFrame, values: dict[str, pd.Series]) -> dict[str, pd.Series]:
+    """Per existing share after dilution; the bad case also carries the
+    possible (not accrued) contingent losses (step 5)."""
+    dil = 1 + col(s, "dilution_ratio").fillna(0)
+    extra = col(s, "bridge_contingent_bad_extra").fillna(0)
+    out = {c: v / dil for c, v in values.items()}
+    out["low"] = out["low"] - extra / dil
+    return out
+
+
+# ---------------------------------------------------------------- utilities
+
+def utility(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
+            ke: pd.Series | None = None) -> pd.DataFrame:
+    y = _yearly(full, as_of, 6)
+    y = y.assign(reg_eq=col(y, "equity") - col(y, "goodwill").fillna(0))
+    y["roe_reg"] = safe_div(col(y, "ttm_net_income"), y["reg_eq"].where(y["reg_eq"] > 0))
+    g = y.sort_values(["cik", "period_end"]).groupby("cik")
+    roe5 = g["roe_reg"].median()
+    first, last = g.head(1).set_index("cik"), g.tail(1).set_index("cik")
+    span = (last["period_end"] - first["period_end"]).dt.days / 365.25
+    ppe_g = (safe_div(last["ppe_net"], first["ppe_net"].where(first["ppe_net"] > 0)) ** (1 / span) - 1).where(span >= 3)
+    loss5 = (y["ttm_net_income"] < 0).groupby(y["cik"]).sum()
+    earned = _by_cik(s, roe5)
+    allowed = earned.clip(*ALLOWED_ROE)
+    g1 = _by_cik(s, ppe_g).clip(*RATE_BASE_GROWTH).fillna(0.0)
+    g_long = min(0.03, rf)
+    b0 = (_common_equity(s) - col(s, "goodwill").fillna(0))
+    ke = s["cost_of_equity"] if ke is None else ke
+    ok = (b0 > 0) & allowed.notna()
+    vals = {
+        "low": _residual_income(b0, allowed - 0.01, ke + 0.01, g1 / 2, g_long),
+        "base": _residual_income(b0, allowed, ke, g1, g_long),
+        "high": _residual_income(b0, allowed + 0.005, ke - 0.005, g1, g_long),
+    }
+    vals = _finish(s, vals)
+    out = pd.DataFrame({f"sec_{c}": v.where(ok) for c, v in vals.items()})
+    out["util_regulated_equity"] = b0
+    out["util_roe_earned_5y"] = earned
+    out["util_roe_allowed"] = allowed
+    out["util_rate_base_growth"] = g1
+    out["util_loss_years_5y"] = _by_cik(s, loss5)
+    out["sec_earnings_norm"] = allowed * b0
+    out["sec_no_value_reason"] = np.where(b0.fillna(0) <= 0, "no_regulated_equity",
+                                          np.where(allowed.isna(), "no_roe_history", ""))
+    return out
+
+
+# ---------------------------------------------------------------- REITs
+
+def reit(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
+         ke: pd.Series | None = None) -> pd.DataFrame:
+    def affo(d):
+        return col(d, "ttm_net_income") + (1 - REIT_MAINT_SHARE) * col(d, "ttm_depreciation_amortization").fillna(0) \
+            - col(d, "ttm_gain_on_sale_real_estate").fillna(0)
+
+    y = _yearly(full, as_of, 10)
+    y = y.assign(affo=affo(y), ffo=col(y, "ttm_net_income") + col(y, "ttm_depreciation_amortization").fillna(0)
+                 - col(y, "ttm_gain_on_sale_real_estate").fillna(0))
+    y["affo_margin"] = safe_div(y["affo"], col(y, "ttm_revenue").where(col(y, "ttm_revenue") > 0))
+    recent3 = y[y["period_end"] > as_of - pd.DateOffset(years=3)]
+    margin3 = recent3.groupby("cik")["affo_margin"].median()
+    years = y.groupby("cik")["period_end"].count()
+    recent5 = y[y["period_end"] > as_of - pd.DateOffset(years=5)]
+    ffo_neg = (recent5["ffo"] < 0).groupby(recent5["cik"]).sum()
+    rev = col(s, "ttm_revenue")
+    affo_now = affo(s)
+    m3 = _by_cik(s, margin3)
+    affo0 = (m3 * rev).where(_by_cik(s, years) > 5, affo_now).fillna(affo_now)
+    ke = s["cost_of_equity"] if ke is None else ke
+    g_long = min(REIT_G_LONG, rf)
+    g1 = col(s, "revenue_cagr_3y").clip(*REIT_GROWTH).fillna(0.0)
+    undepreciated = col(s, "equity") + col(s, "real_estate_accumulated_depreciation").fillna(0)
+    r_new = safe_div(affo0, undepreciated.where(undepreciated > 0)).clip(upper=0.20)
+
+    def value(a0, g_start, k):
+        k = k.clip(lower=g_long + 0.02)
+        r = pd.concat([k, r_new], axis=1).max(axis=1)
+        pv, a = 0.0, a0.copy()
+        for t in range(1, 11):
+            gt = g_start if t <= 5 else g_start + (g_long - g_start) * (t - 5) / 5
+            a = a * (1 + gt)
+            pv = pv + a * (1 - gt / r) / (1 + k) ** t
+        a11 = a * (1 + g_long)
+        return pv + a11 * (1 - g_long / r) / (k - g_long) / (1 + k) ** 10
+
+    share = col(s, "minority_profit_share").fillna(0).clip(0, 0.9)
+    pref = col(s, "preferred_stock").fillna(0).clip(lower=0)
+    vals = {
+        "low": value(affo0 * 0.9, g1 / 2, ke + 0.01),
+        "base": value(affo0, g1, ke),
+        "high": value(affo0, g1 + 0.01, ke - 0.005),
+    }
+    vals = {c: v * (1 - share) - pref for c, v in vals.items()}
+    vals = _finish(s, vals)
+    ok = affo0 > 0
+    out = pd.DataFrame({f"sec_{c}": v.where(ok) for c, v in vals.items()})
+    out["reit_affo"] = affo_now
+    out["reit_affo_norm"] = affo0
+    out["reit_return_new"] = r_new
+    # decision A: NAV only as a check
+    cap = rf + NAV_SPREAD
+    nav = safe_div(col(s, "ebitda"), pd.Series(cap, index=s.index)) - col(s, "total_debt").fillna(0) \
+        + col(s, "cash_and_investments").fillna(0) - pref
+    out["reit_nav"] = nav.where(col(s, "ebitda") > 0)
+    out["reit_nav_vs_value"] = safe_div(out["reit_nav"], out["sec_base"].where(out["sec_base"] > 0)) - 1
+    gross = col(s, "real_estate_net") + col(s, "real_estate_accumulated_depreciation").fillna(0)
+    out["reit_yield_on_gross"] = safe_div(col(s, "ebitda"), gross.where(gross > 0))
+    out["reit_ffo_negative_years_5y"] = _by_cik(s, ffo_neg)
+    out["sec_earnings_norm"] = affo0
+    out["sec_no_value_reason"] = np.where(affo0.fillna(-1) <= 0, "no_positive_affo", "")
+    return out
+
+
+# ---------------------------------------------------------------- lenders (banks)
+
+def _fdic_excess(s: pd.DataFrame, as_of: pd.Timestamp) -> pd.Series:
+    """Tier 1 capital above 10.5% of risk-weighted assets, summed over the
+    company's US bank subsidiaries (FDIC call reports, public 45 days after
+    the quarter). Tier 1 = leverage ratio x assets; RWA = Tier 1 / CET1
+    ratio (CET1 ~ Tier 1 for most banks)."""
+    if not store.has_table("fdic_financials"):
+        return pd.Series(np.nan, index=s.index)
+    if "fdic" not in _CACHE:
+        from .sources.sec import clean_name
+        f = store.load_table("fdic_financials", columns=["namefull", "namehcr", "repdte", "asset",
+                                                          "rbc1aaj", "idt1cer"])
+        f["key_bank"] = f["namefull"].map(clean_name)
+        f["key_hc"] = f["namehcr"].fillna("").map(clean_name)
+        f["t1"] = f["rbc1aaj"] / 100 * f["asset"] * 1e3
+        f["rwa"] = safe_div(f["t1"], f["idt1cer"].where(f["idt1cer"] > 0) / 100)
+        _CACHE["fdic"] = f
+        _CACHE["clean"] = clean_name
+    f, clean_name = _CACHE["fdic"], _CACHE["clean"]
+    f = f[f["repdte"] + pd.Timedelta(days=45) <= as_of]
+    f = f[f["repdte"] == f["repdte"].max()] if len(f) else f
+    out = pd.Series(np.nan, index=s.index)
+    if f.empty:
+        return out
+    by_hc = f.groupby("key_hc")[["t1", "rwa"]].sum(min_count=1)
+    by_bank = f.groupby("key_bank")[["t1", "rwa"]].sum(min_count=1)
+    keys = s["name"].fillna("").map(clean_name)
+    for idx, key in keys.items():
+        if not key:
+            continue
+        row = by_hc.loc[key] if key in by_hc.index else (by_bank.loc[key] if key in by_bank.index else None)
+        if row is None or pd.isna(row["t1"]) or pd.isna(row["rwa"]):
+            continue
+        out[idx] = max(0.0, row["t1"] - CET1_TARGET * row["rwa"])
+    return out
+
+
+def lender(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
+           ke: pd.Series | None = None) -> pd.DataFrame:
+    y = _yearly(full, as_of, 20)
+    y = y[y["period_end"] >= pd.Timestamp("2009-01-01")]
+    y = y.assign(loss_rate=safe_div(col(y, "ttm_provision_credit_losses"),
+                                    col(y, "loans_net").where(col(y, "loans_net") > 0)))
+    g = y.groupby("cik")["loss_rate"]
+    lr = g.mean().where(g.count() >= LOSS_RATE_YEARS).clip(0, 0.10)
+    loss_rate = _by_cik(s, lr)
+    loans = col(s, "loans_net")
+    prov = col(s, "ttm_provision_credit_losses")
+    ni = col(s, "ttm_net_income")
+    adj = ((prov - loss_rate * loans) * (1 - TAX)).where(loss_rate.notna() & loans.notna() & prov.notna(), 0.0)
+    ni_norm = ni + adj
+    eq = _common_equity(s)
+    excess = _fdic_excess(s, as_of).clip(upper=EXCESS_CAPITAL_CAP * eq.clip(lower=0)).fillna(0)
+    req = (eq - excess).where(eq > 0)
+    roe = safe_div(ni_norm - excess * rf * (1 - TAX), req)
+    # without a loss history (or no loans: brokers): 3-year median ROE
+    roe = roe.where(loss_rate.notna())
+    roe = roe.fillna(col(s, "roe_3y").fillna(col(s, "roe"))).clip(*ROE_CLIP)
+    roe_bad = safe_div(ni_norm - (LOSS_BAD - 1) * (loss_rate * loans).fillna(0) * (1 - TAX)
+                       - excess * rf * (1 - TAX), req).clip(*ROE_CLIP)
+    roe_bad = roe_bad.where(loss_rate.notna(), roe * 0.85)
+    g_long = min(0.03, rf)
+    ke = s["cost_of_equity"] if ke is None else ke
+
+    moat = col(s, "moat_score").fillna(0)
+
+    def value(r, k):
+        return excess + _faded_residual_income(req, r, k, moat, g_long)
+
+    vals = _finish(s, {"low": value(roe_bad, ke + 0.01), "base": value(roe, ke), "high": value(roe, ke - 0.005)})
+    ok = req > 0
+    out = pd.DataFrame({f"sec_{c}": v.where(ok) for c, v in vals.items()})
+    out["bank_loss_rate_cycle"] = loss_rate
+    out["bank_excess_capital"] = excess.where(excess > 0)
+    out["bank_roe_norm"] = roe
+    out["sec_earnings_norm"] = ni_norm
+    out["sec_no_value_reason"] = np.where(~(req > 0), "no_positive_equity", "")
+    return out
+
+
+# ---------------------------------------------------------------- insurers
+
+def insurer(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
+            ke: pd.Series | None = None) -> pd.DataFrame:
+    y = _yearly(full, as_of, 6)
+    prem = col(y, "ttm_premiums_earned").where(col(y, "ttm_premiums_earned") > 0)
+    claims = col(y, "ttm_claims_pc").fillna(col(y, "ttm_claims_incurred"))
+    y = y.assign(loss_ratio=safe_div(claims, prem),
+                 combined=safe_div(claims + col(y, "ttm_dac_amortization") + col(y, "ttm_other_underwriting_expense"), prem),
+                 adverse=col(y, "ttm_claims_prior_years") > 0)
+    recent = y[y["period_end"] > as_of - pd.DateOffset(years=5)]
+    g = recent.groupby("cik")
+    lr5 = g["loss_ratio"].mean().where(g["loss_ratio"].count() >= 3)
+    cr5 = g["combined"].mean().where(g["combined"].count() >= 3)
+    last3 = y[y["period_end"] > as_of - pd.DateOffset(years=3)]
+    adverse = last3.groupby("cik")["adverse"].sum()
+    float_ = col(s, "claims_reserve")
+    prem_s = col(s, "ttm_premiums_earned").where(col(s, "ttm_premiums_earned") > 0)
+    lr_now = safe_div(col(s, "ttm_claims_pc").fillna(col(s, "ttm_claims_incurred")), prem_s)
+    pc = s["sub_industry"].eq("insurance_property_casualty")
+    adj = (-(lr_now - _by_cik(s, lr5)) * prem_s * (1 - TAX)).where(pc & _by_cik(s, lr5).notna() & lr_now.notna(), 0.0)
+    ni_norm = col(s, "ttm_net_income") + adj
+    eq = _common_equity(s)
+    roe = safe_div(ni_norm, eq.where(eq > 0))
+    roe = roe.where(pc & (adj != 0), col(s, "roe_3y").fillna(col(s, "roe"))).clip(*ROE_CLIP)
+    g_long = min(0.03, rf)
+    ke = s["cost_of_equity"] if ke is None else ke
+
+    moat = col(s, "moat_score").fillna(0)
+
+    def value(r, k):
+        return _faded_residual_income(eq, r, k, moat, g_long)
+
+    vals = _finish(s, {"low": value(roe * 0.85, ke + 0.01), "base": value(roe, ke), "high": value(roe, ke - 0.005)})
+    ok = eq > 0
+    out = pd.DataFrame({f"sec_{c}": v.where(ok) for c, v in vals.items()})
+    cr = _by_cik(s, cr5)
+    out["ins_loss_ratio_5y"] = _by_cik(s, lr5)
+    out["ins_combined_ratio_5y"] = cr
+    out["ins_adverse_development_years"] = _by_cik(s, adverse)
+    out["ins_roe_norm"] = roe
+    # Buffett: cost of float = underwriting loss / float (negative = paid to hold it)
+    uw_loss = ((cr - 1) * prem_s)
+    out["ins_cost_of_float"] = safe_div(uw_loss, float_.where(float_ > 0))
+    out["sec_earnings_norm"] = ni_norm
+    out["sec_no_value_reason"] = np.where(~(eq > 0), "no_positive_equity", "")
+    return out
+
+
+# ---------------------------------------------------------------- BDCs
+
+def bdc(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
+        ke: pd.Series | None = None) -> pd.DataFrame:
+    nav = _common_equity(s)
+    fv, cost = col(s, "investments_fair_value"), col(s, "investments_cost")
+    h = (BDC_EXTRA_LOSS * (1 - safe_div(fv, cost.where(cost > 0))).clip(lower=0)).fillna(0)
+    vals = _finish(s, {"low": nav * (1 - 2 * h - 0.05), "base": nav * (1 - h), "high": nav})
+    y = _yearly(full, as_of, 4).sort_values(["cik", "period_end"]).copy()
+    y["navps"] = col(y, "nav_per_share").fillna(safe_div(col(y, "equity"), col(y, "ttm_shares_diluted_avg")))
+    g = y.groupby("cik")["navps"]
+    change = safe_div(g.last(), g.first().where(g.first() > 0)) - 1
+    ok = nav > 0
+    out = pd.DataFrame({f"sec_{c}": v.where(ok) for c, v in vals.items()})
+    out["bdc_fv_to_cost"] = safe_div(fv, cost.where(cost > 0))
+    out["bdc_nav_change_3y"] = _by_cik(s, change.where(g.count() >= 3))
+    out["sec_earnings_norm"] = col(s, "ttm_net_income")
+    out["sec_no_value_reason"] = np.where(~ok, "no_positive_nav", "")
+    return out
+
+
+# ---------------------------------------------------------------- run
+
+MODELS = {"utility_regulated": ("utility_rate_base", utility), "reit_equity": ("reit_affo", reit),
+          "lender": ("bank_excess_return", lender), "insurer_pc": ("insurer_excess_return", insurer),
+          "insurer_life": ("insurer_excess_return", insurer), "bdc": ("bdc_nav", bdc)}
+
+
+def run(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
+        ke: pd.Series | None = None) -> pd.DataFrame:
+    """Sector values for every row whose sector_kind has a model; `ke`
+    overrides the cost of equity (expected-return solver)."""
+    k = col(s, "sector_kind").fillna("") if "sector_kind" in s else kind(s)
+    parts = []
+    for kd, (name, fn) in MODELS.items():
+        rows = s[k == kd]
+        if rows.empty:
+            continue
+        o = fn(rows, full, as_of, rf, None if ke is None else ke.reindex(rows.index))
+        o["sector_model"] = name
+        parts.append(o)
+    if not parts:
+        return pd.DataFrame({"sector_model": "", "sec_low": np.nan, "sec_base": np.nan, "sec_high": np.nan},
+                            index=s.index)
+    out = pd.concat(parts).reindex(s.index)
+    out["sector_model"] = out["sector_model"].fillna("")
+    return out
+
+
+def certainty_deductions(s: pd.DataFrame) -> pd.DataFrame:
+    """Method v4.1: underwriting losses -10, adverse reserve development in
+    2 of the last 3 years -5, BDC NAV per share down > 10% in 3 years -10."""
+    d = pd.DataFrame(index=s.index)
+    d["underwriting_loss"] = np.where(col(s, "ins_combined_ratio_5y") > 1.0, 10, 0)
+    d["adverse_reserve_development"] = np.where(col(s, "ins_adverse_development_years") >= 2, 5, 0)
+    d["bdc_nav_falling"] = np.where(col(s, "bdc_nav_change_3y") < BDC_NAV_FALL, 10, 0)
+    return d

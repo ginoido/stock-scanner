@@ -489,8 +489,8 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
         else pd.Series(False, index=s.index)
     # operating profit: the larger of today's and the 3-year median margin
     # x sales (a one-off write-off is not a refinancing problem); no test
-    # when cash covers the debt, nor for utilities / REITs until their
-    # own sector models (method part D, item 4)
+    # when cash covers the debt. Utilities / REITs are tested since their
+    # own sector models exist (method v4.1, part D)
     rev = col(s, "ttm_revenue")
     ebit_n = pd.concat([col(s, "ebit_adj"), col(s, "op_margin_3y") * rev.where(rev > 0)], axis=1).max(axis=1)
     # refinancing rate: today's 10-y yield + the spread of the synthetic
@@ -506,8 +506,7 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     refi = b["bridge_debt"] * (rf + spread)
     b["stress_refi_rate"] = rf + spread
     b["stress_interest_cover_refi"] = safe_div(ebit_n, refi.where(refi > 0))
-    excluded = s["sub_industry"].isin(["utility", "reit"]) if "sub_industry" in s \
-        else pd.Series(False, index=s.index)
+    excluded = pd.Series(False, index=s.index)
     weak = (b["stress_interest_cover_refi"] < INTEREST_COVER_MIN) & refi.gt(0) & ebit_n.notna() \
         & ~fin & ~excluded & (cash < b["bridge_debt"])
     b["stress_interest_fail"] = weak

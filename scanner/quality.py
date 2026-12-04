@@ -46,7 +46,7 @@ def _yearly(full: pd.DataFrame, as_of: pd.Timestamp, years: int = 10) -> pd.Data
 
 def _financial(sub: str) -> bool:
     from .valuation import FINANCIAL_EXCESS_RETURN, RELATIVE_ONLY
-    return sub in FINANCIAL_EXCESS_RETURN or sub in {"bdc", "asset_manager_broker", "consumer_finance",
+    return sub in FINANCIAL_EXCESS_RETURN or sub in {"bdc", "mortgage_reit", "asset_manager_broker", "consumer_finance",
                                                      "financial_other", "insurance_broker"} \
         or str(sub).startswith("insurance")
 
@@ -55,6 +55,10 @@ def business_type(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -
     # banks, insurers and other financials: return on equity against the
     # cost of equity (their debt is raw material, ROIC means little)
     fin = snap["sub_industry"].map(_financial).fillna(False)
+    if "sector_kind" in snap:   # v4.1: lenders / insurers / BDCs on ROE; others (asset managers) on ROIC
+        from .sector_models import is_financial_kind
+        fin = is_financial_kind(snap["sector_kind"].fillna("")) | (fin & ~snap["sub_industry"].isin(
+            ["asset_manager_broker", "consumer_finance", "financial_other", "insurance_broker"]))
     hurdle = snap["wacc"].where(~fin, col(snap, "cost_of_equity"))
     y = _yearly(full, as_of).merge(snap[["cik"]].assign(wacc=hurdle.values, _fin=fin.values), on="cik")
     # v3.4: operating leases count as capital for quality (airlines)
@@ -85,7 +89,38 @@ def business_type(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp) -
     # repeated losses outrank a good past (Intel)
     out["business_type"] = np.select([grue, great, good], ["gruesome", "great", "good"], "other")
     out.loc[~enough & ~grue, "business_type"] = "unknown_short_history"
+    out = _sector_quality(snap, full, as_of, out)
     return out.drop(columns=["cik", "wacc"])
+
+
+def _sector_quality(snap: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, out: pd.DataFrame) -> pd.DataFrame:
+    """Method v4.1 part D: a regulated utility is judged against the return
+    its regulator allows (never "great": the return is capped by law), an
+    equity REIT by its yield on undepreciated real estate and its FFO."""
+    k = col(snap, "sector_kind").fillna("")
+    if not (k.eq("utility_regulated") | k.eq("reit_equity")).any():
+        return out
+    from .sector_models import UTILITY_GOOD_ROE
+    y = _yearly(full, as_of, 6)
+    y = y[y["period_end"] > as_of - pd.DateOffset(years=5)]
+    reg_eq = col(y, "equity") - col(y, "goodwill").fillna(0)
+    roe = safe_div(col(y, "ttm_net_income"), reg_eq.where(reg_eq > 0))
+    earned = snap["cik"].map(roe.groupby(y["cik"]).median())
+    ffo = col(y, "ttm_net_income") + col(y, "ttm_depreciation_amortization").fillna(0) \
+        - col(y, "ttm_gain_on_sale_real_estate").fillna(0)
+    ffo_neg = snap["cik"].map((ffo < 0).groupby(y["cik"]).sum())
+    losses = out["loss_years_5y"].fillna(0)
+    u = k.eq("utility_regulated")
+    out.loc[u, "business_type"] = np.select(
+        [losses[u] >= 2, earned[u] >= UTILITY_GOOD_ROE], ["gruesome", "good"], "other")
+    r = k.eq("reit_equity")
+    gross = col(snap, "real_estate_net") + col(snap, "real_estate_accumulated_depreciation").fillna(0)
+    yld = safe_div(col(snap, "ebitda"), gross.where(gross > 0))
+    w = col(snap, "wacc")
+    out.loc[r, "business_type"] = np.select(
+        [ffo_neg[r].fillna(0) >= 2, yld[r] >= w[r], yld[r] < w[r] - 0.01], ["gruesome", "good", "other"],
+        out.loc[r, "business_type"])   # no real-estate tag (towers, data centres): the general ROIC rule
+    return out
 
 
 def red_flags(snap: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:

@@ -329,7 +329,7 @@ KEEP = ["as_of", "cik", "code", "name", "sector", "sub_industry", "foreign_filer
         "maint_gap_ratio", "check_peers_vs_value", "fair_value_weighted", "certainty_score",
         "certainty_grade", "decision", "business_type", "life_stage", "red_flag_count",
         "fast_changing_industry", "earnings_inconsistent", "growth_above_base_rate", "red_flags",
-        "margin_of_safety"]
+        "margin_of_safety", "sector_model"]
 STALE_DAYS = 450        # no statements for ~15 months: company stopped filing
 
 
@@ -454,9 +454,13 @@ def snapshot(as_of: pd.Timestamp, full: pd.DataFrame, info: pd.DataFrame, month:
     beta = V.betas(wk, bench, as_of)
     snap["beta_raw"] = snap["cik"].map(beta)
     rf, erp = A.risk_free(as_of), A.equity_risk_premium(as_of)
+    from . import sector_models as SM   # method v4.1 part D
+    snap["sub_industry"] = SM.refine_sub_industry(snap)
+    snap["sector_kind"] = SM.kind(snap)
     snap = V.cost_of_capital(snap, rf, erp)
     snap = pd.concat([snap, V.dcf(snap, rf, full, as_of), V.excess_return(snap, rf), V.relative(snap),
                       V.biotech(snap)], axis=1)
+    snap = pd.concat([snap, SM.run(snap, full, as_of, rf)], axis=1)
     snap = pd.concat([snap, V.combine(snap)], axis=1)
     snap["needs_review"] = snap["needs_review"].fillna(False).astype(bool)
     snap["warnings"] = V.warnings(snap)
@@ -591,8 +595,13 @@ def features(v: pd.DataFrame) -> pd.DataFrame:
     w = v["warnings"].fillna("").astype(str)
     x["n_warnings"] = w.str.count(",") + w.ne("")
     x["log_mcap"] = np.log(v["market_cap"].clip(lower=1e8))
+    # v4.1: sector models (rate base, AFFO, excess return, NAV) vs DCF;
+    # older runs without them fall back to the sub-industry family
+    from .sector_models import MODELS
+    sector_names = {name for name, _ in MODELS.values()}
     fam = v["sub_industry"].map(model_family)
-    x["family"] = fam.map({"dcf": 0, "excess_return": 1, "relative_only": 2}).astype(float)
+    legacy = fam.map({"dcf": 0, "excess_return": 1, "relative_only": 2}).astype(float)
+    x["family"] = np.where(v["model"].isin(sector_names), 1.0, 0.0) if "model" in v else legacy
     x["sector_code"] = v["sector"].map({s: i for i, s in enumerate(SECTOR_ETF)}).astype(float)
     for c in ("piotroski_f", "fcf_yield", "earnings_yield", "pb", "revenue_cagr_3y", "net_margin_3y",
               "beta_raw"):

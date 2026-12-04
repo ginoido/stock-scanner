@@ -480,3 +480,52 @@ debt_combined_total:
   kind: stock
   unit: money
   concepts: [us-gaap:DebtLongtermAndShorttermCombinedAmount]
+# ---- sector models (docs/valuation_method.md part D, v4.1)
+# Utilities: regulatory assets / liabilities exist only under rate
+# regulation (ASC 980) -> tells a regulated utility from a merchant one
+regulatory_assets:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:RegulatoryAssetsNoncurrent, us-gaap:RegulatoryAssets]
+regulatory_liabilities:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:RegulatoryLiabilityNoncurrent, us-gaap:RegulatoryLiabilities]
+utility_ppe_net:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:PublicUtilitiesPropertyPlantAndEquipmentNet]
+# Insurers: underwriting result (combined ratio)
+claims_pc:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:IncurredClaimsPropertyCasualtyAndLiability, us-gaap:LiabilityForUnpaidClaimsAndClaimsAdjustmentExpenseIncurredClaims1]
+claims_prior_years:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:LiabilityForUnpaidClaimsAndClaimsAdjustmentExpenseIncurredClaimsPriorYears]
+dac_amortization:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:DeferredPolicyAcquisitionCostAmortizationExpense]
+other_underwriting_expense:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:OtherUnderwritingExpense, us-gaap:GeneralInsuranceExpense]
+premiums_written:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:PremiumsWrittenNet]
+# BDCs: reported net asset value and the portfolio at fair value vs cost
+nav_per_share:
+  kind: stock
+  unit: per_share
+  concepts: [us-gaap:NetAssetValuePerShare]
+investments_fair_value:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:InvestmentOwnedAtFairValue]
+investments_cost:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:InvestmentOwnedAtCost]

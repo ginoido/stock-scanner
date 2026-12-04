@@ -466,6 +466,9 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     bench = store.load_table("prices_benchmarks")
     snap["beta_raw"] = snap["ticker"].map(V.betas(prices, bench, as_of))
     rf, erp = risk_free(as_of), equity_risk_premium(as_of)
+    from . import sector_models as SM   # method v4.1 part D: a model per sector
+    snap["sub_industry"] = SM.refine_sub_industry(snap)
+    snap["sector_kind"] = SM.kind(snap)
     snap = V.cost_of_capital(snap, rf, erp)
     dcf = V.dcf(snap, rf, full, as_of)
     fin_value = captive.finance_arm_value(snap, rf)
@@ -474,6 +477,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap["finance_arm_value"] = fin_value.where(snap["captive_adjusted"])
     snap = pd.concat([snap, dcf, V.excess_return(snap, rf), V.relative(snap),
                       V.biotech(snap)], axis=1)
+    snap = pd.concat([snap, SM.run(snap, full, as_of, rf)], axis=1)
     snap = pd.concat([snap, V.combine(snap)], axis=1)
     # captive finance arm not separated: value unreliable, keep out of rankings
     snap["needs_review"] = snap["needs_review"].fillna(False).astype(bool) | snap["captive_unadjusted"] \
@@ -482,7 +486,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap["review_reason"] = V.review_reasons(snap)
     from . import checks, decision, selection   # method steps 8-9: checks, scenarios, certainty, decision
     snap = _with(snap, selection.run(snap, full, as_of, V.CYCLICAL))   # v4.0: how Buffett selects
-    snap = pd.concat([snap, checks.run(snap, as_of, rf, V.CYCLICAL)], axis=1)
+    snap = pd.concat([snap, checks.run(snap, as_of, rf, V.CYCLICAL, full=full)], axis=1)
     snap = pd.concat([snap, decision.run(snap, V.CYCLICAL)], axis=1)
     snap["selection_rank"] = selection.rank_cheap(snap)
     lvl = selection.market_level()

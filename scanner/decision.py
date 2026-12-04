@@ -71,7 +71,9 @@ def certainty(s: pd.DataFrame, cyclical: set) -> pd.DataFrame:
     d["red_flags"] = 10 * (col(s, "red_flag_count").fillna(0) + col(s, "leverage_driven").fillna(False).astype(int))
     d["short_history"] = np.where(col(s, "history_years") < 5, 15, 0)
     d["stress_test"] = np.where(col(s, "stress_fail").fillna(False).astype(bool), 20, 0)
-    d["operating_loss"] = np.where(col(s, "dcf_margin_norm") <= 0, 25, 0)
+    sector = col(s, "sector_model").fillna("").astype(str).ne("")
+    loss = (col(s, "dcf_margin_norm") <= 0).where(~sector, col(s, "sec_earnings_norm") <= 0)
+    d["operating_loss"] = np.where(loss.fillna(False).astype(bool), 25, 0)
     d["life_stage"] = col(s, "life_stage").map(STAGE_DEDUCTION).fillna(0)
     # step 8 checks: a DCF more than 3x the earning power lowers certainty
     d["dcf_far_above_epv"] = np.where(col(s, "dcf_far_above_epv").fillna(False).astype(bool), 10, 0)
@@ -80,6 +82,8 @@ def certainty(s: pd.DataFrame, cyclical: set) -> pd.DataFrame:
     d["fast_changing_industry"] = np.where(col(s, "fast_changing_industry").fillna(False).astype(bool), 10, 0)
     d["earnings_inconsistent"] = np.where(col(s, "earnings_inconsistent").fillna(False).astype(bool), 10, 0)
     d["growth_above_base_rate"] = np.where(col(s, "growth_above_base_rate").fillna(False).astype(bool), 10, 0)
+    from .sector_models import certainty_deductions   # v4.1: insurers' underwriting, BDC NAV
+    d = pd.concat([d, certainty_deductions(s)], axis=1)
     score = (100 - d.sum(axis=1)).clip(lower=0)
     out = pd.DataFrame(index=s.index)
     out["certainty_score"] = score

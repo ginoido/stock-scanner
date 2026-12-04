@@ -4,13 +4,13 @@ Read this first in every new session. It holds what was agreed with the user,
 where the work stands, and what comes next.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v4.0, 2026-12-03) is the system's valuation
+`docs/valuation_method.md` (v4.1, 2026-12-04) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
-material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1-v3.3 the same day; v3.4 decisions and v4.0 "how Buffett selects" 2026-12-03).** Build in the order of its
+material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1-v3.3 the same day; v3.4 decisions and v4.0 "how Buffett selects" 2026-12-03; v4.1 sector models 2026-12-04).** Build in the order of its
 part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 
 ## CONTROL CHECKLIST — to verify in the method's control step (part 7.6)
@@ -291,6 +291,37 @@ this list in the same session whenever such a choice is made.
     45.9% (24 m) vs 52.1% / 52.4% for the rest -> now the RIGHT direction
     (was 54.1% opposite); cheap 56.6% / 58.6%, cheap grade A 59.6% /
     61.5%, expensive 51.5%, too_hard 48.5%. Data pushed to R2.
+34. v4.1 sector models (approved 2026-12-04, `scanner/sector_models.py`;
+    user: "every sector is different"). Judgment calls to control:
+    regulated utility = regulatory assets + liabilities > 3% of assets
+    (else `utility_merchant`, cyclical DCF); allowed ROE = own 5-y median
+    NI / (equity - goodwill) clipped 8-11% (decision B, no regulatory
+    filings read); rate-base growth = 5-y net PP&E CAGR 0-8%; bad case
+    ROE -1 pt; utility quality "good" if earned ROE >= 7%, never "great".
+    REIT: equity REIT = real estate (or PP&E) > 20% of assets, else
+    mortgage REIT (lender; NaN real estate + liabilities > 70%); AFFO =
+    FFO - 1/3 of D&A (no uniform recurring-capex tag); AFFO normalized as
+    3-y median AFFO margin x revenue; growth 0-6% fading to 2.5%; return
+    on new money max(Ke, AFFO / undepreciated equity) capped 20%; NAV
+    check at 10-y + 2 pts for every property type (decision A; no
+    property-type data). Lender = deposits, liabilities > 80% or loans >
+    30% of assets (in consumer finance / brokers / financial other; Morgan
+    Stanley, Goldman, Schwab, Ameriprise, Apollo land here); loss rate =
+    mean provision / loans over all years since 2009 (>= 5); excess
+    capital from FDIC by name match (Tier 1 = leverage ratio x assets,
+    RWA = Tier 1 / CET1 ratio; capped 30% of equity; foreign banks none);
+    ROE clipped 0-25%; excess ROE fades by moat like RONIC (owner.
+    RONIC_SHARES) — the moat score is ROIC-based and means little for
+    banks. Insurers: P&C ROE without the year's loss-ratio deviation from
+    its 5-y mean; combined ratio needs claims + DAC amortization + other
+    underwriting tags (coverage partial); combined > 100% -10, adverse
+    development in 2 of 3 years -5. BDC: value = NAV x (1 - h), h = half
+    of (1 - fair value / cost); NAV per share -10% in 3 y -10. Stress
+    test (interest cover) now also for utilities / REITs. Extras
+    (information): expected return = solved discount rate (DCF: WACC ->
+    equity return; sector: Ke); Buffett 10-year check = normalized owner
+    earnings after interest x (1+g)^10 x 15 + 10 years of earnings, g =
+    10-y net-income CAGR clipped 0-10%.
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).
