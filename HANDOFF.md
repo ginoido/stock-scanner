@@ -45,7 +45,7 @@ python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions 
 - EODHD key is in the env (`SCANNER_EODHD_API_KEY`); `scanner/sources/eodhd.py`
   masks the token in every error; limiter 800 calls/min.
 
-## 2. Where we stand (2026-12-04 evening) — the ONE summary, START HERE
+## 2. Where we stand (2026-12-04 night) — the ONE summary, START HERE
 
 ### 2a. Done (short)
 - 2026-12-02 / 03: valuation method ("the Torah") from Buffett / Munger's
@@ -82,8 +82,17 @@ python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions 
    trend from the KPI history (January budget) and refinancing at
    today's rates, (c) leave as is. Recommendation: (a) now, (b) in
    January.
-2. Then: study of over-priced stocks, or stage 4 (technical) — plan
-   together with the user.
+2. Free work that can start now (user picks the order):
+   - REIT option (a), if approved (a few minutes + backtest control);
+   - study of over-priced stocks: why "expensive" does not predict
+     losses; test known signals (share issuance, asset growth, accruals,
+     low gross profitability) in the backtest only — no method change
+     without the user's OK;
+   - stage 4 (technical): write the plan, agree it with the user;
+   - small sector fixes: more banks matched to FDIC, combined-ratio
+     coverage (14 insurers), a moat measure for banks;
+   - re-search interim reports for the 54 stale foreign filers.
+   The Hebrew list for the user: docs/open_items_he.md (same content).
 
 ### 2c. Everything else still open
 **January Claude budget (~$7.5-11):** decision 7 (~$4: insurance
