@@ -156,3 +156,26 @@ Primary texts read (verbatim): Berkshire letters 1989, 1993, 1996, 2007, 2011; a
 - **McKinsey** (ROIC studies 2006 / 2013): high ROIC tends to persist (about half of > 20% companies stay high a decade later); low-ROIC companies often get acquired or fail; convergence is partial.
 - **Damodaran**: "lazy" value screens (low P/E, P/B) stopped working; quality = excess return over the cost of capital.
 - **Academic evidence** (for the later "expensive" study): accruals (Sloan 1996), net share issuance (Pontiff-Woodgate 2008), asset growth (Cooper-Gulen-Schill 2008), gross profitability (Novy-Marx 2013), Piotroski F-score (2000) — overpricing tends to sit in high issuance, high accruals, high asset growth, low profitability.
+
+## 11. User's link (2026-12-04): Meritshot, "Warren Buffett Never Builds a DCF" (secondary, tier 3)
+Claim: Buffett does not build formal spreadsheet DCFs (false precision,
+terminal value 60-75% of value); he answers four questions in order
+(understand the business; durable moat; trustworthy, able management;
+price) and only buys "fat pitches". Methods named: owner earnings (1986
+letter); margin of safety as business quality + reasonable price
+(Coca-Cola 1988 at ~15x earnings, See's 1972 $25M on ~$4M earnings);
+"back-of-the-envelope test": what will the business earn in 10 years,
+and is today's price obviously less than that stream discounted at a
+rate he is comfortable with — "mathematically equivalent to DCF, but
+with wide bounds". Limits named: cyclicals at peaks, businesses in
+transition, capital-deployment businesses (financials, infrastructure).
+Check vs the Torah: already covered (four filters = principle 18, owner
+earnings = step 3, ranges / scenarios / certainty / margin of safety =
+steps 8-9; the method already rejected "Buffett uses only multiples").
+Quote attributions in the article are not verified (the "key to
+investing ... durability of that advantage" line is usually sourced to
+Buffett's 1999 Fortune article, not the 1995 letter; the spreadsheet
+quote was not found in a primary text). Possible addition (needs the
+user's OK): show a simple "Buffett 10-year check" per company — owner
+earnings in 10 years at a conservative growth x a conservative multiple
+vs today's price — as information next to the DCF.

@@ -105,6 +105,8 @@ filings per company, ~$1.5-3) + earnings press releases (8-K ex. 99.1)
 only for gaps, mostly software NRR (~$2-4); test 30 companies first;
 code: `kpi.py` action `history` -> table `kpi_history`; then
 `python -m scanner snapshot` + commit.
+**Option from the user's link (2026-12-04, needs OK):** a simple "Buffett
+10-year check" shown next to the DCF (research_notes s. 11).
 **Later:** study of over-priced stocks ("expensive" has no edge; academic
 leads: issuance, accruals, asset growth, low gross profitability); stage
 4 technical (plan together); stage 5 macro (consensus before 2019 has no

@@ -401,7 +401,8 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
   real-time alerts to Telegram.
 
 ## Environment
-- Cloud environment `stock-scanner`: network allows the data hosts.
+- Cloud environment `stock-scanner`: network allows the data hosts
+  (www.meritshot.com added 2026-12-04 for the user's article link).
 - Environment variables set by the user: `SEC_USER_AGENT`, `SCANNER_ANTHROPIC_API_KEY`,
   `SCANNER_EODHD_API_KEY` (from 2026-12-02; never print it).
   The Claude API key is read from `SCANNER_ANTHROPIC_API_KEY` (the name
