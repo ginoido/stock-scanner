@@ -45,7 +45,7 @@ RATE_BASE_GROWTH = (0.0, 0.08)
 UTILITY_GOOD_ROE = 0.07       # earned ROE below this = "other" (cannot earn its allowance)
 REIT_REAL_ESTATE_MIN = 0.20   # real estate / assets above this = equity REIT
 REIT_MAINT_SHARE = 1 / 3      # maintenance capex = 1/3 of D&A (no uniform tag)
-REIT_GROWTH = (0.0, 0.06)
+REIT_GROWTH = (-0.05, 0.06)  # as the general DCF (owner.dcf: -5%): a shrinking REIT keeps shrinking
 REIT_G_LONG = 0.025
 NAV_SPREAD = 0.02             # decision A: cap rate = 10-y Treasury + 2 pts (check only)
 LENDER_LIABILITIES = 0.80     # liabilities / assets above this = lending balance sheet
@@ -228,18 +228,20 @@ def reit(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     def value(a0, g_start, k):
         k = k.clip(lower=g_long + 0.02)
         r = pd.concat([k, r_new], axis=1).max(axis=1)
+        # shrinking (g < 0) releases no capital: no negative investment
+        # (same as the general DCF, which charges only rises)
         pv, a = 0.0, a0.copy()
         for t in range(1, 11):
             gt = g_start if t <= 5 else g_start + (g_long - g_start) * (t - 5) / 5
             a = a * (1 + gt)
-            pv = pv + a * (1 - gt / r) / (1 + k) ** t
+            pv = pv + a * (1 - gt.clip(lower=0) / r) / (1 + k) ** t
         a11 = a * (1 + g_long)
         return pv + a11 * (1 - g_long / r) / (k - g_long) / (1 + k) ** 10
 
     share = col(s, "minority_profit_share").fillna(0).clip(0, 0.9)
     pref = col(s, "preferred_stock").fillna(0).clip(lower=0)
     vals = {
-        "low": value(affo0 * 0.9, g1 / 2, ke + 0.01),
+        "low": value(affo0 * 0.9, g1.where(g1 <= 0, g1 / 2), ke + 0.01),
         "base": value(affo0, g1, ke),
         "high": value(affo0, g1 + 0.01, ke - 0.005),
     }
