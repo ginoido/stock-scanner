@@ -145,13 +145,15 @@ def expected_return(s: pd.DataFrame, rf: float, cyclical: set, full: pd.DataFram
     from . import owner, sector_models
     out = pd.DataFrame(index=s.index)
     out["expected_return"] = np.nan
+    out["expected_return_note"] = ""
     mcap = s["market_cap"]
     d = s[s["model"].eq("dcf") & s["dcf_base"].notna() & (mcap > 0)
           & ~col(s, "captive_adjusted").fillna(False).astype(bool)]
     if len(d):
         def by_wacc(x):   # increasing in x = -WACC
             return owner.dcf(d.assign(wacc=-x), rf, cyclical=cyclical)["dcf_base"]
-        w, _ = _solve(by_wacc, d["market_cap"], -0.30, -0.03, steps=25)
+        w, lab = _solve(by_wacc, d["market_cap"], -0.30, -0.03, steps=25)
+        out.loc[d.index, "expected_return_note"] = lab.replace({"above_range": "return_below_range", "below_range": "return_above_range"})
         w = -w
         debt = d["total_debt"].fillna(0).clip(lower=0)
         wd = safe_div(debt, debt + d["market_cap"]).fillna(0)
@@ -161,9 +163,12 @@ def expected_return(s: pd.DataFrame, rf: float, cyclical: set, full: pd.DataFram
     if len(sec) and full is not None:
         def by_ke(x):
             return sector_models.run(sec, full, as_of, rf, ke=-x)["sec_base"]
-        k, _ = _solve(by_ke, sec["market_cap"], -0.30, -0.02, steps=20)
+        k, lab = _solve(by_ke, sec["market_cap"], -0.30, -0.02, steps=20)
+        out.loc[sec.index, "expected_return_note"] = lab.replace({"above_range": "return_below_range", "below_range": "return_above_range"})
         out.loc[sec.index, "expected_return"] = -k
-    # outside -50% .. +100% the solve says more about the debt weights than the business
+    # note "return_below_range": even the lowest rate tried (3% WACC / Ke
+    # floor g + 2%) leaves the value under the price; "return_above_range": > 30% a year.
+    # Outside -50% .. +100% the solve says more about the debt weights than the business
     out["expected_return"] = out["expected_return"].where(out["expected_return"].between(-0.5, 1.0))
     out["expected_return_vs_10y"] = out["expected_return"] - rf
     return out

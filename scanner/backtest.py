@@ -360,7 +360,7 @@ def statements(info: pd.DataFrame) -> pd.DataFrame:
         bt = store.load_table("fundamentals_pit_bt")
         pit = pd.concat([pit, bt[~bt["cik"].isin(pit["cik"])]], ignore_index=True)
     pit = pit[pit["cik"].isin(info["cik"])]
-    fund = A.fix_interest(A.fix_liability_signs(pit))
+    fund = A.fill_parent_equity(A.fix_interest(A.fix_liability_signs(pit)))
     if store.has_table("lease_presentation"):
         lp = store.load_table("lease_presentation").drop_duplicates("cik", keep="last")
         fund["leases_in_debt"] = fund["cik"].map(lp.set_index("cik")["leases_separate"].eq(False))

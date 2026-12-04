@@ -422,9 +422,22 @@ def _with(snap: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([snap.drop(columns=[c for c in new.columns if c in snap.columns]), new], axis=1)
 
 
+def fill_parent_equity(fund: pd.DataFrame) -> pd.DataFrame:
+    """Some filers stopped tagging shareholders' equity and tag only the
+    total including non-controlling interests (PPL, PSEG since 2024):
+    parent equity = total - minority interest (found 2026-12-04, 117
+    companies' latest period)."""
+    fund = fund.copy()
+    if "equity_incl_nci" in fund:
+        alt = fund["equity_incl_nci"] - fund.get("minority_interest", pd.Series(0, index=fund.index)).fillna(0)
+        fund["equity"] = fund["equity"].fillna(alt)
+    return fund
+
+
 def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFrame:
     as_of = as_of or pd.Timestamp.today().normalize()
-    fund = fix_interest(add_extracted_debt(fix_liability_signs(store.load_table("fundamentals_latest"))))
+    fund = fill_parent_equity(fix_interest(add_extracted_debt(fix_liability_signs(
+        store.load_table("fundamentals_latest")))))
     if store.has_table("lease_presentation"):   # leases inside a debt line (IFRS)
         lp = store.load_table("lease_presentation").drop_duplicates("cik", keep="last")
         fund["leases_in_debt"] = fund["cik"].map(lp.set_index("cik")["leases_separate"].eq(False))

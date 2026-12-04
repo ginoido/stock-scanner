@@ -475,7 +475,12 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     # cash + 2 years of owner earnings; interest cover at today's rates
     due2 = col(s, "debt_current").fillna(0) + col(s, "short_term_borrowings").fillna(0) \
         + col(s, "debt_due_year2_c").fillna(0)
-    oe = col(s, "owner_earnings").clip(lower=0).fillna(0)
+    oe = col(s, "owner_earnings")
+    kind = col(s, "sector_kind").fillna("").astype(str)
+    # v4.1: a REIT's owner earnings = AFFO (sector_models: FFO - 1/3 of D&A)
+    affo = col(s, "ttm_net_income") + (2 / 3) * col(s, "ttm_depreciation_amortization").fillna(0) \
+        - col(s, "ttm_gain_on_sale_real_estate").fillna(0)
+    oe = oe.where(~kind.eq("reit_equity"), affo).clip(lower=0).fillna(0)
     b["stress_due_2y"] = due2
     b["stress_cover_2y"] = safe_div(due2, cash + 2 * oe)
     refi = b["bridge_debt"] * col(s, "cost_of_debt_pretax").fillna(0.08)
@@ -493,6 +498,10 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     # own sector models exist (method v4.1, part D)
     rev = col(s, "ttm_revenue")
     ebit_n = pd.concat([col(s, "ebit_adj"), col(s, "op_margin_3y") * rev.where(rev > 0)], axis=1).max(axis=1)
+    # v4.1: REITs' coverage on EBITDA (depreciation of buildings is not a
+    # cash cost; industry practice), regulated utilities not tested
+    # (interest is a cost recovered in the rates; they refinance by design)
+    ebit_n = ebit_n.where(~kind.eq("reit_equity"), col(s, "ebitda"))
     # refinancing rate: today's 10-y yield + the spread of the synthetic
     # rating from the NORMAL operating profit / interest actually paid
     # (the WACC's rating uses today's profit; a one-off write-off would
@@ -506,11 +515,15 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     refi = b["bridge_debt"] * (rf + spread)
     b["stress_refi_rate"] = rf + spread
     b["stress_interest_cover_refi"] = safe_div(ebit_n, refi.where(refi > 0))
-    excluded = pd.Series(False, index=s.index)
+    excluded = kind.eq("utility_regulated")
     weak = (b["stress_interest_cover_refi"] < INTEREST_COVER_MIN) & refi.gt(0) & ebit_n.notna() \
         & ~fin & ~excluded & (cash < b["bridge_debt"])
     b["stress_interest_fail"] = weak
-    b["stress_fail"] = b["stress_fail"] | weak
+    # lenders / insurers / BDCs: funding is their business (regulators
+    # test their liquidity); regulated utilities: see above
+    from .sector_models import is_financial_kind
+    excluded = excluded | is_financial_kind(kind)
+    b["stress_fail"] = (b["stress_fail"] & ~excluded) | weak
     # captive finance arms: the consolidated current debt is mostly the
     # arm's (funded by its receivables): no industrial stress test here
     capt = col(s, "captive_adjusted").fillna(False).astype(bool)

@@ -178,8 +178,11 @@ def test_interest_cover_after_refinancing_fails_below_1_5():
     assert b["stress_interest_cover_refi"] < 1.5 and b["stress_interest_fail"] and b["stress_fail"]
     rich = owner.bridge(pd.DataFrame([{**row, "cash_and_investments": 2000.0}])).iloc[0]
     assert not rich["stress_interest_fail"]
-    util = owner.bridge(pd.DataFrame([{**row, "sub_industry": "utility"}])).iloc[0]
-    assert not util["stress_interest_fail"]
+    # v4.1: regulated utilities are not stress tested (interest recovered in rates)
+    util = owner.bridge(pd.DataFrame([{**row, "sub_industry": "utility", "sector_kind": "utility_regulated"}])).iloc[0]
+    assert not util["stress_interest_fail"] and not util["stress_fail"]
+    merchant = owner.bridge(pd.DataFrame([{**row, "sub_industry": "utility_merchant"}])).iloc[0]
+    assert merchant["stress_interest_fail"]
     # a one-off loss this year: the 3-year margin decides
     oneoff = owner.bridge(pd.DataFrame([{**row, "ebit_adj": -100.0, "op_margin_3y": 0.30}])).iloc[0]
     assert not oneoff["stress_interest_fail"]

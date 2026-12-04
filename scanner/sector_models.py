@@ -37,7 +37,9 @@ from . import store
 from .metrics import col, safe_div
 
 # ---- thresholds (judgment calls: CLAUDE.md control checklist item 34)
-REGULATED_MIN = 0.03          # regulatory assets + liabilities / total assets
+REGULATED_MIN = 0.03          # regulatory assets + liabilities / total assets, or ...
+UTILITY_PPE_MIN = 0.50        # ... utility plant (PublicUtilitiesPPE tag) > 50% of assets
+                              # (Southern tags its regulatory assets by dimension only)
 ALLOWED_ROE = (0.08, 0.11)    # decision B: own 5-y ROE on equity ex goodwill, clipped
 RATE_BASE_GROWTH = (0.0, 0.08)
 UTILITY_GOOD_ROE = 0.07       # earned ROE below this = "other" (cannot earn its allowance)
@@ -71,7 +73,8 @@ def refine_sub_industry(s: pd.DataFrame) -> pd.Series:
     sub = s["sub_industry"].copy()
     assets = col(s, "total_assets").where(col(s, "total_assets") > 0)
     reg = safe_div(col(s, "regulatory_assets").fillna(0) + col(s, "regulatory_liabilities").fillna(0), assets)
-    sub[(sub == "utility") & ~(reg > REGULATED_MIN)] = "utility_merchant"
+    plant = safe_div(col(s, "utility_ppe_net"), assets)
+    sub[(sub == "utility") & ~(reg > REGULATED_MIN) & ~(plant > UTILITY_PPE_MIN)] = "utility_merchant"
     re = pd.concat([col(s, "real_estate_net"), col(s, "ppe_net")], axis=1).max(axis=1)
     re_share = safe_div(re, assets)
     levered = safe_div(col(s, "total_liabilities"), assets) > 0.7
@@ -161,13 +164,14 @@ def _finish(s: pd.DataFrame, values: dict[str, pd.Series]) -> dict[str, pd.Serie
 def utility(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
             ke: pd.Series | None = None) -> pd.DataFrame:
     y = _yearly(full, as_of, 6)
-    y = y.assign(reg_eq=col(y, "equity") - col(y, "goodwill").fillna(0))
+    y = y.assign(reg_eq=col(y, "equity") - col(y, "goodwill").fillna(0),
+                 plant=pd.concat([col(y, "ppe_net"), col(y, "utility_ppe_net")], axis=1).max(axis=1))
     y["roe_reg"] = safe_div(col(y, "ttm_net_income"), y["reg_eq"].where(y["reg_eq"] > 0))
     g = y.sort_values(["cik", "period_end"]).groupby("cik")
     roe5 = g["roe_reg"].median()
     first, last = g.head(1).set_index("cik"), g.tail(1).set_index("cik")
     span = (last["period_end"] - first["period_end"]).dt.days / 365.25
-    ppe_g = (safe_div(last["ppe_net"], first["ppe_net"].where(first["ppe_net"] > 0)) ** (1 / span) - 1).where(span >= 3)
+    ppe_g = (safe_div(last["plant"], first["plant"].where(first["plant"] > 0)) ** (1 / span) - 1).where(span >= 3)
     loss5 = (y["ttm_net_income"] < 0).groupby(y["cik"]).sum()
     earned = _by_cik(s, roe5)
     allowed = earned.clip(*ALLOWED_ROE)
