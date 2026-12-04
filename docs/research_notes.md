@@ -200,3 +200,20 @@ ANNUAL RETURN at today's price (the discount rate that makes our base
 DCF equal the price), next to the 10-year Treasury — Buffett compares a
 business's return with long government bonds (Aesop 2000). Information
 only; fits with the "Buffett 10-year check" of section 11.
+
+## 13. User's link (2026-12-04): deepvalue.co.il, Hebrew translation of Buffett's 1994 letter ("intrinsic value vs book value"; primary text in translation)
+Points: book value is easy but of limited use, intrinsic value ("the
+discounted value of the cash that can be taken out of a business during
+its remaining life") is what counts, subjective and moving with
+forecasts and rates; college-education example = discounted EXCESS
+earnings over the no-degree alternative (economic goodwill, as in 1983);
+Scott Fetzer: paid $315.2M for $172.6M book value, earnings doubled
+while book value fell because earnings were paid out — ROE became
+extraordinary; amortization of the purchase premium "is not an economic
+cost"; managers must judge every acquisition / buyback by intrinsic
+value PER SHARE, not by EPS accretion; most large acquisitions transfer
+value from the acquirer's owners; "all the other kids have one".
+Check vs the Torah: all covered — principle 1 (definition), step 2
+(acquired amortization added back), principle 13 / excess-return checks
+(economic goodwill), step 4 red flags (failed acquisitions, buybacks
+judged by outcome), book value only as a check (step 8). No change.
