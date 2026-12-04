@@ -322,6 +322,38 @@ this list in the same session whenever such a choice is made.
     equity return; sector: Ke); Buffett 10-year check = normalized owner
     earnings after interest x (1+g)^10 x 15 + 10 years of earnings, g =
     10-y net-income CAGR clipped 0-10%.
+    Also changed with v4.1 (2026-12-04): `analysis.fill_parent_equity`
+    (117 companies tag only equity incl. NCI: PPL, PSEG -> equity = total
+    - minority, also in the backtest); regulated utility also when the
+    PublicUtilities PP&E tag > 50% of assets (Southern tags regulatory
+    assets only by dimension); stress test: regulated utilities and
+    lenders / insurers / BDCs not tested, REITs on EBITDA and AFFO; excess
+    ROE of lenders / insurers fades by moat (step 6); REIT growth -5..6%
+    (as the general DCF). New SEC line items (re-collected 2026-12-04,
+    today + backtest): regulatory_assets / _liabilities (70 companies),
+    utility_ppe_net, claims_pc, claims_prior_years (55), dac_amortization
+    (93), other_underwriting_expense (89), premiums_written,
+    nav_per_share, investments_fair_value / _cost (BDC).
+    TODAY after v4.1 (rf 5.06%): valued 2,510; cheap 92, fair 874,
+    expensive 806, too_hard 738, no_value 590; grade A 900. Regulated
+    utilities 55 (median upside -34%, all good, 48 grade A); REITs 104
+    (median -36%); lenders 337; P&C insurers 60, life 21; BDCs 18.
+    BACKTEST v4.1 (control, 2012-2024; v4.0 run kept as
+    bt_valuations_v40b, first v4.1 run as bt_valuations_v41a): all cheap
+    56.1% / 57.6% (12 / 24 m; v4.0 56.5 / 57.9, n 17.5k -> 12.6k), cheap
+    A 58.2 / 60.2 (59.7 / 61.3); companies without a sector model
+    unchanged (cheap 53.7 / 55.1). On the sector companies (same rows):
+    cheap 63.4% / 64.9% (v4.0 60.5 / 62.2, n 7.4k -> 3.1k); banks cheap
+    69% / 69% (n 1.5k), insurers cheap 73% / 82% (n 700), utilities cheap
+    53% / 63% (n 283), BDC too few. OPEN (user to decide): REIT "cheap"
+    has NO edge — 44% / 37% (n 644) vs REIT fair 47%; old peer multiples
+    47% too; REITs lagged as a group 2012-24; the cheap ones are malls /
+    offices / hotels in decline (CBL, Washington Prime, Macerich,
+    Brandywine, SITE). Negative growth did not fix it (prices fell with
+    rates and property values, not revenue). Ideas (method change, need
+    OK): occupancy trend (KPI, January budget), refinancing at today's
+    rates for the next maturities, property-type risk (needs property
+    type data), or no "cheap" call for REITs until then (certainty).
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).
@@ -357,7 +389,7 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (68 pass) and `python -m scanner analyze`
+5. Check: `python -m pytest -q` (84 pass) and `python -m scanner analyze`
    (last run 2026-12-02: "Valued 2522 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
