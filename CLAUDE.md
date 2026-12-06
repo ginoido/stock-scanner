@@ -397,6 +397,14 @@ this list in the same session whenever such a choice is made.
     the user's OK). (g) Stale foreign filers: 25 left (not 54); free SEC
     search found interim 6-Ks for 23 (set `interim_check_d20261206`);
     extraction costs ~$0.10 (Claude) -> needs the user's OK.
+    BACKTEST v4.2 (control, 2012-2024; v4.1 run kept as
+    bt_valuations_v41b): all cheap 57.0% / 59.0% (12 / 24 m; v4.1 56.1 /
+    57.6, n 12.6k -> 12.2k), cheap A 59.9 / 62.7 (58.2 / 60.2); sector
+    companies cheap 68.5% / 72.5% (63.2 / 64.7); banks cheap 69% / 70%
+    (n 1.5k -> 1.7k), insurers 74% / 82%, utilities 53% / 63%; REITs no
+    cheap; other companies unchanged (cheap 53.8 / 55.2); expensive
+    51.2%, too_hard 48.1%. Today: cheap 92, fair 891, expensive 791,
+    too_hard 733, no_value 593 (valued 2,507). Data pushed to R2.
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).

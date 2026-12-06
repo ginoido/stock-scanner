@@ -45,76 +45,59 @@ python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions 
 - EODHD key is in the env (`SCANNER_EODHD_API_KEY`); `scanner/sources/eodhd.py`
   masks the token in every error; limiter 800 calls/min.
 
-## 2. Where we stand (2026-12-04 night) — the ONE summary, START HERE
+## 2. Where we stand (2026-12-06) — the ONE summary, START HERE
 
 ### 2a. Done (short)
 - 2026-12-02 / 03: valuation method ("the Torah") from Buffett / Munger's
-  own writings, approved and built (owner-earnings DCF, full equity
-  bridge incl. contingent liabilities, quality, scenarios / certainty /
-  decision, checks, control); v3.1-v3.4 and v4.0 ("how Buffett
-  selects") approved and built.
-- 2026-12-04: **method v4.1 = a model per sector** (user approved the
-  plan, decisions A and B as recommended, and both extras):
-  `scanner/sector_models.py`. Regulated utilities: rate-base residual
-  income at the allowed ROE (own 5-y ROE ex goodwill, 8-11%); merchant
-  power = cyclical DCF (`utility_merchant`). Equity REITs: DCF on AFFO,
-  NAV only a check (10-y + 2 pts); mortgage REITs = lenders. Banks,
-  consumer finance, balance-sheet brokers: residual income on a
-  through-the-cycle ROE (average credit losses since 2009) + capital
-  above 10.5% CET1 (FDIC), excess ROE fading by moat. Insurers: ROE
-  without the year's underwriting luck; combined ratio > 100% and
-  adverse reserve development lower certainty. BDCs: NAV less expected
-  extra credit losses. Asset managers / insurance brokers / real-estate
-  operators: general DCF. Peer multiples no longer give any value.
-  Extras (information): expected yearly return at today's price vs the
-  10-y Treasury, Buffett 10-year check. Also fixed: parent equity for
-  117 companies, stress test by sector. Details: CLAUDE.md item 34.
-- Backtest v4.1 (control): on the sector companies cheap 63% / 65%
-  (12 / 24 m; was 60.5 / 62.2); banks cheap 69%, insurers 73% / 82%;
-  other companies unchanged; all cheap 56.1% / 57.6%, cheap A 58.2 /
-  60.2. **REIT "cheap" has no edge (44%)** -> open decision below.
-- Data pushed to R2 (2026-12-04).
+  own writings, approved and built; v3.1-v3.4, v4.0 ("how Buffett
+  selects"), v4.1 (a model per sector, 2026-12-04) approved and built.
+- 2026-12-06: **v4.2 approved and built** (user: "approve the proposals,
+  do all that is free"), CLAUDE.md item 35: equity REITs get no "cheap"
+  call; bank moat 0-5; better FDIC matching (153 -> 212 of 241 US
+  deposit-takers); P&C combined ratio fallback (14 -> 45 of 60);
+  classification fixes (AMT / OUT / WY / VICI equity REITs, bitcoin
+  miners not lenders, CME / ICE general DCF); over-priced study (control
+  only); stage 4 plan written (`docs/stage4_plan_he.md`).
+- Backtest v4.2 (control, 2012-2024; v4.1 kept as bt_valuations_v41b):
+  all cheap 57.0% / 59.0% (12 / 24 m; v4.1 56.1 / 57.6), cheap A 59.9 /
+  62.7 (58.2 / 60.2); sector companies cheap 68.5% / 72.5% (63.2 /
+  64.7); banks cheap 69% / 70% (n 1.7k), insurers 74% / 82%, utilities
+  53% / 63%; other companies unchanged (53.8 / 55.2); expensive 51.2%,
+  too_hard 48.1%. Today: cheap 92, fair 891, expensive 791, too_hard
+  733, no_value 593. Data pushed to R2 (2026-12-06).
 
 ### 2b. NEXT — decisions for the user
-1. **REITs:** "cheap" REITs lost to the market in the backtest (malls /
-   offices in decline). Options: (a) no "cheap" call for REITs until
-   occupancy / refinancing data exist (certainty), (b) add occupancy
-   trend from the KPI history (January budget) and refinancing at
-   today's rates, (c) leave as is. Recommendation: (a) now, (b) in
-   January.
-2. Free work that can start now (user picks the order):
-   - REIT option (a), if approved (a few minutes + backtest control);
-   - study of over-priced stocks: why "expensive" does not predict
-     losses; test known signals (share issuance, asset growth, accruals,
-     low gross profitability) in the backtest only — no method change
-     without the user's OK;
-   - stage 4 (technical): write the plan, agree it with the user;
-   - small sector fixes: more banks matched to FDIC, combined-ratio
-     coverage (14 insurers), a moat measure for banks;
-   - re-search interim reports for the 54 stale foreign filers.
-   The Hebrew list for the user: docs/open_items_he.md (same content).
+1. Stage 4 (technical) plan: `docs/stage4_plan_he.md`, 4 decisions
+   (horizons, "today" = next close, which ETFs, flag only vs re-rank).
+2. Over-priced study: "share issuance + asset growth both in the worst
+   fifth" beat the median only 47.6% / 44.9% (stable) -> could become a
+   warning (information) — needs the user's OK. No short signal.
+3. Stale foreign filers: 25 left; interim 6-Ks found for 23 (set
+   `interim_check_d20261206`); extraction ~$0.10 Claude -> needs OK
+   (`python -m scanner interim run/build` on that set).
 
 ### 2c. Everything else still open
 **January Claude budget (~$7.5-11):** decision 7 (~$4: insurance
 receivables vs contingent accruals at PG&E, long-term part of
-settlements at Chemours; re-read the notes with `contingent.py`); KPI
-history for moat condition 4 and REIT occupancy (~$3.5-7): annual
-reports 10 years + earnings press releases only for gaps; test 30
-companies first; code: `kpi.py` action `history` -> table
-`kpi_history`; then `python -m scanner snapshot` + commit.
-**Known limits of v4.1:** combined ratio known for only 14 P&C insurers
-(tags missing); no property type for REITs (one NAV spread); FDIC
-capital only for US banks matched by name; BDC model leans on reported
-NAV; moat score (ROIC based) means little for banks.
-**Later:** stage 4 technical; stage 5 macro (consensus before 2019 has
-no source); stage 6 website; stage 7 automation, branch protection,
-Yahoo from GitHub risk; stage 8 paper trading.
-**Known limits:** Honda / Stellantis too_hard (decided); First Republic
-not in the backtest (FDIC filer); ~54 foreign filers with stale
-statements; no past consensus / contingent data in the backtest; control
-checklist items 1-34 in CLAUDE.md.
+settlements at Chemours; re-read with `contingent.py`); KPI history for
+moat condition 4 and REIT occupancy (~$3.5-7): 10 years of annual
+reports, test 30 companies first; code: `kpi.py` action `history` ->
+table `kpi_history`; then `python -m scanner snapshot` + commit. With
+occupancy + refinancing at today's rates, REITs may get "cheap" again
+(backtest first).
+**Known limits:** RYN (no tags) and SAFE still mortgage REITs; no
+property type for REITs; FDIC capital only for US banks matched by
+name (29 of 241 not matched); combined ratio slightly high (corporate
+costs inside), 15 P&C still unknown; BDC model leans on reported NAV;
+Honda / Stellantis too_hard (decided); First Republic not in the
+backtest; no past consensus / contingent data in the backtest; control
+checklist items 1-35 in CLAUDE.md.
+**Later (each only with the user's OK):** stage 4 technical; stage 5
+macro (consensus before 2019 has no source); stage 6 website; stage 7
+automation, branch protection, Yahoo from GitHub risk; stage 8 paper
+trading.
 **Reminders:** cancel EODHD Fundamentals by 2027-01-02; Claude budget
-~$2.2 left for December (nothing paid was used on 2026-12-04).
+~$2.2 left for December (nothing paid used on 2026-12-06).
 
 ## 4. Paid services
 | Service | Status | Cost |
