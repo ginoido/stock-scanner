@@ -405,6 +405,30 @@ this list in the same session whenever such a choice is made.
     cheap; other companies unchanged (cheap 53.8 / 55.2); expensive
     51.2%, too_hard 48.1%. Today: cheap 92, fair 891, expensive 791,
     too_hard 733, no_value 593 (valued 2,507). Data pushed to R2.
+36. Fixes 2026-12-06 evening (user: "fix everything that can be fixed"):
+    FDIC capital 212 -> 230 of 241 US deposit-takers: small banks on the
+    community bank leverage ratio report CET1 = 0 -> RWA = assets x the
+    median RWA / assets of reporting banks < $10B that quarter (JUDGMENT,
+    `rwa_estimated`); a third "core name" pass without generic words
+    (`sector_models.core_key`, size check kept: AMAL, MCHB, FBIZ...);
+    `FDIC_ALIASES` SLM -> Sallie Mae Bank, BFH -> Comenity banks, HTH ->
+    PlainsCapital; SEC "\ CA" suffix and "C & F" fixed in `bank_key`. Not
+    matched 11 (foreign groups, AMP / NNI with a small bank, odd ones) =
+    correct. `analysis.fill_parent_equity` also fills total liabilities =
+    liabilities_and_equity (new line item, us-gaap LiabilitiesAndStock
+    holdersEquity / ifrs EquityAndLiabilities) - equity incl. minority
+    (Rayonier: 29% -> equity REIT); 48 still missing (mostly IFRS: the
+    ifrs concept is not collected yet). `config/sector_overrides.csv`
+    (hand-checked; Safehold = equity REIT, ground leases). Interim run
+    `interim_d20261207` (22 6-Ks, NTB dropped: wrong document; actual
+    $0.072, state records $0.144): stale foreign filers 25 -> 20; NOTE
+    `interim.build()` must get ALL run names (`["interim"] +
+    state claude.interim_runs`), a bare build() keeps only the first run.
+    Tests 90. BACKTEST control rerun with these fixes (v4.2 run kept as
+    bt_valuations_v42a): cheap 57.1% / 59.0% (12 / 24 m), cheap A 59.8 /
+    62.6, banks cheap 69% / 70% (n 1,740), expensive 51.1%, too_hard
+    48.1% — unchanged picture. Today: cheap 92, fair 893, expensive 789,
+    too_hard 733, no_value 593 (valued 2,507). Data pushed to R2.
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).
@@ -440,7 +464,7 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (87 pass) and `python -m scanner analyze`
+5. Check: `python -m pytest -q` (90 pass) and `python -m scanner analyze`
    (last run 2026-12-02: "Valued 2522 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on

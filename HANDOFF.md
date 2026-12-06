@@ -45,59 +45,93 @@ python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions 
 - EODHD key is in the env (`SCANNER_EODHD_API_KEY`); `scanner/sources/eodhd.py`
   masks the token in every error; limiter 800 calls/min.
 
-## 2. Where we stand (2026-12-06) — the ONE summary, START HERE
+## 2. Where we stand (2026-12-06 evening) — the ONE summary, START HERE
+
+Hebrew version for the user: `docs/open_items_he.md` (same content). When
+the user asks "what is open": show section 2c (open now, with the
+proposals) and 2d (future), in Hebrew, short.
 
 ### 2a. Done (short)
-- 2026-12-02 / 03: valuation method ("the Torah") from Buffett / Munger's
-  own writings, approved and built; v3.1-v3.4, v4.0 ("how Buffett
-  selects"), v4.1 (a model per sector, 2026-12-04) approved and built.
-- 2026-12-06: **v4.2 approved and built** (user: "approve the proposals,
-  do all that is free"), CLAUDE.md item 35: equity REITs get no "cheap"
-  call; bank moat 0-5; better FDIC matching (153 -> 212 of 241 US
-  deposit-takers); P&C combined ratio fallback (14 -> 45 of 60);
-  classification fixes (AMT / OUT / WY / VICI equity REITs, bitcoin
-  miners not lenders, CME / ICE general DCF); over-priced study (control
-  only); stage 4 plan written (`docs/stage4_plan_he.md`).
-- Backtest v4.2 (control, 2012-2024; v4.1 kept as bt_valuations_v41b):
-  all cheap 57.0% / 59.0% (12 / 24 m; v4.1 56.1 / 57.6), cheap A 59.9 /
-  62.7 (58.2 / 60.2); sector companies cheap 68.5% / 72.5% (63.2 /
-  64.7); banks cheap 69% / 70% (n 1.7k), insurers 74% / 82%, utilities
-  53% / 63%; other companies unchanged (53.8 / 55.2); expensive 51.2%,
-  too_hard 48.1%. Today: cheap 92, fair 891, expensive 791, too_hard
-  733, no_value 593. Data pushed to R2 (2026-12-06).
+- Method ("the Torah", `docs/valuation_method.md`) v3.0-v4.2 approved and
+  built: owner-earnings DCF, full equity bridge, quality, scenarios /
+  certainty / decision, checks, a model per sector (v4.1), v4.2.
+- v4.2 (2026-12-06, CLAUDE.md item 35): no "cheap" for equity REITs; bank
+  moat 0-5; FDIC name matching; P&C combined-ratio fallback (14 -> 45 of
+  60); classification fixes (AMT / OUT / WY / VICI, bitcoin miners, CME /
+  ICE); over-priced study (control only); stage 4 plan
+  (`docs/stage4_plan_he.md`). Backtest v4.2: cheap 57.0% / 59.0% (12 /
+  24 m), cheap A 59.9 / 62.7, banks cheap 69%, insurers 74% / 82%;
+  expensive 51.2% (no edge), too_hard 48.1%.
+- Same day, later (user: "fix everything that can be fixed"), CLAUDE.md
+  item 36: FDIC capital 212 -> 230 of 241 US deposit-takers (small banks
+  on the community bank leverage ratio report no CET1 -> RWA estimated;
+  a "core name" pass; aliases SLM / BFH / HTH; "\ CA" suffix and "&" in
+  names); total liabilities = (liabilities + equity) - equity when the
+  Liabilities tag is missing (Rayonier); `config/sector_overrides.csv`
+  (Safehold = equity REIT); RYN and SAFE are now equity REITs (fair, no
+  cheap call for REITs); paid interim run `interim_d20261207` (22 6-Ks,
+  actual $0.072): stale foreign filers 25 -> 20. Tests 90 pass.
+- Explained to the user: the model is "strict" (median value ~30% under
+  the price) by design — Buffett-style assumptions (WACC ~9%, growth <= 3%,
+  excess returns fade) give ~13-20x profit vs a market at ~25x. Not a
+  bug: "cheap" works in the backtest, "expensive" is information only.
+- Backtest control rerun with the item-36 fixes (v4.2 run kept as
+  `bt_valuations_v42a`): cheap 57.1% / 59.0%, cheap A 59.8 / 62.6, banks
+  cheap 69%, expensive 51.1%, too_hard 48.1% — unchanged. Data pushed to
+  R2 (2026-12-06 evening).
 
-### 2b. NEXT — decisions for the user
-1. Stage 4 (technical) plan: `docs/stage4_plan_he.md`, 4 decisions
-   (horizons, "today" = next close, which ETFs, flag only vs re-rank).
-2. Over-priced study: "share issuance + asset growth both in the worst
-   fifth" beat the median only 47.6% / 44.9% (stable) -> could become a
-   warning (information) — needs the user's OK. No short signal.
-3. Stale foreign filers: 25 left; interim 6-Ks found for 23 (set
-   `interim_check_d20261206`); extraction ~$0.10 Claude -> needs OK
-   (`python -m scanner interim run/build` on that set).
+### 2c. OPEN NOW — with proposals for the next session
+1. **Stage 4 (technical) plan** — 4 decisions in `docs/stage4_plan_he.md`.
+   Proposal: horizons as listed; "today" = next close (real time in
+   TradingView); ETFs SPY QQQ DIA IWM + 11 sector SPDRs + SMH XBI KRE;
+   agreement shown as a flag only until the backtest shows value. Then
+   build (~3 days, free).
+2. **Warning "share issuance + asset growth"** (over-priced study: both
+   in the worst fifth beat the median only 47.6% / 44.9%, stable before
+   and after 2019). Proposal: add as an information warning (no value or
+   certainty change), check it in the backtest. Needs the user's OK.
+3. **20 stale foreign filers** — each a special case. Proposals (mostly
+   free): TIMB extraction has no prior-year year-to-date -> retry with a
+   prompt asking for the comparison column (~$0.01); WSE 12-month report
+   to March 2026 = a fiscal year, should be used as FY (code: months 12
+   handling); BBUC / HSLV changed fiscal year (period mapping); CGAU
+   annual 2024 / 2025 missing (check its 20-F XBRL instance); NTB: the
+   6-K picked was CIBC Caribbean's, find Butterfield's own; TGS / ELPC /
+   ATHM / LKFT / SLGL / XNDU / AZUL / EMBJ / HUBG / TJGC: look at why
+   (not found / months 0 / not newer); ASR, BEPC, IVA, NFGC, CSHR, RZLV
+   rejected by the checks (justified, leave).
+4. **48 companies without total liabilities** (46 general, mostly IFRS:
+   SU, ERIC, WPP, VOD, TTE, SNY, BTI, EPD, PAA, CCJ...). Proposal: add
+   `ifrs-full:EquityAndLiabilities` (and check EPD / PAA tags) to the
+   collected SEC concepts (`config/sec_concepts.yaml`), re-collect SEC
+   (free, ~15 min), then the item-36 fallback fills them.
+5. **Rayonier D&A missing** (company-specific tag; `xbrl_instance` reads
+   only us-gaap / ifrs). Proposal: for companies with no D&A, read the
+   company's own D&A / depletion tag from the filing instance (free).
+6. **P&C combined ratio**: slightly high for the 31 fallback insurers
+   (corporate costs inside), 15 unknown. Proposal: leave (certainty
+   effect only near 100%) or subtract a corporate-expense tag where
+   tagged — check first how many cross 100% because of it.
+7. Add to the CONTROL CHECKLIST (done in item 36): CBLR RWA density =
+   median RWA / assets of reporting banks < $10B the same quarter.
 
-### 2c. Everything else still open
+### 2d. OPEN — FUTURE (later stages / after budgets reset)
 **January Claude budget (~$7.5-11):** decision 7 (~$4: insurance
 receivables vs contingent accruals at PG&E, long-term part of
 settlements at Chemours; re-read with `contingent.py`); KPI history for
-moat condition 4 and REIT occupancy (~$3.5-7): 10 years of annual
-reports, test 30 companies first; code: `kpi.py` action `history` ->
-table `kpi_history`; then `python -m scanner snapshot` + commit. With
-occupancy + refinancing at today's rates, REITs may get "cheap" again
-(backtest first).
-**Known limits:** RYN (no tags) and SAFE still mortgage REITs; no
-property type for REITs; FDIC capital only for US banks matched by
-name (29 of 241 not matched); combined ratio slightly high (corporate
-costs inside), 15 P&C still unknown; BDC model leans on reported NAV;
-Honda / Stellantis too_hard (decided); First Republic not in the
-backtest; no past consensus / contingent data in the backtest; control
-checklist items 1-35 in CLAUDE.md.
-**Later (each only with the user's OK):** stage 4 technical; stage 5
-macro (consensus before 2019 has no source); stage 6 website; stage 7
-automation, branch protection, Yahoo from GitHub risk; stage 8 paper
-trading.
+moat condition 4 and REIT occupancy (~$3.5-7; test 30 first; `kpi.py`
+action `history` -> `kpi_history`) + refinancing at today's rates ->
+backtest whether REITs may get "cheap" again.
+**Stages (each only with the user's OK):** 4 technical; 5 news / macro
+(consensus before 2019 has no source); 6 website; 7 automation,
+Telegram, branch protection, Yahoo-from-GitHub risk; 8 paper trading.
+**Known limits:** strict model (median ~-30%); backtest has no past
+consensus / contingent data; Honda / Stellantis too_hard (decided);
+First Republic not in the backtest; property type for REITs unknown;
+control checklist items 1-36 in CLAUDE.md.
 **Reminders:** cancel EODHD Fundamentals by 2027-01-02; Claude budget
-~$2.2 left for December (nothing paid used on 2026-12-06).
+December ~$2.1 left (this session spent ~$0.07; `state.json` claude
+spend had been empty and now records $0.144 = estimate x2).
 
 ## 4. Paid services
 | Service | Status | Cost |
