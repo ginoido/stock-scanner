@@ -4,13 +4,13 @@ Read this first in every new session. It holds what was agreed with the user,
 where the work stands, and what comes next.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v4.1, 2026-12-04) is the system's valuation
+`docs/valuation_method.md` (v4.2, 2026-12-06) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
-material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1-v3.3 the same day; v3.4 decisions and v4.0 "how Buffett selects" 2026-12-03; v4.1 sector models 2026-12-04).** Build in the order of its
+material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1-v3.3 the same day; v3.4 decisions and v4.0 "how Buffett selects" 2026-12-03; v4.1 sector models 2026-12-04; v4.2 2026-12-06).** Build in the order of its
 part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 
 ## CONTROL CHECKLIST — to verify in the method's control step (part 7.6)
@@ -354,6 +354,49 @@ this list in the same session whenever such a choice is made.
     OK): occupancy trend (KPI, January budget), refinancing at today's
     rates for the next maturities, property-type risk (needs property
     type data), or no "cheap" call for REITs until then (certainty).
+35. v4.2 (approved 2026-12-06, user: "approve the proposals, do all that
+    is free"). (a) Equity REITs get no "cheap" call (`decision.decide`,
+    reason "no cheap call for REITs until occupancy / refinancing data")
+    — today CPT, DEI, GLPI, VICI held. (b) Bank moat 0-5
+    (`sector_models.bank_moat`, column bank_moat_score; drives the
+    excess-ROE fade and the "wonderful" relief for lenders): ROE > today's
+    Ke in >= 80% of years since 2009 (>= 5), ROE sd < 4 pts, 3-y deposit
+    cost in the cheapest third, 3-y efficiency ratio in the best third,
+    cycle loss rate <= median; judgment: thirds are cross-sectional each
+    month; today's Ke for all past years. Today: 0 102, 1 92, 2 91, 3 37,
+    4 11, 5 4. (c) FDIC matching by `bank_key` (abbreviations, word order)
+    per holding company, banks' assets 30-115% of the company's, one
+    holding company of the name must fit (0.85-1.1 if several): US
+    deposit-takers with FDIC capital 153 -> 212 of 241; foreign groups
+    with a small US bank (TD, RY, HSBC, SAN, BCS, UBS...) no longer get
+    excess capital (correct: group capital is not the US sub's). (d) P&C
+    combined ratio fallback = (BenefitsLossesAndExpenses - interest) /
+    premiums when premiums >= 70% of revenue (new line item
+    benefits_losses_expenses; re-collected today + backtest): known 14 ->
+    45 of 60; > 100%: 13 (LMND, CNA, HMN, HIPO, WTM, AIZ, MCY...);
+    slightly high (corporate costs inside). (e) Classification fixes found
+    in the hand check: towers / billboards / timber / gaming REITs (AMT,
+    OUT, WY, VICI) were "mortgage REITs" -> equity REIT when D&A > 1% of
+    assets or liabilities < 60% (`PROPERTY_DA_MIN`); still mortgage: RYN
+    (no tags), SAFE (ground leases, 66% levered); bitcoin miners (WULF,
+    CIFR, CORZ, HUT, KEEL) were lenders through convertible debt -> high
+    liabilities count only with D&A <= 1.05% of assets
+    (`LENDER_DA_MAX`); exchanges CME / ICE (Yahoo industry "Financial Data
+    & Stock Exchanges": members' margin is not their debt) -> general DCF.
+    (f) Over-priced study (`scanner/overpriced_study.py`, `python -m
+    scanner overpriced-study`, CONTROL ONLY, non-financials 2012-2024,
+    145k rows): expensive beats the median 52.2% (no edge). Worst fifth vs
+    best fifth (12 m): net share issuance 49.0 vs 54.4 (24 m 47.1 vs
+    55.2) = the clearest signal; asset growth 49.7 vs 51.7; accruals and
+    low gross profitability point the OPPOSITE way (53.5 / 52.4 for the
+    "bad" fifth) in this period. Issuance AND asset growth both in the
+    worst fifth: all stocks 47.6% / 44.9% (stable: 47.1 before 2019, 48.0
+    after); expensive + both 46.7% / 44.5% but unstable (52.7% before
+    2019, 41.1% after; by year 18-63%). Conclusion: still no reliable
+    short signal; "issuance + asset growth" could become a warning (needs
+    the user's OK). (g) Stale foreign filers: 25 left (not 54); free SEC
+    search found interim 6-Ks for 23 (set `interim_check_d20261206`);
+    extraction costs ~$0.10 (Claude) -> needs the user's OK.
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).
@@ -389,7 +432,7 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (84 pass) and `python -m scanner analyze`
+5. Check: `python -m pytest -q` (87 pass) and `python -m scanner analyze`
    (last run 2026-12-02: "Valued 2522 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on

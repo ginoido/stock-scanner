@@ -56,6 +56,8 @@ LOSS_RATE_YEARS = 5           # minimum years for a through-the-cycle loss rate
 LOSS_BAD = 1.5                # bad case: credit losses x 1.5
 ROE_CLIP = (0.0, 0.25)
 TAX = 0.21
+PROPERTY_DA_MIN = 0.01    # a REIT depreciating > 1% of assets a year owns property
+LENDER_DA_MAX = 0.0105    # liabilities > 80% make a lender only below this D&A / assets
 INS_PREMIUM_SHARE = 0.70   # combined-ratio fallback only when premiums are >= 70% of revenue
 BDC_EXTRA_LOSS = 0.5          # expected further loss = half the unrealized depreciation
 BDC_NAV_FALL = -0.10          # NAV per share down > 10% in 3 years = certainty -10
@@ -78,16 +80,48 @@ def refine_sub_industry(s: pd.DataFrame) -> pd.Series:
     sub[(sub == "utility") & ~(reg > REGULATED_MIN) & ~(plant > UTILITY_PPE_MIN)] = "utility_merchant"
     re = pd.concat([col(s, "real_estate_net"), col(s, "ppe_net")], axis=1).max(axis=1)
     re_share = safe_div(re, assets)
-    levered = safe_div(col(s, "total_liabilities"), assets) > 0.7
-    sub[(sub == "reit") & ((re_share <= REIT_REAL_ESTATE_MIN) | (re_share.isna() & levered))] = "mortgage_reit"
+    lev = safe_div(col(s, "total_liabilities"), assets)
+    levered = lev > 0.7
+    # 2026-12-06: towers / billboards / timber / gaming REITs carry their
+    # property outside the real-estate and PP&E tags (AMT, OUT, WY, VICI were
+    # "mortgage REITs"); a property owner depreciates (D&A > 1% of assets) or
+    # is modestly levered (liabilities < 60% of assets); a mortgage REIT is
+    # neither
+    owner_like = (safe_div(col(s, "ttm_depreciation_amortization"), assets) > PROPERTY_DA_MIN) | (lev < 0.6)
+    sub[(sub == "reit") & ((re_share <= REIT_REAL_ESTATE_MIN) | (re_share.isna() & levered)) & ~owner_like] = \
+        "mortgage_reit"
     return sub
+
+
+def _is_exchange(s: pd.DataFrame) -> pd.Series:
+    """Exchanges / clearing houses (Yahoo industry "Financial Data & Stock
+    Exchanges"): CME, ICE. Brokers with the same SIC (StoneX, Marex) are not."""
+    if "exchange" not in _CACHE:
+        ok = store.has_table("yahoo_info") and store.has_table("universe")
+        if ok:
+            y = store.load_table("yahoo_info", columns=["ticker", "industry"])
+            u = store.load_table("universe", columns=["ticker", "cik"])
+            y = y[y["industry"].eq("Financial Data & Stock Exchanges")].merge(u, on="ticker")
+            _CACHE["exchange"] = set(y["cik"])
+        else:
+            _CACHE["exchange"] = set()
+    if "cik" not in s:
+        return pd.Series(False, index=s.index)
+    return s["cik"].isin(_CACHE["exchange"])
 
 
 def kind(s: pd.DataFrame) -> pd.Series:
     sub = s["sub_industry"]
     assets = col(s, "total_assets").where(col(s, "total_assets") > 0)
+    # 2026-12-06: high liabilities alone make a lender only for a business
+    # without real fixed assets (bitcoin miners with convertible debt:
+    # D&A > 1.05% of assets) and not for an exchange (its liabilities are
+    # members' margin, held for others: CME, ICE)
+    da_share = safe_div(col(s, "ttm_depreciation_amortization"), assets)
+    exchange = _is_exchange(s)
     lending = (col(s, "deposits").fillna(0) > 0) \
-        | (safe_div(col(s, "total_liabilities"), assets) > LENDER_LIABILITIES) \
+        | ((safe_div(col(s, "total_liabilities"), assets) > LENDER_LIABILITIES) & ~(da_share > LENDER_DA_MAX)
+           & ~exchange) \
         | (safe_div(col(s, "loans_net"), assets) > LENDER_LOANS)
     k = pd.Series("", index=s.index, dtype=object)
     k[sub.eq("utility")] = "utility_regulated"
