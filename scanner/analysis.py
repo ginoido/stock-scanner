@@ -431,6 +431,13 @@ def fill_parent_equity(fund: pd.DataFrame) -> pd.DataFrame:
     if "equity_incl_nci" in fund:
         alt = fund["equity_incl_nci"] - fund.get("minority_interest", pd.Series(0, index=fund.index)).fillna(0)
         fund["equity"] = fund["equity"].fillna(alt)
+    # 2026-12-07: filers that never tag total liabilities (Rayonier):
+    # liabilities = (liabilities + equity) - equity incl. minority
+    if "liabilities_and_equity" in fund and "total_liabilities" in fund:
+        eq = fund["equity_incl_nci"] if "equity_incl_nci" in fund else pd.Series(np.nan, index=fund.index)
+        eq = eq.fillna(fund["equity"] + fund.get("minority_interest", pd.Series(0, index=fund.index)).fillna(0))
+        alt = fund["liabilities_and_equity"] - eq
+        fund["total_liabilities"] = fund["total_liabilities"].fillna(alt.where(alt >= 0))
     return fund
 
 

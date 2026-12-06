@@ -197,6 +197,10 @@ total_liabilities:
   kind: stock
   unit: money
   concepts: [us-gaap:Liabilities, ifrs-full:Liabilities]
+liabilities_and_equity:
+  kind: stock
+  unit: money
+  concepts: [us-gaap:LiabilitiesAndStockholdersEquity, ifrs-full:EquityAndLiabilities]
 current_liabilities:
   kind: stock
   unit: money

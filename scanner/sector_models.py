@@ -90,7 +90,20 @@ def refine_sub_industry(s: pd.DataFrame) -> pd.Series:
     owner_like = (safe_div(col(s, "ttm_depreciation_amortization"), assets) > PROPERTY_DA_MIN) | (lev < 0.6)
     sub[(sub == "reit") & ((re_share <= REIT_REAL_ESTATE_MIN) | (re_share.isna() & levered)) & ~owner_like] = \
         "mortgage_reit"
+    # hand-checked exceptions the rules cannot see (config/sector_overrides.csv)
+    if "cik" in s:
+        ov = _overrides()
+        hit = s["cik"].map(ov)
+        sub = sub.where(hit.isna(), hit)
     return sub
+
+
+def _overrides() -> dict:
+    if "overrides" not in _CACHE:
+        from pathlib import Path
+        f = Path(__file__).resolve().parent.parent / "config" / "sector_overrides.csv"
+        _CACHE["overrides"] = pd.read_csv(f).set_index("cik")["sub_industry"].to_dict() if f.exists() else {}
+    return _CACHE["overrides"]
 
 
 def _is_exchange(s: pd.DataFrame) -> pd.Series:
@@ -306,11 +319,24 @@ def reit(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
 BANK_ABBREV = {"BCORP": "BANCORP", "BANCORPORATION": "BANCORP", "BANCSHARES": "BANCSHARES", "FINL": "FINANCIAL",
                "SVCS": "SERVICES", "SVC": "SERVICE", "SVS": "SERVICES", "NATL": "NATIONAL", "GRP": "GROUP",
                "BKG": "BANKING", "BK": "BANK", "CMNTY": "COMMUNITY", "FED": "FEDERAL", "SVGS": "SAVINGS",
-               "TR": "TRUST", "AMER": "AMERICA", "MHC": "", "INTRST": "INTERSTATE",
+               "TR": "TRUST", "AMER": "AMERICA", "BUS": "BUSINESS", "MHC": "", "INTRST": "INTERSTATE",
                "FLORIDA": "FL", "NEW YORK": "NY", "CALIFORNIA": "CA", "TEXAS": "TX", "PENNSYLVANIA": "PA"}
 BANK_NOISE = {"INC", "CORP", "CORPORATION", "CO", "COMPANY", "THE", "HOLDINGS", "HOLDING", "HLDGS", "HLDG", "GROUP",
               "LTD", "NA", "N", "A", "NATIONAL", "ASSOCIATION", "DE", "OF", "AND", "NEW", "SSB", "FSB"}
 FDIC_ASSET_RATIO = (0.3, 1.15)   # bank subsidiaries' assets / the company's total assets
+# words that say "a bank" rather than which bank: a third matching pass on
+# the rest ("AMALGAMATED FINANCIAL" = "AMALGAMATED BANK"; size check still applies)
+BANK_GENERIC = {"BANCORP", "BANCSHARES", "BANKSHARES", "FINANCIAL", "SERVICES", "BANK", "BANKING", "INVESTMENTS",
+                "BANCORPORATION", "BANC"}
+
+
+# hand-checked: the bank's name shares nothing with the company's (2026-12-07)
+FDIC_ALIASES = {"SLM": ["SALLIE MAE BANK"], "BREAD FINANCIAL": ["COMENITY BANK", "COMENITY CAPITAL BANK"],
+                "HILLTOP": ["PLAINSCAPITAL BANK"]}
+
+
+def core_key(key: str) -> str:
+    return " ".join(w for w in key.split() if w not in BANK_GENERIC)
 
 
 def bank_key(name: str) -> str:
@@ -319,7 +345,9 @@ def bank_key(name: str) -> str:
     CORP": abbreviations expanded, noise words dropped, words sorted."""
     import re
     n = re.sub(r"/[A-Z .]+/?", " ", str(name).upper())
+    n = re.sub(r"\\\s*[A-Z]{2}\s*$", " ", n)   # SEC state suffix "California BanCorp \ CA"
     n = n.replace("U S ", "US ").replace("U.S.", "US").replace("N.A.", " ").replace("&", " ")
+    n = re.sub(r"\s+", " ", n)
     n = re.sub(r"\b(?:[A-Z] )+[A-Z]\b", lambda m: m.group(0).replace(" ", ""), n)   # "F N B" -> "FNB"
     words = [BANK_ABBREV.get(w, w) for w in re.findall(r"[A-Z0-9]+", n)]
     return " ".join(sorted(w for w in words if w and w not in BANK_NOISE))
@@ -342,9 +370,18 @@ def _fdic_excess(s: pd.DataFrame, as_of: pd.Timestamp) -> pd.Series:
                                                           "rbc1aaj", "idt1cer"])
         f["key_bank"] = f["namefull"].map(bank_key)
         f["key_hc"] = f["namehcr"].fillna("").map(bank_key)
+        f["key_bank_core"] = f["key_bank"].map(core_key)
+        f["key_hc_core"] = f["key_hc"].map(core_key)
         f["t1"] = f["rbc1aaj"] / 100 * f["asset"] * 1e3
         f["rwa"] = safe_div(f["t1"], f["idt1cer"].where(f["idt1cer"] > 0) / 100)
         f["assets_usd"] = f["asset"] * 1e3
+        # 2026-12-07: small banks under the community bank leverage ratio
+        # (CBLR) report no risk-based ratio (CET1 = 0): RWA = assets x the
+        # median RWA / assets of reporting banks under $10B that quarter
+        small = f["rwa"].notna() & (f["assets_usd"] < 10e9)
+        dens = safe_div(f["rwa"], f["assets_usd"]).where(small).groupby(f["repdte"]).transform("median")
+        f["rwa_estimated"] = f["rwa"].isna() & f["t1"].notna()
+        f["rwa"] = f["rwa"].fillna(f["assets_usd"] * dens)
         hc_id = pd.to_numeric(f["rssdhcr"], errors="coerce")
         f["owner"] = hc_id.where(hc_id > 0, -pd.to_numeric(f["cert"], errors="coerce"))
         _CACHE["fdic"] = f
@@ -357,6 +394,9 @@ def _fdic_excess(s: pd.DataFrame, as_of: pd.Timestamp) -> pd.Series:
     cols = ["t1", "rwa", "assets_usd"]
     by_hc = f[f["key_hc"] != ""].groupby(["key_hc", "owner"])[cols].sum(min_count=1)
     by_bank = f.groupby(["key_bank", "owner"])[cols].sum(min_count=1)
+    by_core = pd.concat([f[f["key_hc_core"] != ""].groupby(["key_hc_core", "owner"])[cols].sum(min_count=1),
+                         f[f["key_bank_core"] != ""].groupby(["key_bank_core", "owner"])[cols].sum(min_count=1)])
+    by_core = by_core[~by_core.index.duplicated()]
     keys = s["name"].fillna("").map(bank_key)
     assets = col(s, "total_assets")
     lo, hi = FDIC_ASSET_RATIO
@@ -364,10 +404,14 @@ def _fdic_excess(s: pd.DataFrame, as_of: pd.Timestamp) -> pd.Series:
         if not key or not (assets[idx] > 0):
             continue
         row = None
-        for table in (by_hc, by_bank):
-            if key not in table.index.get_level_values(0):
+        if key in FDIC_ALIASES:
+            hit = f[f["namefull"].isin(FDIC_ALIASES[key])]
+            if len(hit) and lo <= hit["assets_usd"].sum() / assets[idx] <= hi:
+                row = hit[cols].sum(min_count=1)
+        for table, k in () if row is not None else ((by_hc, key), (by_bank, key), (by_core, core_key(key))):
+            if not k or k not in table.index.get_level_values(0):
                 continue
-            cand = table.loc[key]
+            cand = table.loc[k]
             ratio = cand["assets_usd"] / assets[idx]
             fit = cand[(ratio >= lo) & (ratio <= hi)]
             if len(fit) > 1:             # several of that name: the one close in size, if only one is

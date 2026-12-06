@@ -73,3 +73,26 @@ def test_bank_moat_points():
     s = pd.DataFrame({"cik": [1, 2, 3]})
     pts = bank_moat(s, y, pd.Series([0.10, 0.10, 0.10]), pd.Series([0.003, 0.01, 0.005]))
     assert list(pts) == [5, 1, 2]   # 2: steady ROE only; 3: steady + median loss rate
+
+
+def test_bank_key_state_suffix_and_ampersand():
+    from scanner.sector_models import bank_key, core_key
+    assert bank_key("California BanCorp \\ CA") == bank_key("CALIFORNIA BCORP")
+    assert bank_key("C & F FINANCIAL CORP") == bank_key("C&F FINANCIAL CORP")
+    assert core_key(bank_key("Amalgamated Financial Corp.")) == core_key(bank_key("AMALGAMATED BANK"))
+
+
+def test_liabilities_from_liabilities_and_equity():
+    import pandas as pd
+    from scanner.analysis import fill_parent_equity
+    f = pd.DataFrame({"equity": [5.0], "equity_incl_nci": [5.3], "total_liabilities": [float("nan")],
+                      "liabilities_and_equity": [7.5]})
+    assert abs(fill_parent_equity(f)["total_liabilities"].iloc[0] - 2.2) < 1e-9
+
+
+def test_sector_override_safehold():
+    import pandas as pd
+    from scanner.sector_models import refine_sub_industry
+    s = pd.DataFrame({"cik": [1095651], "sub_industry": ["reit"], "total_assets": [7.7e9],
+                      "total_liabilities": [5.0e9], "ttm_depreciation_amortization": [7.7e6]})
+    assert refine_sub_industry(s).iloc[0] == "reit"
