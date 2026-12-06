@@ -43,3 +43,9 @@ def test_reverse_solver_finds_the_input():
     assert abs(100 * (1 + x.iloc[0]) ** 3 - 50) < 1e-3
     assert np.isnan(x.iloc[1]) and note.iloc[1] == "above_range"
     assert np.isnan(x.iloc[2]) and note.iloc[2] == "below_range"
+
+
+def test_reit_gets_no_cheap_call():
+    out = decision.run(_row(sub_industry="reit", sector_kind="reit_equity"), set()).iloc[0]
+    assert out["decision"] == "fair" and not out["actionable"]
+    assert "REIT" in out["decision_reason"]

@@ -512,6 +512,10 @@ other_underwriting_expense:
   kind: flow
   unit: money
   concepts: [us-gaap:OtherUnderwritingExpense, us-gaap:GeneralInsuranceExpense]
+benefits_losses_expenses:   # total benefits, losses and expenses: combined-ratio fallback (P&C)
+  kind: flow
+  unit: money
+  concepts: [us-gaap:BenefitsLossesAndExpenses]
 premiums_written:
   kind: flow
   unit: money

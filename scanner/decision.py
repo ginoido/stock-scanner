@@ -20,6 +20,8 @@ Decision table (step 9):
 plus: a cheap call that would lose > 40% of the price in the bad case
 needs grade A ("never lose money"); a great business with moat 4-5 gets
 5 points less margin of safety ("wonderful business at a fair price").
+v4.2: equity REITs never get "cheap" (shown as fair with the reason)
+until occupancy / refinancing data exist.
 """
 from __future__ import annotations
 
@@ -96,7 +98,8 @@ def decide(s: pd.DataFrame) -> pd.DataFrame:
     price = s["market_cap"]
     wv, bad, good = col(s, "fair_value_weighted"), s["fair_value_low"], s["fair_value_high"]
     grade = col(s, "certainty_grade")
-    wonderful = col(s, "business_type").eq("great") & (col(s, "moat_score") >= 4)
+    moat = col(s, "bank_moat_score").fillna(col(s, "moat_score"))   # lenders: their own moat score (2026-12-06)
+    wonderful = col(s, "business_type").eq("great") & (moat >= 4)
     cheap_k = grade.map(CHEAP) + np.where(wonderful, 0.05, 0.0)
     dear_k = grade.map(DEAR)
     cheap = (price <= wv * cheap_k) & ((grade != "C") | (price <= bad))
@@ -104,14 +107,21 @@ def decide(s: pd.DataFrame) -> pd.DataFrame:
     big_loss = bad < 0.6 * price
     cheap_blocked = cheap & big_loss & (grade != "A")
     cheap = cheap & ~cheap_blocked
+    # v4.2 (user 2026-12-06): equity REITs get no "cheap" call until
+    # occupancy / refinancing data exist (backtest: cheap REITs beat the
+    # median only 44%: malls / offices in decline look cheap on AFFO)
+    reit_held = cheap & col(s, "sector_kind").fillna("").eq("reit_equity") if "sector_kind" in s \
+        else pd.Series(False, index=s.index)
+    cheap = cheap & ~reit_held
     dear = (price >= wv * dear_k) & (price > good)
     out = pd.DataFrame(index=s.index)
     out["decision"] = np.select([wv.isna(), grade.eq("D"), cheap, dear], ["no_value", "too_hard", "cheap", "expensive"],
                                 "fair")
     out["decision_reason"] = np.select(
-        [wv.isna(), grade.eq("D"), cheap, dear, cheap_blocked],
+        [wv.isna(), grade.eq("D"), cheap, dear, cheap_blocked, reit_held],
         ["no fair value", "certainty grade D", "price below the required margin of safety",
-         "price far above value and above the good case (information only, not a short signal: v3.4)", "cheap but the bad case loses > 40% (needs grade A)"],
+         "price far above value and above the good case (information only, not a short signal: v3.4)", "cheap but the bad case loses > 40% (needs grade A)",
+         "below value, but no cheap call for REITs until occupancy / refinancing data (v4.2)"],
         "inside the margin of safety band")
     out["margin_of_safety"] = 1 - safe_div(price, wv)
     # method v3.4 (user 2026-12-03): only "cheap" is a call to act on;

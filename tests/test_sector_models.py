@@ -49,3 +49,27 @@ def test_refine_and_kind():
     k = SM.kind(s)
     assert list(k) == ["utility_regulated", "", "reit_equity", "lender", "lender", "", "lender",
                        "insurer_pc", "bdc", ""]
+
+
+def test_bank_key_survives_fdic_abbreviations():
+    from scanner.sector_models import bank_key
+    assert bank_key("FIFTH THIRD BANCORP") == bank_key("FIFTH THIRD BCORP")
+    assert bank_key("SCHWAB CHARLES CORP") == bank_key("CHARLES SCHWAB CORP THE")
+    assert bank_key("FNB CORP/PA/") == bank_key("F N B CORP")
+    assert bank_key("KEYCORP /NEW/") == bank_key("KEYCORP")
+
+
+def test_bank_moat_points():
+    import pandas as pd
+    from scanner.sector_models import bank_moat
+    years = pd.date_range("2012-12-31", periods=10, freq="YE")
+    rows = []
+    for cik, ni, dep_cost, eff in [(1, 15.0, 0.005, 0.5), (2, 5.0, 0.03, 0.8), (3, 9.0, 0.02, 0.65)]:
+        for d in years:
+            rows.append({"cik": cik, "period_end": d, "equity": 100.0, "ttm_net_income": ni, "deposits": 1000.0,
+                         "ttm_bank_interest_expense_deposits": dep_cost * 1000, "ttm_noninterest_expense": eff * 50,
+                         "ttm_net_interest_income": 40.0, "ttm_noninterest_income": 10.0})
+    y = pd.DataFrame(rows)
+    s = pd.DataFrame({"cik": [1, 2, 3]})
+    pts = bank_moat(s, y, pd.Series([0.10, 0.10, 0.10]), pd.Series([0.003, 0.01, 0.005]))
+    assert list(pts) == [5, 1, 2]   # 2: steady ROE only; 3: steady + median loss rate

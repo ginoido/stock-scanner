@@ -56,6 +56,7 @@ LOSS_RATE_YEARS = 5           # minimum years for a through-the-cycle loss rate
 LOSS_BAD = 1.5                # bad case: credit losses x 1.5
 ROE_CLIP = (0.0, 0.25)
 TAX = 0.21
+INS_PREMIUM_SHARE = 0.70   # combined-ratio fallback only when premiums are >= 70% of revenue
 BDC_EXTRA_LOSS = 0.5          # expected further loss = half the unrealized depreciation
 BDC_NAV_FALL = -0.10          # NAV per share down > 10% in 3 years = certainty -10
 
@@ -268,40 +269,112 @@ def reit(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
 
 # ---------------------------------------------------------------- lenders (banks)
 
+BANK_ABBREV = {"BCORP": "BANCORP", "BANCORPORATION": "BANCORP", "BANCSHARES": "BANCSHARES", "FINL": "FINANCIAL",
+               "SVCS": "SERVICES", "SVC": "SERVICE", "SVS": "SERVICES", "NATL": "NATIONAL", "GRP": "GROUP",
+               "BKG": "BANKING", "BK": "BANK", "CMNTY": "COMMUNITY", "FED": "FEDERAL", "SVGS": "SAVINGS",
+               "TR": "TRUST", "AMER": "AMERICA", "MHC": "", "INTRST": "INTERSTATE",
+               "FLORIDA": "FL", "NEW YORK": "NY", "CALIFORNIA": "CA", "TEXAS": "TX", "PENNSYLVANIA": "PA"}
+BANK_NOISE = {"INC", "CORP", "CORPORATION", "CO", "COMPANY", "THE", "HOLDINGS", "HOLDING", "HLDGS", "HLDG", "GROUP",
+              "LTD", "NA", "N", "A", "NATIONAL", "ASSOCIATION", "DE", "OF", "AND", "NEW", "SSB", "FSB"}
+FDIC_ASSET_RATIO = (0.3, 1.15)   # bank subsidiaries' assets / the company's total assets
+
+
+def bank_key(name: str) -> str:
+    """Name key that survives FDIC abbreviations ("FIFTH THIRD BCORP", "PNC FINL
+    SERVICES GROUP INC", "CHARLES SCHWAB CORP THE") and SEC's "SCHWAB CHARLES
+    CORP": abbreviations expanded, noise words dropped, words sorted."""
+    import re
+    n = re.sub(r"/[A-Z .]+/?", " ", str(name).upper())
+    n = n.replace("U S ", "US ").replace("U.S.", "US").replace("N.A.", " ").replace("&", " ")
+    n = re.sub(r"\b(?:[A-Z] )+[A-Z]\b", lambda m: m.group(0).replace(" ", ""), n)   # "F N B" -> "FNB"
+    words = [BANK_ABBREV.get(w, w) for w in re.findall(r"[A-Z0-9]+", n)]
+    return " ".join(sorted(w for w in words if w and w not in BANK_NOISE))
+
+
 def _fdic_excess(s: pd.DataFrame, as_of: pd.Timestamp) -> pd.Series:
     """Tier 1 capital above 10.5% of risk-weighted assets, summed over the
     company's US bank subsidiaries (FDIC call reports, public 45 days after
     the quarter). Tier 1 = leverage ratio x assets; RWA = Tier 1 / CET1
-    ratio (CET1 ~ Tier 1 for most banks)."""
+    ratio (CET1 ~ Tier 1 for most banks).
+    Matching (2026-12-06): holding-company name, else bank name, by
+    `bank_key`, per holding company (rssdhcr); the banks' assets must be
+    30-115% of the company's total assets, and exactly one holding company
+    of that name may fit (three "First Bancorp"s of different sizes are
+    told apart; foreign groups with a small US bank get none)."""
     if not store.has_table("fdic_financials"):
         return pd.Series(np.nan, index=s.index)
     if "fdic" not in _CACHE:
-        from .sources.sec import clean_name
-        f = store.load_table("fdic_financials", columns=["namefull", "namehcr", "repdte", "asset",
+        f = store.load_table("fdic_financials", columns=["namefull", "namehcr", "rssdhcr", "cert", "repdte", "asset",
                                                           "rbc1aaj", "idt1cer"])
-        f["key_bank"] = f["namefull"].map(clean_name)
-        f["key_hc"] = f["namehcr"].fillna("").map(clean_name)
+        f["key_bank"] = f["namefull"].map(bank_key)
+        f["key_hc"] = f["namehcr"].fillna("").map(bank_key)
         f["t1"] = f["rbc1aaj"] / 100 * f["asset"] * 1e3
         f["rwa"] = safe_div(f["t1"], f["idt1cer"].where(f["idt1cer"] > 0) / 100)
+        f["assets_usd"] = f["asset"] * 1e3
+        hc_id = pd.to_numeric(f["rssdhcr"], errors="coerce")
+        f["owner"] = hc_id.where(hc_id > 0, -pd.to_numeric(f["cert"], errors="coerce"))
         _CACHE["fdic"] = f
-        _CACHE["clean"] = clean_name
-    f, clean_name = _CACHE["fdic"], _CACHE["clean"]
+    f = _CACHE["fdic"]
     f = f[f["repdte"] + pd.Timedelta(days=45) <= as_of]
     f = f[f["repdte"] == f["repdte"].max()] if len(f) else f
     out = pd.Series(np.nan, index=s.index)
     if f.empty:
         return out
-    by_hc = f.groupby("key_hc")[["t1", "rwa"]].sum(min_count=1)
-    by_bank = f.groupby("key_bank")[["t1", "rwa"]].sum(min_count=1)
-    keys = s["name"].fillna("").map(clean_name)
+    cols = ["t1", "rwa", "assets_usd"]
+    by_hc = f[f["key_hc"] != ""].groupby(["key_hc", "owner"])[cols].sum(min_count=1)
+    by_bank = f.groupby(["key_bank", "owner"])[cols].sum(min_count=1)
+    keys = s["name"].fillna("").map(bank_key)
+    assets = col(s, "total_assets")
+    lo, hi = FDIC_ASSET_RATIO
     for idx, key in keys.items():
-        if not key:
+        if not key or not (assets[idx] > 0):
             continue
-        row = by_hc.loc[key] if key in by_hc.index else (by_bank.loc[key] if key in by_bank.index else None)
+        row = None
+        for table in (by_hc, by_bank):
+            if key not in table.index.get_level_values(0):
+                continue
+            cand = table.loc[key]
+            ratio = cand["assets_usd"] / assets[idx]
+            fit = cand[(ratio >= lo) & (ratio <= hi)]
+            if len(fit) > 1:             # several of that name: the one close in size, if only one is
+                fit = fit[(ratio[fit.index] >= 0.85) & (ratio[fit.index] <= 1.1)]
+            if len(fit) == 1:            # exactly one owner of that name fits the size
+                row = fit.iloc[0]
+                break
         if row is None or pd.isna(row["t1"]) or pd.isna(row["rwa"]):
             continue
         out[idx] = max(0.0, row["t1"] - CET1_TARGET * row["rwa"])
     return out
+
+
+def bank_moat(s: pd.DataFrame, y: pd.DataFrame, ke: pd.Series, loss_rate: pd.Series) -> pd.Series:
+    """Moat score 0-5 for lenders (2026-12-06; the ROIC-based score means
+    little for banks). One point each: ROE above today's cost of equity in
+    >= 80% of the years since 2009 (>= 5 years); ROE steady (standard
+    deviation < 4 pts); cheap deposits (3-y median cost of deposits in the
+    cheapest third of lenders); low costs (3-y median efficiency ratio =
+    non-interest expense / (net interest + non-interest income) in the best
+    third); through-the-cycle loss rate at or below the lenders' median.
+    Missing data = no point."""
+    eq_y = col(y, "equity").where(col(y, "equity") > 0)
+    y = y.assign(roe_y=safe_div(col(y, "ttm_net_income"), eq_y),
+                 dep_cost=safe_div(col(y, "ttm_bank_interest_expense_deposits"),
+                                   col(y, "deposits").where(col(y, "deposits") > 0)),
+                 eff=safe_div(col(y, "ttm_noninterest_expense"),
+                              (col(y, "ttm_net_interest_income") + col(y, "ttm_noninterest_income").fillna(0))
+                              .where(lambda v: v > 0)))
+    g = y.groupby("cik")
+    n = g["roe_y"].count()
+    ke_c = pd.Series(ke.values, index=s["cik"].values).groupby(level=0).first()
+    above = y.assign(k=y["cik"].map(ke_c)).pipe(lambda d: (d["roe_y"] > d["k"]).where(d["roe_y"].notna()))
+    share_above = above.groupby(y["cik"]).mean().where(n >= LOSS_RATE_YEARS)
+    sd = g["roe_y"].std().where(n >= LOSS_RATE_YEARS)
+    last3 = y[y["period_end"] > y["cik"].map(g["period_end"].max()) - pd.DateOffset(years=3)].groupby("cik")
+    dep, eff = _by_cik(s, last3["dep_cost"].median()), _by_cik(s, last3["eff"].median())
+    pts = (_by_cik(s, share_above) >= 0.8).astype(int) + (_by_cik(s, sd) < 0.04).astype(int)
+    pts += (dep <= dep.quantile(1 / 3)).astype(int) + (eff <= eff.quantile(1 / 3)).astype(int)
+    pts += (loss_rate <= loss_rate.median()).astype(int)
+    return pts
 
 
 def lender(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
@@ -331,7 +404,7 @@ def lender(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     g_long = min(0.03, rf)
     ke = s["cost_of_equity"] if ke is None else ke
 
-    moat = col(s, "moat_score").fillna(0)
+    moat = bank_moat(s, y, ke, loss_rate)
 
     def value(r, k):
         return excess + _faded_residual_income(req, r, k, moat, g_long)
@@ -340,6 +413,7 @@ def lender(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     ok = req > 0
     out = pd.DataFrame({f"sec_{c}": v.where(ok) for c, v in vals.items()})
     out["bank_loss_rate_cycle"] = loss_rate
+    out["bank_moat_score"] = moat
     out["bank_excess_capital"] = excess.where(excess > 0)
     out["bank_roe_norm"] = roe
     out["sec_earnings_norm"] = ni_norm
@@ -354,8 +428,15 @@ def insurer(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     y = _yearly(full, as_of, 6)
     prem = col(y, "ttm_premiums_earned").where(col(y, "ttm_premiums_earned") > 0)
     claims = col(y, "ttm_claims_pc").fillna(col(y, "ttm_claims_incurred"))
-    y = y.assign(loss_ratio=safe_div(claims, prem),
-                 combined=safe_div(claims + col(y, "ttm_dac_amortization") + col(y, "ttm_other_underwriting_expense"), prem),
+    combined = safe_div(claims + col(y, "ttm_dac_amortization") + col(y, "ttm_other_underwriting_expense"), prem)
+    # fallback (2026-12-06): total benefits, losses and expenses less interest,
+    # over premiums, when premiums are >= 70% of revenue (P&C only: the
+    # expenses then hold little else; corporate costs make it a bit high)
+    pc_y = y["cik"].isin(s.loc[s["sub_industry"].eq("insurance_property_casualty"), "cik"])
+    mostly_prem = safe_div(prem, col(y, "ttm_revenue")) >= INS_PREMIUM_SHARE
+    total_exp = col(y, "ttm_benefits_losses_expenses") - col(y, "ttm_interest_expense").fillna(0)
+    combined = combined.fillna(safe_div(total_exp, prem).where(pc_y & mostly_prem))
+    y = y.assign(loss_ratio=safe_div(claims, prem), combined=combined,
                  adverse=col(y, "ttm_claims_prior_years") > 0)
     recent = y[y["period_end"] > as_of - pd.DateOffset(years=5)]
     g = recent.groupby("cik")
