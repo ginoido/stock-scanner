@@ -35,6 +35,9 @@ FLOWS = ["revenue", "net_income", "operating_income", "pretax_income", "income_t
 STOCKS = ["cash", "equity", "total_assets", "total_liabilities", "current_assets",
           "current_liabilities", "ppe_net", "debt_current", "long_term_debt_noncurrent"]
 STALE_DAYS = 200
+# always positive in the annual XBRL; a minus copied from a cash-flow table
+# would break TTM = FY + YTD - prior YTD (2026-12-07)
+POSITIVE_FLOWS = {"depreciation_amortization", "capex"}
 
 SYSTEM = """You read an interim financial report or earnings release (form \
 6-K) of a foreign company and copy numbers exactly as printed. Rules:
@@ -311,6 +314,8 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
         d = store.load_table(f"{n}_set").merge(store.load_table(f"{n}_results"), on="accessionNumber")
         d = d[d["status"].eq("succeeded") & d["found"].fillna(False).astype(bool)]
         for r in d.to_dict("records"):
+            if "carve" in str(r.get("document", "")).lower():
+                continue   # another business's carve-out accounts (Butterfield / CIBC Caribbean)
             r = fix_signs(r)
             r["sector"] = sector.get(r["cik"])
             # the company's CURRENT reporting currency (it may have switched
@@ -380,6 +385,8 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
                         continue
                     if text and not in_text(val, text):
                         continue   # not found as printed in the report
+                    if field in POSITIVE_FLOWS:
+                        val = abs(float(val))   # printed with a minus in cash-flow statements (Equinor)
                     k = "stock" if field in STOCKS else f"flow_{period}"
                     rows.append((r["cik"], tax, concept, unit, float(val) * scale * conv[k],
                                  s_ if field in FLOWS else pd.NaT, e_, end.year, fp, "6-K",

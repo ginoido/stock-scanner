@@ -7,12 +7,14 @@
 revenue:
   kind: flow
   unit: money
+  pick: first_unless_partial
   concepts: [us-gaap:Revenues, us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax,
              us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax, us-gaap:SalesRevenueNet,
              us-gaap:SalesRevenueGoodsNet, us-gaap:SalesRevenueServicesNet, ifrs-full:Revenue, us-gaap:RevenuesNetOfInterestExpense, ifrs-full:RevenueFromContractsWithCustomers]
 cost_of_revenue:
   kind: flow
   unit: money
+  pick: first_unless_partial
   concepts: [us-gaap:CostOfRevenue, us-gaap:CostOfGoodsAndServicesSold, us-gaap:CostOfGoodsSold, ifrs-full:CostOfSales]
 gross_profit:
   kind: flow

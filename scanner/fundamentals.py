@@ -29,11 +29,12 @@ KEYS = ["cik", "item"]
 # leaves out (instances), foreign interim results read from 6-K text (interim),
 # IFRS lease payments from SEC's rendered cash-flow page (rpages)
 EXTRA_FACT_TABLES = ["sec_facts_interim", "sec_facts_instances", "sec_facts_rpages",
-                     "sec_facts_predecessors", "sec_facts_eodhd"]
+                     "sec_facts_predecessors", "sec_facts_eodhd", "sec_facts_custom_da"]
 FACT_COLUMNS = ["cik", "taxonomy", "concept", "unit", "val", "start", "end", "fp", "form", "filed"]
 # A value first published more than this many days after the period's own
 # report is not treated as known on the report date (strict point-in-time).
 PIT_GRACE_DAYS = 10
+PARTIAL_SHARE = 0.70   # `pick: first_unless_partial`: first < 70% of another = partial
 # current debt lines: when a report gives one of them, the other is not
 # taken from an older report (long-term debt is carried: T-Mobile and Con
 # Edison tag it only in the annual report)
@@ -131,6 +132,25 @@ def _versions(df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
         # rank concepts by their (first published) value, largest first
         first_val = df.sort_values("filed").groupby(by + ["concept"])["val"].transform("first")
         df = df.assign(priority=df["priority"].where(~largest, -first_val.abs()))
+    if "pick" in df and (df["pick"] == "first_unless_partial").any():
+        # 2026-12-07 (revenue): the first concept, unless another concept of
+        # the same period is much larger - then the first one holds only a
+        # part (Autohome "Revenues" RMB 0.33B vs contract revenue 6.45B;
+        # BlackRock 12.8B vs 20.4B; Flowserve 0): take the largest
+        fp_ = df["pick"] == "first_unless_partial"
+        sub = df[fp_]
+        fv = sub.sort_values("filed").groupby(by + ["concept"])["val"].transform("first").abs()
+        # revenue including excise / sales taxes is never "the larger total"
+        # (Philip Morris: ~2x net revenue)
+        gross = sub["concept"].astype(str).str.contains("IncludingAssessedTax")
+        cand = fv.where(~gross)
+        top = sub.assign(_fv=fv, _cand=cand).sort_values("priority").groupby(by)
+        first_v = top["_fv"].transform("first")
+        max_v = top["_cand"].transform("max")
+        partial = first_v < PARTIAL_SHARE * max_v
+        new_pri = sub["priority"].where(~partial, (-cand).where(~gross, np.inf))
+        df = df.assign(priority=df["priority"].astype(float))
+        df.loc[fp_, "priority"] = new_pri.astype(float)
     df = df.sort_values(by + ["priority", "filed"])
     best = df.groupby(by)["priority"].transform("min")
     df = df[df["priority"] == best]
@@ -217,6 +237,9 @@ def build_flows(f: pd.DataFrame, unit_kind: pd.Series,
         y = per[per["ptype"].isin(["Q", "H", "9M"]) & per["cik"].isin(annualize_ciks)
                 & (per["item"].map(unit_kind) == "money")]
         y = y[y["end"] == y.groupby("cik")["end"].transform("max")]
+        # only a report with this year's revenue or profit makes a new period
+        core = y[y["item"].isin(["revenue", "net_income"])][["cik", "end"]].drop_duplicates()
+        y = y.merge(core, on=["cik", "end"])
         y = y.sort_values(KEYS + ["end", "start"]).drop_duplicates(KEYS + ["end"])   # longest YTD
         days = (y["end"] - y["start"]).dt.days + 1
         k = 365.0 / days

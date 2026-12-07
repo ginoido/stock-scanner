@@ -61,6 +61,7 @@ LENDER_DA_MAX = 0.0105    # liabilities > 80% make a lender only below this D&A 
 INS_PREMIUM_SHARE = 0.70   # combined-ratio fallback only when premiums are >= 70% of revenue
 INS_PURE_REVENUE = 0.90    # ... and premiums + investment income >= 90% of revenue (2026-12-07)
 INS_PURE_CLAIMS = 0.90     # ... and P&C claims >= 90% of all policyholder benefits, if tagged
+INS_FALLBACK_TOLERANCE = 0.03   # fallback ratio: underwriting loss only above 103%
 BDC_EXTRA_LOSS = 0.5          # expected further loss = half the unrealized depreciation
 BDC_NAV_FALL = -0.10          # NAV per share down > 10% in 3 years = certainty -10
 
@@ -529,13 +530,16 @@ def insurer(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     pc_claims = safe_div(col(y, "ttm_claims_pc"), col(y, "ttm_claims_incurred"))
     pure_claims = pc_claims.isna() | (pc_claims >= INS_PURE_CLAIMS)
     total_exp = col(y, "ttm_benefits_losses_expenses") - col(y, "ttm_interest_expense").fillna(0)
+    fallback = combined.isna()
     combined = combined.fillna(safe_div(total_exp, prem).where(pc_y & mostly_prem & core_rev & pure_claims))
-    y = y.assign(loss_ratio=safe_div(claims, prem), combined=combined,
+    fallback = fallback & combined.notna()
+    y = y.assign(loss_ratio=safe_div(claims, prem), combined=combined, cr_fallback=fallback,
                  adverse=col(y, "ttm_claims_prior_years") > 0)
     recent = y[y["period_end"] > as_of - pd.DateOffset(years=5)]
     g = recent.groupby("cik")
     lr5 = g["loss_ratio"].mean().where(g["loss_ratio"].count() >= 3)
     cr5 = g["combined"].mean().where(g["combined"].count() >= 3)
+    cr5_fb = g["cr_fallback"].any()
     last3 = y[y["period_end"] > as_of - pd.DateOffset(years=3)]
     adverse = last3.groupby("cik")["adverse"].sum()
     float_ = col(s, "claims_reserve")
@@ -561,6 +565,7 @@ def insurer(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     cr = _by_cik(s, cr5)
     out["ins_loss_ratio_5y"] = _by_cik(s, lr5)
     out["ins_combined_ratio_5y"] = cr
+    out["ins_combined_ratio_fallback"] = _by_cik(s, cr5_fb).fillna(False).astype(bool) & cr.notna()
     out["ins_adverse_development_years"] = _by_cik(s, adverse)
     out["ins_roe_norm"] = roe
     # Buffett: cost of float = underwriting loss / float (negative = paid to hold it)
@@ -624,7 +629,11 @@ def certainty_deductions(s: pd.DataFrame) -> pd.DataFrame:
     """Method v4.1: underwriting losses -10, adverse reserve development in
     2 of the last 3 years -5, BDC NAV per share down > 10% in 3 years -10."""
     d = pd.DataFrame(index=s.index)
-    d["underwriting_loss"] = np.where(col(s, "ins_combined_ratio_5y") > 1.0, 10, 0)
+    # the fallback ratio (total expenses) holds holding-company costs,
+    # typically 1-3 points of premiums: a loss only above 103% (2026-12-07)
+    fb = col(s, "ins_combined_ratio_fallback").fillna(False).astype(bool)
+    limit = np.where(fb, 1.0 + INS_FALLBACK_TOLERANCE, 1.0)
+    d["underwriting_loss"] = np.where(col(s, "ins_combined_ratio_5y") > limit, 10, 0)
     d["adverse_reserve_development"] = np.where(col(s, "ins_adverse_development_years") >= 2, 5, 0)
     d["bdc_nav_falling"] = np.where(col(s, "bdc_nav_change_3y") < BDC_NAV_FALL, 10, 0)
     return d

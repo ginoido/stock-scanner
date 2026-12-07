@@ -211,3 +211,28 @@ def test_issuance_and_asset_growth_flag():
     s.loc[8, "net_issuance_1y"] = -0.5   # high asset growth, buyback: not flagged
     flag = _issuance_growth(s)
     assert flag.tolist() == [False] * 9 + [True]
+
+
+def test_revenue_first_unless_partial():
+    import pandas as pd
+    from scanner.fundamentals import _versions
+    T = pd.Timestamp
+    df = pd.DataFrame({"cik": [1, 1, 2, 2], "item": ["revenue"] * 4, "end": [T("2025-12-31")] * 4,
+                       "concept": ["Revenues", "RevenueFromContract", "Revenues", "RevenueFromContract"],
+                       "priority": [0, 1, 0, 1], "val": [325.0, 6452.0, 950.0, 1000.0],
+                       "filed": [T("2026-03-01")] * 4, "fp": ["FY"] * 4,
+                       "pick": ["first_unless_partial"] * 4})
+    out = _versions(df, ["cik", "item", "end"]).set_index("cik")["val"]
+    assert out[1] == 6452.0 and out[2] == 950.0
+
+
+def test_revenue_partial_ignores_gross_of_excise():
+    import pandas as pd
+    from scanner.fundamentals import _versions
+    T = pd.Timestamp
+    df = pd.DataFrame({"cik": [1, 1], "item": ["revenue"] * 2, "end": [T("2015-12-31")] * 2,
+                       "concept": ["Revenues", "RevenueFromContractWithCustomerIncludingAssessedTax"],
+                       "priority": [0, 2], "val": [31.0, 80.0],
+                       "filed": [T("2016-03-01")] * 2, "fp": ["FY"] * 2,
+                       "pick": ["first_unless_partial"] * 2})
+    assert _versions(df, ["cik", "item", "end"])["val"].iloc[0] == 31.0

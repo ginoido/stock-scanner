@@ -63,6 +63,12 @@ def cmd_sec(args):
     sec.collect_companies(ciks)
 
 
+def cmd_custom_da(args):
+    """D&A from companies' own XBRL tags (Rayonier), 2026-12-07."""
+    from .custom_da import collect
+    collect()
+
+
 def cmd_sec_instances(args):
     from .sources.xbrl_instance import collect_missing_instances
     collect_missing_instances()
@@ -314,10 +320,10 @@ def cmd_status(args):
         print(f"{path.stem:45s} {len(df):>12,d} rows  {size:8.1f} MB")
 
 
-STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "prices", "macro", "fdic", "short-interest",
+STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-da", "prices", "macro", "fdic", "short-interest",
          "insider", "13f", "trials", "yahoo", "eodhd-interim", "fundamentals", "analyze"]
 COMMANDS = {
-    "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances,
+    "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,
     "insider": cmd_insider, "13f": cmd_13f, "short-interest": cmd_short_interest,

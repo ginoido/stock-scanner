@@ -528,6 +528,9 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         # only 47.6% / 44.9% (12 / 24 m), stable before and after 2019.
         # No value or certainty change.
         "issuance_and_asset_growth": _issuance_growth(s),
+        # Trailing year estimated as the newest year-to-date x 12 / months
+        # (foreign filer without a comparable prior period, 2026-12-07)
+        "ttm_annualized": col(s, "annualized_ytd").fillna(False).astype(bool),
         "commodity_price_dependent": s["sub_industry"].isin(
             ["oil_gas_exploration_production", "oil_integrated_or_refining", "oil_gas_services",
              "coal", "metals_mining"]),

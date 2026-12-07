@@ -457,6 +457,9 @@ def fill_depreciation(fund: pd.DataFrame) -> pd.DataFrame:
     (companies that tag D&A only in 10-Qs: Rayonier, Group 1), flag
     `da_annualized`."""
     fund = fund.copy()
+    # the annualized-YTD marker is a flag, not money (no FX conversion)
+    if "ttm_annualized_ytd" in fund:
+        fund["annualized_ytd"] = fund.pop("ttm_annualized_ytd").notna()
     nan = pd.Series(np.nan, index=fund.index)
     g = lambda c: fund[c] if c in fund else nan
     for p in ("ttm_", "q_"):
