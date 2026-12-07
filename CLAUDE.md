@@ -17,7 +17,7 @@ part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 | # | מה | מתי לטפל | תזכורת |
 |---|---|---|---|
 | 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו) | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
-| 2 | **שלב 5: 5א מאקרו, 5ב חדשות וסקטורים חמים** (המפה ב-`docs/system_map_he.md`). 5א אושר בחלקו (7 בדצמבר): רק ארה"ב, לוח הודעות, הפתעה, עמוד מאקרו, דירוג מאקרו (מידע בלבד אם אין יתרון), "מצב הכלכלה". **פתוח: איך מגדירים את ההשפעה של הודעה** (לדבר עם המשתמש לפני בנייה). דירוג שווי "הסיכוי שהמחיר יגיע לשווי" אושר | עכשיו, מיד אחרי השיחה של 7 בדצמבר | בתחילת השיחה הבאה |
+| 2 | **שלב 5: 5א מאקרו, 5ב חדשות וסקטורים חמים** (המפה ב-`docs/system_map_he.md`). 5א אושר בחלקו (7 בדצמבר): רק ארה"ב, לוח הודעות, הפתעה, עמוד מאקרו, דירוג מאקרו (מידע בלבד אם אין יתרון), "מצב הכלכלה". הגדרת ההשפעה סוכמה, והבדיקה נעשתה (`docs/macro_study_he.md`): הפתעות מתומחרות ביום ההודעה, ו"מצב הכלכלה" בלי יתרון (מידע בלבד). הבא: לבנות את לוח ההודעות, עמוד המאקרו ודירוג המאקרו, אחרי אישור. דירוג שווי "הסיכוי שהמחיר יגיע לשווי" אושר | עכשיו, מיד אחרי השיחה של 7 בדצמבר | בתחילת השיחה הבאה |
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
@@ -534,7 +534,7 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (96 pass) and `python -m scanner analyze`
+5. Check: `python -m pytest -q` (99 pass) and `python -m scanner analyze`
    (last run 2026-12-02: "Valued 2522 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
@@ -572,6 +572,8 @@ updated.
   done / what is left" (HANDOFF.md, docs/open_items_he.md) REPLACES the
   previous one — rewrite or delete the old summary, never keep two side by
   side, so there is no confusion about the current state.
+- **End EVERY message with a short bullet summary** of what was said /
+  done / decided (user, 2026-12-07), so the user can follow everything.
 - Never write the user's email or API keys into code, config, commits or chat.
 - Commit and push work on branch `stage-1-data-collection` (the user's repo
   `ginoido/stock-scanner`). Commit messages end with the session attribution.
@@ -1652,7 +1654,38 @@ stocks page (NEW), 7 website (was 6), 8 automation + Telegram (was 7),
    actual surprise and the stock's measured sensitivity. Reaction window
    longer than the release day and per announcement type (proposed: test
    1 / 2 / 3 / 5 / 10 days, pick per type on 2019-22, check 2023+).
-   OPEN: horizon for regime -> sector returns (proposed 3 months).
+   Regime horizon: user left it to Claude (2026-12-07) -> 3 months main,
+   1 and 6 shown.
+   STUDY DONE 2026-12-07 (`scanner/macro_study.py`, `python -m scanner
+   macro-study`, tables macro_event_study / _summary / macro_regime_study,
+   Hebrew report `docs/macro_study_he.md`; control only, nothing changed
+   in values). 128 US series 2019-26; surprise = (actual - consensus) /
+   robust size of the previous 36 surprises (`rolling_scale`), clipped
+   +-3 (a fixed 2019-22 sd was blown up by 2020); reaction day = first
+   close after the release (UTC -> ET). Findings: the week BEFORE a
+   release moves neither with the consensus change nor with the coming
+   surprise (chance level 5-6%) -> consensus priced earlier; in-line CPI
+   days are CALMER than normal days (0.77-0.81x); surprises are priced ON
+   the release day (2-y yield |t|>=2 in 21% of series vs 5% chance; SPY
+   11%) and do not drift / reverse after (6%). Strong: CPI (2-y +4 bp per
+   unit surprise; SPY -0.44% day on CPI yoy, t -3.5; tech / discretionary
+   down, staples / health / energy up), ISM manufacturing / services
+   (2-y +2.7-2.9 bp; utilities / REITs down), payrolls (2-y +2.1 bp);
+   stocks' CPI reaction strong in 2019-22 (-0.59%) and weak 2023-26
+   (-0.12%), bonds stable. Fed decisions: consensus almost always right ->
+   no measurable surprise; day moves 1.2x (SPY) / 1.6x (2-y) normal.
+   REGIME: 2 of 588 sector x state x horizon cells pass (|t| >= 2.5 and
+   same sign in 2005-15 and 2016-26) = chance level -> the "direction
+   from the state of the economy" has NO edge so far -> by the user's rule
+   the macro score is INFORMATION ONLY unless something better is found.
+   JUDGMENT (control list): FRED revised data (small look-ahead), monthly
+   series lagged 1 month, state thresholds (Fed funds +-0.25 in 6 m, CPI
+   > 3%, Sahm 0.5, VIX 25), window choice per series.
+   BUG FIXED 2026-12-07: `eodhd_extra.econ` de-duplicated on (country,
+   type, date, period) WITHOUT `comparison`, so CPI / retail sales mom and
+   yoy (same date) lost one of the two -> half the rows; now the key has
+   comparison; re-downloaded (69,903 -> 78,919 rows) and the download now
+   also takes the next 45 days (upcoming releases for the macro board).
    Valuation score "probability the price reaches our fair value"
    APPROVED by the user 2026-12-07 (stage 3 add-on, free).
    USER REQUEST 2026-12-07 (plan proposed, waiting for OK): (a) "hot

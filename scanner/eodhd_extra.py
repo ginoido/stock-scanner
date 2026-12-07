@@ -53,8 +53,9 @@ def _events(country: str, start: pd.Timestamp, end: pd.Timestamp) -> list[dict]:
 
 def econ(start: str = "2018-01-01") -> pd.DataFrame:
     today = pd.Timestamp.today().normalize()
-    months = pd.date_range(start, today + pd.offsets.MonthEnd(0), freq="MS")
-    jobs = [(c, m, min(m + pd.offsets.MonthEnd(0), today)) for c in COUNTRIES for m in months]
+    horizon = today + pd.Timedelta(days=45)       # upcoming releases for the macro board
+    months = pd.date_range(start, horizon + pd.offsets.MonthEnd(0), freq="MS")
+    jobs = [(c, m, min(m + pd.offsets.MonthEnd(0), horizon)) for c in COUNTRIES for m in months]
 
     def one(job):
         try:
@@ -72,7 +73,10 @@ def econ(start: str = "2018-01-01") -> pd.DataFrame:
     for c in d.columns:
         if not pd.api.types.is_numeric_dtype(d[c]) and c != "date":
             d[c] = d[c].astype("string")
-    d = d.drop_duplicates(["country", "type", "date", "period"]).sort_values(["date", "country"])
+    # comparison (mom / yoy / qoq) is part of the key: CPI mom and yoy share
+    # type, date and period (a key without it dropped half of them, 2026-12-07)
+    d = d.assign(_k=d["comparison"].fillna("")).drop_duplicates(["country", "type", "date", "period", "_k"])
+    d = d.drop(columns="_k").sort_values(["date", "country"])
     store.save_table(d.reset_index(drop=True), "eodhd_econ_events")
     log.info("Economic events: %d rows, %s .. %s, %d windows failed; with estimate %d",
              len(d), d["date"].min().date(), d["date"].max().date(), failed,
