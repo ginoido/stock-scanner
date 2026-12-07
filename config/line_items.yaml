@@ -171,7 +171,21 @@ depreciation_total:
 depreciation_ppe_only:
   kind: flow
   unit: money
-  concepts: [ifrs-full:DepreciationPropertyPlantAndEquipment, us-gaap:DepreciationNonproduction]
+  concepts: [ifrs-full:DepreciationPropertyPlantAndEquipment, us-gaap:DepreciationNonproduction, us-gaap:OtherDepreciationAndAmortization]
+# IFRS filers that tag D&A only together with impairments (TotalEnergies,
+# Suncor, Cenovus, National Grid): D&A = this - the impairments tagged
+da_incl_impairment:
+  kind: flow
+  unit: money
+  concepts: [ifrs-full:AdjustmentsForDepreciationAndAmortisationExpenseAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss, ifrs-full:DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss]
+impairment_ppe:
+  kind: flow
+  unit: money
+  concepts: [ifrs-full:ImpairmentLossRecognisedInProfitOrLossPropertyPlantAndEquipment]
+impairment_intangibles:
+  kind: flow
+  unit: money
+  concepts: [ifrs-full:ImpairmentLossRecognisedInProfitOrLossIntangibleAssetsAndGoodwill, ifrs-full:ImpairmentLossRecognisedInProfitOrLossGoodwill]
 depreciation_rou:
   kind: flow
   unit: money

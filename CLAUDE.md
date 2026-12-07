@@ -4,14 +4,27 @@ Read this first in every new session. It holds what was agreed with the user,
 where the work stands, and what comes next.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v4.2, 2026-12-06) is the system's valuation
+`docs/valuation_method.md` (v4.3, 2026-12-07) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
-material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1-v3.3 the same day; v3.4 decisions and v4.0 "how Buffett selects" 2026-12-03; v4.1 sector models 2026-12-04; v4.2 2026-12-06).** Build in the order of its
+material counts less. Status: **APPROVED by the user 2026-12-02 (v3.0; v3.1-v3.3 the same day; v3.4 decisions and v4.0 "how Buffett selects" 2026-12-03; v4.1 sector models 2026-12-04; v4.2 2026-12-06; v4.3 2026-12-07).** Build in the order of its
 part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
+
+## פתוח לעתיד הקרוב (עודכן 7 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
+| # | מה | מתי לטפל | תזכורת |
+|---|---|---|---|
+| 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו) | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
+| 2 | **שלב 5: חדשות ומאקרו** (החלטת המשתמש: זה השלב הבא). להסביר תוכנית ולקבל אישור לפני בנייה. אין קונצנזוס מאקרו לפני 2019 (אין מקור) | עכשיו, מיד אחרי השיחה של 7 בדצמבר | בתחילת השיחה הבאה |
+| 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
+| 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
+| 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
+| 6 | **איסוף מחדש של הנתונים ההיסטוריים מ-SEC** (בחינם, כ-25 דקות) כדי שגם בבדיקה ההיסטורית יהיו תגי ירידות הערך והכנסות ההשקעה החדשים | בריצת `all` החודשית הבאה | ריצת `all` הבאה (בערך 1 בינואר 2027) |
+| 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
+| 8 | **שלבים 6, 7, 8:** אתר; אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; מסחר על הנייר | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
+| 9 | **מגבלות ידועות (לא תקלות):** המודל קשוח בכוונה (שווי חציוני כ-30% מתחת למחיר); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Honda / Stellantis "קשה מדי"; First Republic חסרה; אין סוג נכס ל-REIT; ארבע חברות בלי סך התחייבויות (WPP, CLSK, RTO, CNK) | לבחון בשלב הבקרה (רשימת הבקרה בהמשך) | - |
 
 ## CONTROL CHECKLIST — to verify in the method's control step (part 7.6)
 User's rule (2026-12-02): every judgment call / threshold / assumption that
@@ -429,6 +442,61 @@ this list in the same session whenever such a choice is made.
     62.6, banks cheap 69% / 70% (n 1,740), expensive 51.1%, too_hard
     48.1% — unchanged picture. Today: cheap 92, fair 893, expensive 789,
     too_hard 733, no_value 593 (valued 2,507). Data pushed to R2.
+37. v4.3 and data fixes (2026-12-07, user approved items 2-6 of the open
+    list). Judgment calls to control:
+    (a) Warning `issuance_and_asset_growth` (information only, no value /
+    certainty change): diluted shares AND total assets 1-year change both
+    in the worst fifth of the month's non-financial / non-REIT / non-
+    utility cross-section (`valuation._issuance_growth`, 0.8; features
+    `asset_growth_1y`, `net_issuance_1y` from history_features, period
+    nearest 365 days back +-65). Today 150 companies. BACKTEST: __ISS__.
+    (b) P&C combined-ratio fallback (research: combined ratio = losses +
+    LAE + acquisition + underwriting expenses / earned premiums; interest,
+    holding costs and non-P&C lines excluded): only "pure" P&C insurers -
+    premiums + net investment income >= 90% of revenue
+    (`INS_PURE_REVENUE`) and, where both tagged, P&C reserve-roll-forward
+    claims >= 90% of all policyholder benefits (`INS_PURE_CLAIMS`);
+    underwriting loss for the fallback only above 103%
+    (`INS_FALLBACK_TOLERANCE`, holding costs ~1-3 pts). Checked: CNA was
+    124% vs ~94% reported (long-term care), HIG / HMN / AIZ / WTM high
+    from life / fee lines. Known 45 -> 36 of 60; penalised now: MCY 110%,
+    EIG 104% (component formula).
+    (c) D&A completion (`analysis.fill_depreciation`; 205 companies with
+    revenue had no D&A -> 34, 22 of them financials): parts = IFRS
+    depreciation incl. right-of-use, else PP&E (+ us-gaap
+    OtherDepreciationAndAmortization) + right-of-use, else depletion, plus
+    all amortisation; else D&A-incl.-impairment less tagged PP&E /
+    intangible / goodwill impairments (TTE, SU, CVE, NGG); else 4 x the
+    latest quarter (`da_annualized`); company-own XBRL tags
+    (`scanner/custom_da.py`, `python -m scanner custom-da`, weekly in
+    daily, table `sec_facts_custom_da`: RYN, PCG, DEO, PR, AMG, GLP, MTX,
+    TPB, RBB, IAUX, VEEV-type; name rules NAME_OK / NAME_BAD, largest per
+    period). Effect: maintenance capex = depreciation now applies to them
+    (EQNR -47%, NVO -33%, BHP -32% with its minority) — the method working.
+    Not found (12 non-financial): NWPX, INVA, AGI, FENC, OBE, LKFT, PMT,
+    AUGO, SITE, MTA, IVA, MRP. Backtest statements were NOT re-collected
+    for the impairment / net-investment-income tags (only today's).
+    (d) IFRS minority: equity = owners' equity (ifrs
+    EquityAttributableToOwnersOfParent before Equity), minority =
+    ifrs NoncontrollingInterests -> IFRS minorities are now deducted (they
+    were not at all before: BHP $20B, TX, ENIC, SVM 47% NCI profit share
+    from a low NI year). Partners' / members' capital for MLPs (EPD, PAA).
+    Total liabilities = total assets - equity incl. minority when untagged
+    (48 -> 4 missing: WPP, CLSK, RTO, CNK).
+    (e) Revenue `pick: first_unless_partial` (`fundamentals.PARTIAL_SHARE`
+    0.70): "Revenues" below 70% of another revenue concept of the period
+    is partial -> the largest, never revenue incl. excise taxes (PM).
+    Fixed ATHM (RMB 0.33B -> 6.45B), FLS (0), BLK, OWL, FINV, KOPN, AXP /
+    IBKR / SOFI (net revenue instead of contract revenue only), PFSI.
+    (f) Foreign filers: newest year-to-date annualized x 12 / months when
+    no prior YTD / FY matches (only 6-K / 20-F / 40-F filers, only the
+    newest period, only with revenue or profit; flag ttm_annualized = data
+    warning): BBD, ATHM, BBUC, TIMB, CGAU, RZLV, HSLV, XNDU. Quarter-only
+    6-Ks used as a 3-month period; 6-K D&A / capex always positive (EQNR
+    TTM D&A was negative); carve-out documents skipped (NTB had CIBC
+    Caribbean's numbers). Paid run `interim_d20261207b` (4 6-Ks, ~$0.015):
+    NTB, TGS, TIMB re-read (TIMB still gives no prior column -> annualized),
+    ELPC bad JSON. Stale foreign filers 20 -> 11 (see "פתוח לעתיד הקרוב").
 15. Stress test: debt due in 2 years (current debt + short-term
     borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
     fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).
@@ -464,7 +532,7 @@ updated.
    `interim` (they cost money). Watch it: `grep "=== .* done\|failed" rebuild.log`.
    If it stops in the Yahoo step, run `setsid nohup python -m scanner yahoo > y.log 2>&1 &`
    (resumes), then `python -m scanner fundamentals` and `python -m scanner analyze`.
-5. Check: `python -m pytest -q` (90 pass) and `python -m scanner analyze`
+5. Check: `python -m pytest -q` (96 pass) and `python -m scanner analyze`
    (last run 2026-12-02: "Valued 2522 of 3099" with the new owner-earnings DCF; it also adds the stage 3
    probabilities from `data/raw/backtest/model_*.pkl`).
 6. Stage 3 started (user, 2026-12-02): the user BOUGHT both EODHD plans on
@@ -1540,10 +1608,12 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    www.oldschoolvalue.com, stablebread.com, dividend-line.com,
    www.wiseacademy.co.il, deepvalue.co.il, www.funder.co.il,
    www.bizportal.co.il, www.youtube.com (user's article links, approved).
-4. Technical analysis: today, this week, 2 weeks, 1 month, 6 months, 2 years;
+4. Technical analysis (AFTER stage 5; user still thinking, plan in
+   `docs/stage4_plan_he.md`): today, this week, 2 weeks, 1 month, 6 months, 2 years;
    direction, target / price range, probability, if-then scenarios; macro and
    earnings days widen the range. Also for indices and sector ETFs.
-5. News (sentiment, scheduled events from news such as hearings) and macro
+5. **NEXT (user, 2026-12-07): explain the plan, get the OK, then build.**
+   News (sentiment, scheduled events from news such as hearings) and macro
    (calendar, consensus, beat/miss scenarios, sector reactions).
 6. Website: value page (filters by sector, probability, cheap/expensive, a
    "show analysis" button with full reasoning and "why this could be wrong"),

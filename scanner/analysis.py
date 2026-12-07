@@ -469,6 +469,10 @@ def fill_depreciation(fund: pd.DataFrame) -> pd.DataFrame:
             .fillna(g(f"{p}depreciation_ppe_only").abs() + g(f"{p}depreciation_rou").abs().fillna(0)) \
             .fillna(g(f"{p}depletion").abs())
         parts = dep + g(f"{p}amortization_all").abs().fillna(0)
+        # D&A reported only with impairments: less the impairments tagged
+        incl = g(f"{p}da_incl_impairment").abs() - g(f"{p}impairment_ppe").fillna(0).clip(lower=0) \
+            - g(f"{p}impairment_intangibles").fillna(0).clip(lower=0)
+        parts = parts.fillna(incl.where(incl > 0))
         miss = fund[f"{p}depreciation_amortization"].isna()
         fund[f"{p}depreciation_amortization"] = fund[f"{p}depreciation_amortization"].fillna(parts)
         fund[f"{p}da_from_parts"] = miss & parts.notna()
