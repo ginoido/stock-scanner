@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>מפת המערכת</title>
+<style>
+  body { font-family: Arial, "Segoe UI", sans-serif; background:#f6f7f9; color:#1d2430; margin:0; padding:24px; }
+  h1 { text-align:center; margin:0 0 4px; font-size:26px; }
+  .sub { text-align:center; color:#5b6472; margin-bottom:22px; font-size:14px; }
+  .row { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .box { background:#fff; border:2px solid #c9d0db; border-radius:10px; padding:12px 14px; width:210px; text-align:center; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .box h3 { margin:0 0 6px; font-size:16px; }
+  .box p { margin:0; font-size:13px; color:#3b4452; line-height:1.45; }
+  .data { width:700px; background:#eef2f7; }
+  .val { border-color:#2f6fdf; } .val h3 { color:#2f6fdf; }
+  .tec { border-color:#8a5cd6; } .tec h3 { color:#8a5cd6; }
+  .new { border-color:#d9822b; } .new h3 { color:#d9822b; }
+  .mac { border-color:#1f9d74; } .mac h3 { color:#1f9d74; }
+  .page { background:#fbfbfc; border-style:dashed; }
+  .comb { width:520px; border-color:#c43d3d; border-width:3px; } .comb h3 { color:#c43d3d; font-size:18px; }
+  .hot { width:520px; background:#fff4f4; border-color:#c43d3d; border-width:3px; } .hot h3 { color:#c43d3d; font-size:18px; }
+  .arrow { text-align:center; font-size:26px; color:#8892a0; margin:6px 0; }
+  .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:10px; margin-top:7px; }
+  .done { background:#e3f5ea; color:#1f7a4a; } .next { background:#fff1dd; color:#9a5a10; } .later { background:#eceff3; color:#5b6472; } .wait { background:#e7efff; color:#2f5bb0; }
+  table { border-collapse:collapse; margin:26px auto 0; background:#fff; font-size:14px; max-width:900px; width:100%; }
+  th, td { border:1px solid #d5dae2; padding:8px 10px; text-align:right; vertical-align:top; }
+  th { background:#eef2f7; }
+  .notes { max-width:900px; margin:22px auto 0; font-size:14px; line-height:1.6; background:#fff; border:1px solid #d5dae2; border-radius:10px; padding:12px 18px; }
+  .notes h2 { font-size:17px; margin:4px 0 8px; }
+</style>
+</head>
+<body>
+<h1>מפת המערכת: מה בונים ואיך הכל מתחבר</h1>
+<div class="sub">עודכן 7 בדצמבר 2026 · לא המלצת השקעה</div>
+
+<div class="row"><div class="box data"><h3>נתונים</h3><p>דוחות SEC · מחירים · EODHD · FINRA · FRED · חדשות · הודעות רשמיות (ממשלה, משרד הביטחון, רגולטורים)</p></div></div>
+<div class="arrow">↓</div>
+
+<div class="row">
+  <div class="box val"><h3>1. שווי (שיטת באפט)</h3><p>שווי החברה ושווי למניה.<br>"זולה" = מחיר נמוך מהשווי.<br><b>דירוג: הסיכוי שהמחיר יגיע לשווי</b></p><span class="tag done">השווי בנוי</span> <span class="tag wait">הסיכוי: מחכה לאישור</span></div>
+  <div class="box tec"><h3>2. ניתוח טכני</h3><p>מגמות ותבניות במחיר.<br><b>דירוג: הסיכוי לעלייה</b></p><span class="tag later">שלב 4 · אחרי שלב 5</span></div>
+  <div class="box new"><h3>3. חדשות וסקטורים חמים</h3><p>נושא חם ← סקטור ← מניות.<br>משקל לפי חשיבות המקור.<br><b>דירוג בתוך הסקטור</b></p><span class="tag next">שלב 5ב · הבא</span></div>
+  <div class="box mac"><h3>4. מאקרו</h3><p>הודעות קרובות, צפי האנליסטים, ההשפעה הצפויה לפי העבר.<br><b>דירוג: השפעה על הסקטור</b></p><span class="tag next">שלב 5א · הבא</span></div>
+</div>
+<div class="arrow">↓ &nbsp; &nbsp; &nbsp; &nbsp; ↓ &nbsp; &nbsp; &nbsp; &nbsp; ↓ &nbsp; &nbsp; &nbsp; &nbsp; ↓</div>
+<div class="row">
+  <div class="box page"><h3>עמוד שווי</h3><p>רק דירוג השווי והסיכוי</p></div>
+  <div class="box page"><h3>עמוד טכני</h3><p>רק הדירוג הטכני</p></div>
+  <div class="box page"><h3>עמוד סקטורים חמים</h3><p>אילו סקטורים חמים, ולמה (החדשות)</p></div>
+  <div class="box page"><h3>עמוד מאקרו</h3><p>הודעות קרובות, צפי, סיכום ההשפעה הצפויה</p></div>
+</div>
+<div class="arrow">↓ ארבעת הדירוגים נכנסים לשקלול ↓</div>
+<div class="row"><div class="box comb"><h3>שקלול (שלב 6)</h3><p>ארבעה דירוגים ← דירוג אחד לכל מניה.<br>המשקלות נקבעים לפי מה שבאמת ניבא עליות בעבר, לא לפי ניחוש.</p></div></div>
+<div class="arrow">↓</div>
+<div class="row"><div class="box hot"><h3>עמוד "מניות חמות"</h3><p><b>חמה מאוד</b>: סקטור חם + טכני מצביע על עלייה + מחיר נמוך מהשווי.<br><b>פחות חמה</b>: חלק מהסימנים חלשים או סותרים.<br>מדורג מהחמה ביותר לפחות חמה.</p></div></div>
+
+<table>
+  <tr><th>שלב</th><th>מה</th><th>מצב</th></tr>
+  <tr><td>1</td><td>איסוף נתונים</td><td>הושלם</td></tr>
+  <tr><td>2</td><td>ניתוח יסודי והערכת שווי לפי שיטת באפט</td><td>הושלם (גרסה 4.3)</td></tr>
+  <tr><td>3</td><td>בדיקה על העבר והסתברויות. נוסף: דירוג שווי = הסיכוי שהמחיר יגיע לשווי</td><td>הבדיקה הושלמה. דירוג השווי מוצע</td></tr>
+  <tr><td>4</td><td>ניתוח טכני + עמוד טכני</td><td>אחרי שלב 5</td></tr>
+  <tr><td>5</td><td><b>5א מאקרו</b> + עמוד מאקרו · <b>5ב חדשות וסקטורים חמים</b> + עמוד</td><td><b>הבא</b>. קודם תוכנית ואישור</td></tr>
+  <tr><td>6</td><td>שקלול: ארבעה דירוגים ← אחד + עמוד "מניות חמות"</td><td>אחרי 4 ו-5</td></tr>
+  <tr><td>7</td><td>אתר עם כל העמודים</td><td>אחרי 6</td></tr>
+  <tr><td>8</td><td>אוטומציה והתראות בטלגרם</td><td>אחרי 7</td></tr>
+  <tr><td>9</td><td>מעקב תוצאות ומסחר על הנייר</td><td>אחרי 8</td></tr>
+</table>
+
+<div class="notes">
+  <h2>חשיבות החדשות</h2>
+  <b>משקל גבוה מאוד</b>: הוראה רשמית של ממשלת ארה"ב או של משרד הביטחון (למשל: להתחיל באבטחה נגד מחשבי קוונטים).<br>
+  <b>משקל נמוך</b>: אמירה לא רשמית של שר.<br>
+  <b>נושא חם</b>: הרבה מקורות מדברים עליו פתאום, הרבה יותר מבדרך כלל.
+  <h2>הערות כנות</h2>
+  השווי מחמיר בכוונה, כמו אצל באפט. בשלב הבדיקה של המערכת אולי "נקל" קצת.<br>
+  לצפי המאקרו יש היסטוריה רק מ-2019, ולחדשות כנראה רק מבערך 2020 (עוד לא נבדק). לכן המשקל שלהם בשקלול פחות בטוח.<br>
+  "חם" הוא מומנטום, שונה מגישת באפט. לכן כל רכיב מוצג גם לבד.
+</div>
+</body>
+</html>

@@ -17,13 +17,13 @@ part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 | # | מה | מתי לטפל | תזכורת |
 |---|---|---|---|
 | 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו) | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
-| 2 | **שלב 5: חדשות ומאקרו** (החלטת המשתמש: זה השלב הבא). להסביר תוכנית ולקבל אישור לפני בנייה. אין קונצנזוס מאקרו לפני 2019 (אין מקור) | עכשיו, מיד אחרי השיחה של 7 בדצמבר | בתחילת השיחה הבאה |
+| 2 | **שלב 5: 5א מאקרו, 5ב חדשות וסקטורים חמים** (החלטת המשתמש: זה השלב הבא; המפה ב-`docs/system_map_he.md`). להסביר תוכנית ולקבל אישור לפני בנייה. אין קונצנזוס מאקרו לפני 2019 (אין מקור). מוצע גם: דירוג שווי = הסיכוי שהמחיר יגיע לשווי (מחכה לאישור) | עכשיו, מיד אחרי השיחה של 7 בדצמבר | בתחילת השיחה הבאה |
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
 | 6 | **איסוף מחדש של הנתונים ההיסטוריים מ-SEC** (בחינם, כ-25 דקות) כדי שגם בבדיקה ההיסטורית יהיו תגי ירידות הערך והכנסות ההשקעה החדשים | בריצת `all` החודשית הבאה | ריצת `all` הבאה (בערך 1 בינואר 2027) |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
-| 8 | **שלבים 6, 7, 8:** אתר; אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; מסחר על הנייר | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
+| 8 | **שלבים 6-9 (מספור חדש מ-7 בדצמבר):** 6 שקלול ועמוד "מניות חמות"; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
 | 9 | **מגבלות ידועות (לא תקלות):** המודל קשוח בכוונה (שווי חציוני כ-30% מתחת למחיר); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Honda / Stellantis "קשה מדי"; First Republic חסרה; אין סוג נכס ל-REIT; ארבע חברות בלי סך התחייבויות (WPP, CLSK, RTO, CNK) | לבחון בשלב הבקרה (רשימת הבקרה בהמשך) | - |
 
 ## CONTROL CHECKLIST — to verify in the method's control step (part 7.6)
@@ -33,6 +33,8 @@ checks each one (backtest as control + 20 hand-checked companies). Add to
 this list in the same session whenever such a choice is made.
 1. Whole-market level: median upside ~-28% (strict DCF ~13-20x NOPAT vs
    market ~25x). Does "expensive" by the method predict weak returns?
+   USER 2026-12-07: keep the strict (Buffett) valuation for now; in the
+   system's control / testing step consider loosening the checks a bit.
 2. v3.1 "building ahead": thresholds capex > 1.5x depreciation and PP&E /
    sales up > 10% over 3 years (`owner.BUILD_AHEAD_*`); check false
    positives / negatives (255 companies on 2026-12-02; AMZN not caught).
@@ -564,7 +566,7 @@ updated.
   check that every problem mentioned in it is in one of the two states.
 - Automatic scheduled runs are NOT wanted yet (user, 2026-12-01): the system
   is still being built; `daily` is run by hand when needed. Scheduling
-  comes at stage 7, when the system is ready.
+  comes at stage 8 (renumbered 2026-12-07; was 7), when the system is ready.
 - Do not start a new stage before the user agrees. Explain the plan first.
 - **One summary only (user, 2026-12-03):** each new summary of "what was
   done / what is left" (HANDOFF.md, docs/open_items_he.md) REPLACES the
@@ -581,7 +583,7 @@ A system that scans US stocks, finds stocks trading below or above fair value
 **The system must run continuously, not once** (user, 2026-11-30): it keeps
 re-valuing companies and keeps finding under / over-valued stocks as prices
 and filings change. Every step must therefore work incrementally (new prices
-daily, new filings as they come, Claude only on new filings) — see stage 7.
+daily, new filings as they come, Claude only on new filings) — see stage 8 (automation).
 
 ## Agreed decisions
 - Universe: US common stocks on Nasdaq/NYSE/CBOE, market cap > $300M, average
@@ -603,7 +605,7 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
   - Claude API (user's key, spend cap $10/month, alert at $5): text
     extraction with claude-haiku-5-5 via the Batch API. Test on ~50 filings
     first and check accuracy before running on everything.
-- Alerts via Telegram (stage 7). TradingView (user has paid) may send
+- Alerts via Telegram (stage 8). TradingView (user has paid) may send
   real-time alerts to Telegram.
 
 ## Environment
@@ -722,7 +724,7 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
     estimated need ~1,300 min/month (daily ~30 min + weekly heavy Yahoo
     ~2.5 h), more with several runs a day — a private repo has only 2,000
     free. Public means anyone can READ the code, not change it; keys live
-    only in encrypted secrets. TODO at stage 7: branch protection on the
+    only in encrypted secrets. TODO at stage 8: branch protection on the
     main branches and "require approval for fork pull request workflows";
     never use `pull_request_target` workflows.
   - Cloudflare: account opened, two-factor authentication recommended and
@@ -741,7 +743,7 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
        secret for host api.cloudflare.com on the cloud environment
        `stock-scanner` (entered by the user in the secure form; the proxy
        adds it to requests; never in code, config, logs or chat). This is
-       what `cloud.py` uses. For GitHub Actions (stage 7) set it as the
+       what `cloud.py` uses. For GitHub Actions (stage 8) set it as the
        repository secret `CLOUDFLARE_API_TOKEN`. If more R2 buckets are
        created later, reconsider its scope.
   - The Cloudflare account ID is not secret; `cloud.py` reads it from the
@@ -755,6 +757,22 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
   (166 extreme); median upside -9.6%; stale_report 111.
 
 ## Stages and status
+**THE SYSTEM MAP (user's vision, 2026-12-07): `docs/system_map_he.md`
+(visual: `docs/system_map_he.html`). Read it in every new session.**
+Final output: each stock gets FOUR scores — (1) valuation: probability
+the price reaches our fair value; (2) technical: probability of a rise;
+(3) news / hot sectors: rank in its sector by the weight of the news;
+(4) macro: expected effect of upcoming announcements — each on its OWN
+page showing only that score, then ONE combined score (weights from what
+predicted rises in history) on a combined "hot stocks" page ranked
+hottest first (hot sector + technical up + price below fair value).
+STAGES RENUMBERED 2026-12-07: 1 data (done), 2 fundamentals (done), 3
+backtest + probabilities (done; NEW sub-task proposed: valuation score =
+probability of reaching fair value), 4 technical (after 5), 5 NEXT: 5a
+macro + macro page, 5b news / hot sectors + page, 6 combined score + hot
+stocks page (NEW), 7 website (was 6), 8 automation + Telegram (was 7),
+9 results tracking / paper trading (was 8). In older text below, "stage
+7" = automation (now 8), "stage 6" = website (now 7).
 1. Data collection — **done**.
 2. Fundamental analysis by sector — **done** (2026-12-01; open items under
    "Still open" are refinements, each recorded):
@@ -1117,7 +1135,7 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    - Still open after 2026-12-01 (besides 1-7 above):
      - Issue 8 DONE 2026-12-01: data home (R2), incremental daily update
        (40 min), paid Claude steps on new filings only. Not scheduled yet
-       by the user's choice (stage 7).
+       by the user's choice (stage 8).
      - BEPC still has no value: negative equity and losses (model cannot
        value it; correct, not a data error).
      - Claude cost tracking is an estimate (x2 safety); actual cost is in
@@ -1164,7 +1182,7 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
      - DONE: TNK, JOYY, CSTM, BEPC debt extracted by the daily Claude step.
      - Risk: Yahoo may block requests from GitHub Actions servers (only a
        test will tell); fallback EODHD at stage 3.
-     - Stage 7 security TODO: branch protection, fork PR approval.
+     - Stage 8 security TODO: branch protection, fork PR approval.
      - Not collected: SEC facts of delisted companies (needed for the
        stage 3 backtest; free from SEC companyfacts).
    - **next** (user approved order 2026-12-01): 9, 8, 3, 2, 7 done; 1
@@ -1613,6 +1631,10 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    direction, target / price range, probability, if-then scenarios; macro and
    earnings days widen the range. Also for indices and sector ETFs.
 5. **NEXT (user, 2026-12-07): explain the plan, get the OK, then build.**
+   5a macro (calendar, consensus, expected effect from history, macro
+   page, macro score) then 5b news / hot sectors. Data already in hand:
+   `eodhd_econ_events` (2019+ with consensus), FINRA short interest,
+   EODHD news (history depth NOT checked yet).
    News (sentiment, scheduled events from news such as hearings) and macro
    (calendar, consensus, beat/miss scenarios, sector reactions).
    USER REQUEST 2026-12-07 (plan proposed, waiting for OK): (a) "hot
@@ -1642,14 +1664,18 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    each on the expected effect. The user will ask for a precise handoff
    summary before starting a new conversation (write it then, in
    HANDOFF.md + docs/open_items_he.md, replacing the old summary).
-6. Website: value page (filters by sector, probability, cheap/expensive, a
+6. **Combined score (NEW 2026-12-07)**: the four scores -> one score per
+   stock, weights learned from history where data exists; combined page
+   "hot stocks" ranked hottest first; each part also on its own page.
+7. Website (was 6): pages per criterion (valuation, technical, news / hot
+   sectors, macro), combined page, plus: value page (filters by sector, probability, cheap/expensive, a
    "show analysis" button with full reasoning and "why this could be wrong"),
    technical page, macro calendar, earnings calendar, sector ETF and index
    page (SPY, QQQ, DIA, IWM, XLK..., SMH, XBI, KRE), match flag when
    fundamental and technical agree, risk management (position size, exit).
-7. Automation (GitHub Actions, several runs a day; site on GitHub Pages) and
-   Telegram alerts.
-8. Results tracking and paper trading before real money.
+8. Automation (was 7; GitHub Actions, several runs a day; site on GitHub
+   Pages) and Telegram alerts.
+9. Results tracking and paper trading before real money (was 8).
 
 ## How to run
 ```

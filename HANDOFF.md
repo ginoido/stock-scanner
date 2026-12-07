@@ -1,7 +1,9 @@
 # Handoff for the next session (written 2026-12-07) — the ONLY current summary
 
-Read this first, then CLAUDE.md (full project memory), then
-**`docs/valuation_method.md` — THE VALUATION METHOD ("the Torah")**.
+Read this first, then **`docs/system_map_he.md` — THE SYSTEM MAP (the
+user's vision of the final output, 2026-12-07)**, then CLAUDE.md (full
+project memory), then **`docs/valuation_method.md` — THE VALUATION METHOD
+("the Torah")**.
 
 ## !!! The valuation method document governs all valuation code !!!
 `docs/valuation_method.md` (v4.3, Hebrew, APPROVED by the user 2026-12-02 / 03 / 04) defines
@@ -19,7 +21,7 @@ only where it does not contradict them.
 - "הערה כנה" notes for limitations. Never present made-up data as real.
 - Every problem found: fixed, or written into CLAUDE.md ("Still open").
 - Explain a plan and get the user's OK before work of size.
-- No automatic scheduled runs yet (stage 7).
+- No automatic scheduled runs yet (stage 8, automation; renumbered 2026-12-07).
 - Branch `stage-1-data-collection` only; commit + push often; update
   CLAUDE.md / this file after every important change, tell the user in one line.
 - **One summary only (user, 2026-12-03):** every new "what was done / what
@@ -45,35 +47,71 @@ python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions 
 - EODHD key is in the env (`SCANNER_EODHD_API_KEY`); `scanner/sources/eodhd.py`
   masks the token in every error; limiter 800 calls/min.
 
-## 2. Where we stand (2026-12-07) — the ONE summary, START HERE
+## 2. Where we stand (2026-12-07, end of session) — the ONE summary, START HERE
 
-Hebrew version for the user: `docs/open_items_he.md`. The open items with
-dates and reminders are in CLAUDE.md, section "פתוח לעתיד הקרוב" — show
-them to the user when asked "what is open", and remind them of anything
-whose date has come.
+Hebrew version for the user: `docs/open_items_he.md`. Dated open items and
+reminders: CLAUDE.md "פתוח לעתיד הקרוב" (check the dates, remind the user).
 
-### 2a. Done (short)
-- Method v3.0-v4.3 approved and built (owner-earnings DCF, bridge,
-  quality, scenarios / certainty / decision, checks, sector models).
-- 2026-12-07 (CLAUDE.md item 37, method v4.3, user approved items 2-6):
-  warning "issuance + asset growth" (information only); P&C combined-
-  ratio fallback only for pure P&C insurers, loss above 103% (web research
-  on how combined ratios are defined); D&A completed from parts /
-  impairment-inclusive tags / companies' own XBRL tags (`custom-da`,
-  Rayonier fixed; 205 -> 34 missing); IFRS minority deducted (was never);
-  total liabilities from assets (48 -> 4); revenue "partial tag" rule
-  (Autohome, BlackRock, AmEx...); foreign filers: annualized year-to-date
-  fallback, carve-out documents skipped, 6-K D&A sign; stale foreign
-  filers 20 -> 11. Paid: one interim run ~$0.015. Tests 96.
-- Backtest control rerun after these changes (old run kept as
-  `bt_valuations_v42b`): cheap 57.0% / 58.8% (12 / 24 m), cheap A 59.8 / 62.5, banks cheap 69%, insurers 73%, utilities 54%, expensive 51.1%, too_hard 48.1% (v4.2: 57.1 / 59.0, A 59.8 / 62.6) - same picture; issuance warning: flagged rows beat the median 45.8% / 43.7% (12 / 24 m; n 13.9k) vs 52.6% / 53.1% for the other valued rows; stable (2012-18 46.0%, 2019-24 45.7%); expensive + flag 47.1% / 43.8%. Old run kept as bt_valuations_v42b.
+### 2a. The user's vision — decided 2026-12-07 (follow exactly)
+Map: `docs/system_map_he.md` (+ visual `docs/system_map_he.html`; the user
+asked that the next session show the diagram). In the user's words:
+- Goal: a system that gives, for every stock, an indication of the chance
+  that an investment succeeds — as accurate as possible (nothing is 100%),
+  taking everything into account, and also spotting opportunities (hot
+  sectors).
+- FOUR scores per stock, each with its OWN page that shows only that score:
+  1. **Valuation** (Buffett method): company value, value per share, and
+     a score / probability that the PRICE REACHES OUR FAIR VALUE ("accuracy
+     of our value"). Today only "beat the median stock" exists; "reach
+     fair value" (within 12 / 24 m, maybe also "closed half the gap") is
+     PROPOSED, free, waiting for the user's OK.
+  2. **Technical** (stage 4, the user is still thinking about ideas):
+     score / probability of a rise.
+  3. **News / hot sectors** (stage 5b): scan world / market news and
+     official statements; detect themes with an unusual rise in coverage;
+     map theme -> sector -> stocks; weight by source importance (example:
+     official US government / Department of Defense directive to start
+     quantum-safe security = very strong; an unofficial remark by a
+     minister = weak); rank stocks within the sector. Page: which sectors
+     are hot and WHY (the news).
+  4. **Macro** (stage 5a, NEXT): page with upcoming announcements,
+     consensus where it exists, and a short note on the expected effect
+     (from history 2019+: how SPY / sector ETFs reacted to beats / misses).
+     Macro is ALSO part of the combined score.
+- ONE combined score (stage 6) on a separate "hot stocks" page, ranked
+  hottest first: very hot = hot sector + technicals point up + price below
+  fair value; less hot = weaker or conflicting signals. Proposed: weights
+  learned from history where data exists (not guessed).
+- "נסחרת בחסר" = price BELOW our fair value (NOT short interest).
+- Valuation stays strict (Buffett) for now; maybe loosen a little in the
+  system's control step (CLAUDE.md control item 1).
 
-### 2c. NEXT (user's order, 2026-12-07)
-1. **Stage 5: news and macro** — explain the plan first, get the OK.
-2. Stage 4 (technical) after that: the user has ideas and is still
-   thinking (`docs/stage4_plan_he.md`).
-3. Everything else with dates: CLAUDE.md "פתוח לעתיד הקרוב" (EODHD
-   Fundamentals cancel by 2027-01-02; January Claude budget items).
+### 2b. Stages (renumbered 2026-12-07)
+1 data (done) · 2 fundamentals / valuation v4.3 (done) · 3 backtest +
+probabilities (done; + proposed valuation score "reach fair value") ·
+4 technical (after 5) · **5 NEXT: 5a macro, 5b news / hot sectors** ·
+6 combined score + hot-stocks page (new) · 7 website (was 6) · 8 automation
++ Telegram (was 7) · 9 tracking / paper trading (was 8).
+
+### 2c. Done today (short)
+- v4.3 and data fixes (CLAUDE.md item 37): issuance + asset growth warning
+  (backtest: flagged 45.8% / 43.7% vs 52.6% / 53.1%, stable); P&C combined
+  ratio only for pure P&C insurers (> 103%); D&A missing 205 -> 34 (custom
+  tags, `custom-da`); IFRS minority deducted; liabilities missing 48 -> 4;
+  revenue partial-tag rule; foreign annualized YTD; stale foreign 20 -> 11.
+- Backtest control (old run `bt_valuations_v42b`): cheap 57.0% / 58.8%
+  (12 / 24 m), cheap A 59.8 / 62.5, banks 69%, insurers 73%, expensive
+  51.1%, too_hard 48.1% — same picture. Tests 96. Data pushed to R2.
+- Today: valued 2,508; cheap 82, fair 894, expensive 795, too_hard 737,
+  no_value 592.
+
+### 2d. NEXT
+1. Show the user the diagram (`docs/system_map_he.html`).
+2. Stage 5a macro: present the plan in Hebrew, get the OK, then build.
+   Data in hand: `eodhd_econ_events` (9 countries, consensus from 2019),
+   FINRA short interest, EODHD news (history depth not checked yet).
+3. Ask about the proposed valuation score "reach fair value".
+4. Then 5b news / hot sectors; stage 4 when the user is ready; then 6.
 
 ## 4. Paid services
 | Service | Status | Cost |
