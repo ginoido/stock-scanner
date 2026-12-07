@@ -19,7 +19,7 @@ only where it does not contradict them.
 ## 0. Rules with the user (do not break them)
 - **Hebrew only**, every message, short and simple. Check before sending.
 - "הערה כנה" notes for limitations. Never present made-up data as real.
-- Every problem found: fixed, or written into CLAUDE.md ("Still open").
+- Every problem found: fixed, or written into CLAUDE.md ("Open issues").
 - Explain a plan and get the user's OK before work of size.
 - No automatic scheduled runs yet (stage 8, automation; renumbered 2026-12-07).
 - Branch `stage-1-data-collection` only; commit + push often; update
@@ -84,7 +84,7 @@ asked that the next session show the diagram). In the user's words:
   learned from history where data exists (not guessed).
 - "נסחרת בחסר" = price BELOW our fair value (NOT short interest).
 - Valuation stays strict (Buffett) for now; maybe loosen a little in the
-  system's control step (CLAUDE.md control item 1).
+  system's control step (docs/control_checklist.md item 1).
 
 ### 2b. Stages (renumbered 2026-12-07)
 1 data (done) · 2 fundamentals / valuation v4.3 (done) · 3 backtest +
@@ -94,7 +94,7 @@ probabilities (done; + proposed valuation score "reach fair value") ·
 + Telegram (was 7) · 9 tracking / paper trading (was 8).
 
 ### 2c. Done today (short)
-- v4.3 and data fixes (CLAUDE.md item 37): issuance + asset growth warning
+- v4.3 and data fixes (docs/control_checklist.md item 37): issuance + asset growth warning
   (backtest: flagged 45.8% / 43.7% vs 52.6% / 53.1%, stable); P&C combined
   ratio only for pure P&C insurers (> 103%); D&A missing 205 -> 34 (custom
   tags, `custom-da`); IFRS minority deducted; liabilities missing 48 -> 4;

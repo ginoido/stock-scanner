@@ -1,0 +1,485 @@
+# CONTROL CHECKLIST — to verify in the method's control step (part 7.6)
+
+(Moved out of CLAUDE.md on 2026-12-07, unchanged. Add new items here.)
+User's rule (2026-12-02): every judgment call / threshold / assumption that
+can only be judged when everything is built goes HERE, so the control step
+checks each one (backtest as control + 20 hand-checked companies). Add to
+this list in the same session whenever such a choice is made.
+1. Whole-market level: median upside ~-28% (strict DCF ~13-20x NOPAT vs
+   market ~25x). Does "expensive" by the method predict weak returns?
+   USER 2026-12-07: keep the strict (Buffett) valuation for now; in the
+   system's control / testing step consider loosening the checks a bit.
+2. v3.1 "building ahead": thresholds capex > 1.5x depreciation and PP&E /
+   sales up > 10% over 3 years (`owner.BUILD_AHEAD_*`); check false
+   positives / negatives (255 companies on 2026-12-02; AMZN not caught).
+3. v3.1 structural margins: 3 years above the 10-y median, >= 5 years of
+   history (`owner.STRUCTURAL_*`); is the 3-y level too optimistic?
+4. Depreciation-only D&A detection: floors 3% of gross / 5% of net PP&E
+   (MDT uncertain: no gross PP&E).
+5. Inflation factor for old asset-heavy plants: constant 2.5%, asset
+   heavy = net PP&E > 15% of assets, age = accumulated / annual dep.
+6. Provisional moat score: condition 1 FIXED 2026-12-03 — each year's
+   ROIC vs that year's WACC (today's WACC moved by the change in the
+   10-y Treasury yield since then, `owner._rf_at`; ERP / beta held at
+   today's; 91 companies +1 point); condition 4 still uses today's KPI
+   only (KPI history would need paid reading of old filings); 80% /
+   3-point / 3% thresholds.
+7. RONIC: historical capped at 50%, floored at WACC; long-run share of
+   the gap 50% / 25% / 0% by moat; "grew without capital" = 50%.
+8. Growth investment charged on every NOPAT rise (also margin recovery),
+   none released when NOPAT falls (conservative choice). MEASURED in 7.6
+   (consistency): WACC +1 pt lowers the value for 99.5% (median -15%);
+   growth +1 pt raises it for 98% (median +3.6%); 32 companies FALL with
+   more growth (median -1%, worst -21%) because of this asymmetry when
+   RONIC = WACC.
+9. Tax: 3-y median effective rate clipped 15-30%, default 21%.
+10. Scenario definitions (bad: half growth, q25 margins, all capex,
+    WACC+1%, RONIC = WACC; good: +2% growth, q75 margins, WACC-0.5%).
+11. CHECKED 2026-12-02: 401 companies with no value ("no normalized
+    profit"): sample of 20 = real losses (PLUG, BNTX, RGTI, QBTS...);
+    data gaps small (EBIT missing 6, operating income missing 16). OPEN ->
+    part 7.3: 110 of them are profitable NOW but loss-making on the 10-y
+    median (BILL, WK, YEXT, SITM) — life-cycle stage 3 ("operating
+    leverage", valued on future margins) is the method's answer.
+12. Model views from before: GM / Toyota cheap, oil majors, TSLA.
+13. Bridge (part 7.2): operating cash = 2% of sales; minority by its
+    profit share (v3.2; NCI income tag, share clipped 0-90%), else book x
+    P/B clipped 0.5-10; pension deficit x (1 - normal tax),
+    OPEB not separate; investees / long-term investments at book (risk of
+    double counting where investee income is inside EBIT); preferred at
+    liquidation value else carrying value.
+14. Dilution: options by treasury method, RSUs in full, USD statements
+    only; a count > 25% of shares is dropped as a likely unit error
+    (`dilution_suspect`); annual-only items carried up to 4 periods;
+    convertibles NOT included yet.
+16. FIXED 2026-12-02: 44 companies tag a combined pension + retiree-health
+    liability AND the retiree-health part apart (318 company-periods) ->
+    the separate OPEB tag is ignored under a combined tag
+    (`analysis.pension_tag_combined`). Still: IFRS = net defined-benefit
+    liability only.
+17. Investments excluded when the company has insurance / deposit
+    liabilities (policy_liabilities, claims_reserve, deposits) or no
+    operating-income line (EBIT from pre-tax income already holds their
+    income: GE). MEASURED 2026-12-02: 498 dcf companies add investments,
+    77 > 10% of EV, 31 > 25%. FIXED 2026-12-02: `scanner/equity_income.py`
+    (`python -m scanner equity-income`, free) reads each company's XBRL
+    calculation tree (_cal.xml, or the .xsd where newer filings embed it)
+    and checks whether investee income is a descendant of operating
+    income -> table `equity_income_position`: 620 companies, inside 23
+    (TAP, SBUX, MPC, CARR, QSR, MPLX...), outside 391, not in the
+    calculation 202, no linkbase 4. Inside -> investees not added again
+    (only securities beyond them). Re-run it when annual reports change.
+18. Contingent liabilities (contingent.py): accrued amounts subtracted in
+    every case, incl. uncertain tax positions (META $11.2B, AMZN, NVDA).
+    MEASURED 2026-12-02 (user asked to check how much is really paid):
+    ASC 740 roll-forward tags (settlements / statute lapses / prior-year
+    decreases, annual reports since 2016, `analysis.tax_paid_share`):
+    1,722 companies; amount-weighted 39% of closed tax reserves was PAID,
+    company median 10% (INTC 83%, GOOGL 64%, META 42%, AAPL 34%, MSFT
+    29%, IBM 13%). v3.3 APPROVED and ON 2026-12-02 (`owner.TAX_PAID_SHARE_RULE`): tax contingencies at the company's own paid share
+    (>= 3 years of roll-forward, else the market's 39%), the full amount
+    only in the bad case; effect small (30 companies > 1 pp; only 257
+    companies have tax items from the notes). Settlement amounts are
+    reserve reductions, close to but not exactly cash paid.
+    Other contingency notes: the bad case adds
+    the high end of "reasonably possible" losses, judgments under appeal
+    (META AMI EUR 542M) and third-party guarantees. Passage selection
+    (heading + claim words near money, 60k chars) may still miss matters;
+    test hand check 13/15 right. CHECKED 2026-12-03: PCG's two $243M
+    accruals are two real fires (Dixie, Mosquito) — the dedup rule had
+    DROPPED one; now only the same matter + amount + sentence is a
+    duplicate (PCG $1.65B -> $1.89B). CC: only the current $99M of a
+    $270M-NPV settlement was read (long-term part elsewhere, ~$170M low;
+    needs a re-read, paid). OPEN (method, user to decide): insurance
+    receivables recognised for the same matter (PCG $521M Dixie, $363M
+    Mosquito) are not netted against the accruals.
+19. Contingent build rules: a "total" absorbs same-kind items it covers
+    only if its label says total / aggregate / all sites / provision for
+    legal cases; business provisions filtered by words (sales deduction,
+    rebate, product return, chargeback, statutory discount, warranty
+    reserve). Reserves against receivables (FCX Cerro Verde $179M) may be
+    counted as a liability (not filterable).
+20. Dilution: the larger of our option / RSU / convertible count and the
+    reported diluted - basic share gap (GAAP drops anti-dilutive shares
+    in loss years); in-the-money convertible debt stays in debt when the
+    dilution comes from the reported gap (slightly conservative).
+21. Quality thresholds (part 7.3): great = median ROIC > 20% and > WACC
+    in 80% of years; good = > WACC + 3 pts; gruesome = losses in >= 2 of
+    5 years (GAAP net income, one-off write-offs included) or ROIC < WACC
+    with capital growing faster than NOPAT — regulated utilities (NEE,
+    NGG) land in gruesome by the formula; red flags: auditor change counts
+    routine rotations (308), share growth > 3% counts stock-paid
+    acquisitions (811); dollar test needs a 5-year-old market cap from
+    the backtest panel (954 unknown); life stage rules (revenue < $100M
+    for start-up, margin +2 pts for stage 3, payout > 10% of profit).
+22. Stage 3 valued on the margin already reached (no further rise): the
+    method says "future margins" without a formula; this is the
+    conservative reading (319 companies in stage 3; +42 valued).
+23. Scenario / decision choices (part 7.4): recession drop 30% / 20% and
+    trough = 10-y minimum margin; raise-or-fail probabilities by Z''
+    (10 / 20 / 30%) and value (half the base or 0); base weight floor 10%;
+    certainty: data-warning list (capex / cash flow estimated, stale
+    report, debt from text / stale, lease payments estimated, interest
+    replaced), leverage_driven counted as a red flag (-10), unknown short
+    history counted like "other" (-10) plus short history (-15);
+    needs_review -> too_hard. Grade A is common (1,007 of 2,527 valued):
+    the bad / good spread is narrow for stable companies — check whether
+    A-grade calls are really more reliable in the backtest.
+24. Companies profitable now, buying back shares, but loss-making on the
+    10-year median (BILL-type) are stage 4 by the payout rule and get no
+    value; the method's stage definitions overlap here.
+25. Checks (7.5): EPV warning at 3x with -10 certainty (the method says
+    "lowers certainty" without a number); own-history band +-1 sd over
+    >= 36 monthly points; reverse-DCF ranges growth -10%..40%, margin
+    0.5%..90%; tangible equity as reproduction cost (no asset
+    adjustments).
+26. FIXED in 7.6 (20-company check vs EODHD's independent figures):
+    the total-debt item took the FIRST tag in order, so Realty Income had
+    $1.5B instead of $28B (LongTermDebt = one $37M loan, NotesPayable =
+    $26.5B); now `pick: largest` for long_term_debt_total: 27 companies
+    corrected, all upward (O, KIM, MAA, FR, UHAL 0 -> $8.2B, RF, FLG...;
+    ETSY $3.0B -> $4.3B to verify). Other gaps in the 20-company check
+    were explained: captive arms (CAT, GM), insurers' investments, TSM in
+    TWD at EODHD, leases counted differently, real one-offs (CHTR Q3 2026
+    operating loss $3.5B, MRK acquired R&D). NVIDIA's latest quarter
+    (Oct 2026) is not in our data: we use filed 10-Qs, not earnings
+    press releases (8-K) — data lags results by a few weeks.
+28. FIXED 2026-12-03 (user: "close all open ends"): (a) current debt
+    counted twice — `fundamentals.stock_wide` carried each balance-sheet
+    item up to 3 quarters on its own, so a 6-K / 10-Q with current
+    borrowings got the annual short-term borrowings added again (GSK:
+    $34.3B -> $30.3B, ~= GBP 23.7B as printed); now the two current-debt
+    lines move as a pair (`DEBT_GROUP`); long-term debt still carried
+    (T-Mobile / Con Edison tag it only yearly — a first, wider group rule
+    broke them and was narrowed). (b) Etsy: DebtLongtermAndShortterm
+    CombinedAmount was in the long-term list, short-term borrowings added
+    on top ($4.3B vs $3.0B) -> own item `debt_combined_total`, total debt =
+    max(combined, long-term + short-term) (`metrics.total_debt`). 116
+    companies' debt moved > 5% (89 down, mostly -8..-13%; XOM now $34.25B =
+    EODHD's figure; HON $16.6B -> $28.7B). (c) EODHD CIKs
+    (`backtest.merge_eodhd_ciks`, `python -m scanner backtest eodhd-ciks`):
+    191 disagreements — keep our SEC-ticker matches (EODHD often holds a
+    predecessor CIK: APA, Six Flags), elsewhere the CIK whose XBRL
+    filing span best fits the trading span wins (12 changed); 615 of the
+    1,960 unmatched codes added (the rest fail the span check / no XBRL).
+    Backtest rerun with them (sec, fundamentals, panel, run, calibrate):
+    5,073 companies 2012-2024; cheap 56.0% / 57.8% (12 / 24 m), grade A
+    58.1% / 60.1%, expensive 50.4%, too_hard 48.2% — same picture.
+    (d) Closed, no change needed: the 48 IFRS filers without lease-payment
+    figures — the owner-earnings DCF uses EBIT (after right-of-use
+    depreciation) with leases in debt, so lease payments are no longer
+    used; Telus (too_hard: debt vs thin cash flow — model view); ADT
+    (maintenance = depreciation 0.74B > tagged capex 0.19B, conservative).
+27. 20-company decision review (7.6): DAL counts as "great" (10-y median
+    ROIC 21%) although Buffett calls airlines gruesome — tangible invested
+    capital leaves out the leased fleet (operating leases), inflating
+    ROIC for lease-heavy businesses; consider adding capitalized operating
+    leases to invested capital. MRK value $116B vs $351B: acquired R&D
+    write-offs depress its margins; check the normalization. CHTR / AXON
+    too_hard (debt, losses) — consistent with the method.
+29. v3.4 (2026-12-03) choices to control: operating-lease capital for the
+    quality ROIC (US GAAP OperatingLeaseLiability; before 2019 the first
+    known lease / sales ratio; interest = 10-y Treasury + 2%,
+    `owner.LEASE_SPREAD`): DAL great -> good, 83 business types moved;
+    newly-profitable stage 3 (10-y median margin <= 0, margin +2 pts,
+    any payout): 73 companies 4 -> 3, ~27 valued again (BILL, WK, YEXT);
+    acquired IPR&D: only the part above the company's 10-y median share
+    of revenue added back (`analysis.add_back_acquired_ipr_d`, tags
+    ResearchAndDevelopmentAssetAcquiredOtherThanThroughBusinessCombination
+    WrittenOff / ResearchAndDevelopmentInProcess, Pfizer-type R&D excl.
+    acquired), the added part becomes capital for 10 years; interest
+    cover < 1.5x after refinancing fails the stress test
+    (`owner.INTEREST_COVER_MIN`; profit = max(TTM, 3-y margin x sales);
+    rate = 10-y + synthetic-rating spread from that profit vs interest
+    paid; skipped when cash >= debt, financials, utilities, REITs):
+    287 fail; stale foreign filers from EODHD (`eodhd_interim.py`,
+    table sec_facts_eodhd, warning statements_from_eodhd = data warning):
+    35 of 52 updated, 17 not (no EODHD data / not newer / failed checks).
+    "expensive" = information only (`decision.actionable` = cheap only).
+30. Threshold control (decision 12, `scanner/threshold_check.py`,
+    `python -m scanner threshold-check`): every 3rd month 2012-2024,
+    variants build-ahead off / 2x, structural margin off, RONIC shares
+    strict / loose, milder recession; table `threshold_check`. CONTROL
+    ONLY (user: the backtest never tunes the method). RESULT 2026-12-03:
+    cheap beat 56.5% in base and 56.5-56.7% in every variant -> none of
+    these thresholds is clearly wrong; kept. v3.4 backtest: cheap 56.1% /
+    58.4% (12 / 24 m), grade A 58.0% / 60.3%, expensive 51.2%, too_hard
+    48.5% (same as v3.3). The 72 companies that failed SEC 429 in that
+    run were fetched 2026-12-03 (`python -m scanner backtest sec-missing`,
+    adds only companies missing from the *_bt tables) and the backtest
+    rerun (old run kept as bt_valuations_v34a).
+31. Moat condition 4 from RPO (2026-12-03, free): remaining performance
+    obligations / revenue > 1 (`owner.RPO_MIN`) in the latest year AND in
+    each of the last 3 yearly observations when >= 3 are tagged (same
+    "lasting" idea as the method's 3 years of same-store sales; RPO is
+    tagged only since 2018). RPO counts multi-year contracts (Boeing,
+    software subscriptions) — check that long-contract businesses without
+    real customer loyalty are not over-rewarded. KPI history (paid,
+    January plan in HANDOFF 3b) would complete condition 4. RESULT
+    2026-12-03: RPO known for 831 companies (IFRS tag works: ASML, SAP),
+    lasting > 1x for 155 (MSFT, ORCL, CRM, LMT, RTX, BA, GE, NOW, SNPS,
+    WMB, KMI, SNDK...); condition-4 point now 249 companies. Backtest
+    unchanged (cheap 56.1% / 58.5%).
+32. Backtest unmatched codes (2026-12-03): of the 1,345, 318 stopped
+    trading before 2012; most others are warrants / units / SPACs / funds,
+    local foreign lines (Kuwait, Russia, Philippines) or EODHD junk prices
+    (e.g. "$41,200" a share, prices carried years past a delisting). A
+    looser name search (difflib >= 0.85 vs XBRL filer names, >= 180 days
+    overlap with the real trading days) + hand check: 54 right matches,
+    22 already in the backtest under a later ticker (Tupperware, Conn's,
+    Luminar...), 32 added (`config/bt_cik_manual.csv`, `python -m scanner
+    backtest manual-ciks`; how = "manual"): CoreSite, Trulia, ETP, Saks,
+    Corinthian, Noranda, StoneMor, Southern Union, Vectren... 18 of them
+    reach the rankable backtest. Results unchanged: cheap 56.2% / 58.5%,
+    grade A 58.1% / 60.5%, expensive 51.1%, too_hard 48.5%. Not fixable:
+    First Republic (filed with the FDIC, no SEC XBRL). Remaining 1,313
+    unmatched = closed as "not a usable US common stock".
+33. v4.0 "how Buffett selects" (2026-12-03, `scanner/selection.py`,
+    tables `industry_mortality` / `growth_base_rates` built by `python -m
+    scanner backtest selection-tables` from all backtest statements, dead
+    companies included, point in time; FRED GDP + NCBEILQ027S added).
+    Judgment calls to control: mortality = revenue < 50% of 5 years ago or
+    stopped trading below half the price (5 years, not 10: data from 2009;
+    revenue halving also catches spin-offs / divestitures), top quarter of
+    sub-industries with >= 10 companies (today: pharma_biotech 21%,
+    consumer_finance, internet, retail, it_services...; 679 companies);
+    NOPAT drop > 25% in >= 3 of 10 years, 2020 skipped, cyclicals not
+    tested (250); growth above the 90th percentile of realised 5-y revenue
+    CAGR by size (p90: 59% / 25% / 19% / 14% / 12% for < $250M / < $1B /
+    < $5B / < $25B / larger; 166 companies incl. NVDA, MSFT, GOOGL, LLY —
+    consensus growth for mega caps is rare by base rates); buyback flag vs
+    our own "expensive" call (a price > value test flagged 945 companies
+    because of item 1; now 396, still AAPL / NVDA / WMT — our strict DCF);
+    impairments / (goodwill + intangibles) > 20% over 5 y (368; the tag
+    includes asset impairments); stock pay > 20% of NOPAT 3 y (509);
+    pricing power: gross-margin fall > 2 pts in a CPI > 4% year (2021-23
+    in the data; before 2021 only stability applies). Buffett indicator
+    (Z.1 equities / GDP) 251% (2026-04) — information only.
+    Today after v4.0: cheap 164, grade A 600, too_hard 773 (when part 7.4
+    was built: cheap 203, A 1,007, too_hard 564 — other changes since too).
+    BACKTEST v4.0 (control, 2012-2024, beat the median stock 12 / 24 m;
+    v3.4 run kept as bt_valuations_v34d): cheap 56.4% / 58.5% (n 15,676;
+    was 56.2 / 58.5, n 18,054), cheap grade A 59.1% / 61.1% (was 58.1 /
+    60.5), expensive 51.4%, too_hard 48.5% (n 24k -> 39k). Each new flag
+    vs the rest (12 m): fast-changing industry 50.3 vs 52.2, inconsistent
+    earnings 51.3 vs 52.0, growth above base rate 51.1 vs 52.1, failed
+    acquisitions 50.3 vs 52.2, heavy stock pay 50.5 vs 52.3 — all in the
+    expected direction; buyback-above-value 54.1 vs 51.7 = OPPOSITE: it
+    leans on our "expensive" call, which has no edge (quality compounders
+    buy back while our strict DCF calls them expensive). DECIDED by the
+    user 2026-12-03: measure buybacks by their OUTCOME instead, prices
+    only: buybacks of the 5 fiscal years ending >= 3 years ago, each at
+    its year's average price; flag when 3 years later the shares bought
+    are worth < 75% of the price paid (dollar-weighted) and buybacks >= 2%
+    of market cap (`selection.BUYBACK_*`). Today 148 flagged of 1,656
+    measured (BA 0.59, DAL, UAL, NKE, CHTR, DG, JD, ILMN, GPN, FTI 0.37);
+    AAPL 2.4x, NVDA 8x, MSFT 2.0x, WMT 1.9x not flagged. Judgment: 3-year
+    lag, 75% line, absolute price (market moves included).
+    BACKTEST with the outcome rule (control; previous run kept as
+    bt_valuations_v40a): flagged stocks beat the median 48.1% (12 m) /
+    45.9% (24 m) vs 52.1% / 52.4% for the rest -> now the RIGHT direction
+    (was 54.1% opposite); cheap 56.6% / 58.6%, cheap grade A 59.6% /
+    61.5%, expensive 51.5%, too_hard 48.5%. Data pushed to R2.
+34. v4.1 sector models (approved 2026-12-04, `scanner/sector_models.py`;
+    user: "every sector is different"). Judgment calls to control:
+    regulated utility = regulatory assets + liabilities > 3% of assets
+    (else `utility_merchant`, cyclical DCF); allowed ROE = own 5-y median
+    NI / (equity - goodwill) clipped 8-11% (decision B, no regulatory
+    filings read); rate-base growth = 5-y net PP&E CAGR 0-8%; bad case
+    ROE -1 pt; utility quality "good" if earned ROE >= 7%, never "great".
+    REIT: equity REIT = real estate (or PP&E) > 20% of assets, else
+    mortgage REIT (lender; NaN real estate + liabilities > 70%); AFFO =
+    FFO - 1/3 of D&A (no uniform recurring-capex tag); AFFO normalized as
+    3-y median AFFO margin x revenue; growth 0-6% fading to 2.5%; return
+    on new money max(Ke, AFFO / undepreciated equity) capped 20%; NAV
+    check at 10-y + 2 pts for every property type (decision A; no
+    property-type data). Lender = deposits, liabilities > 80% or loans >
+    30% of assets (in consumer finance / brokers / financial other; Morgan
+    Stanley, Goldman, Schwab, Ameriprise, Apollo land here); loss rate =
+    mean provision / loans over all years since 2009 (>= 5); excess
+    capital from FDIC by name match (Tier 1 = leverage ratio x assets,
+    RWA = Tier 1 / CET1 ratio; capped 30% of equity; foreign banks none);
+    ROE clipped 0-25%; excess ROE fades by moat like RONIC (owner.
+    RONIC_SHARES) — the moat score is ROIC-based and means little for
+    banks. Insurers: P&C ROE without the year's loss-ratio deviation from
+    its 5-y mean; combined ratio needs claims + DAC amortization + other
+    underwriting tags (coverage partial); combined > 100% -10, adverse
+    development in 2 of 3 years -5. BDC: value = NAV x (1 - h), h = half
+    of (1 - fair value / cost); NAV per share -10% in 3 y -10. Stress
+    test (interest cover) now also for utilities / REITs. Extras
+    (information): expected return = solved discount rate (DCF: WACC ->
+    equity return; sector: Ke); Buffett 10-year check = normalized owner
+    earnings after interest x (1+g)^10 x 15 + 10 years of earnings, g =
+    10-y net-income CAGR clipped 0-10%.
+    Also changed with v4.1 (2026-12-04): `analysis.fill_parent_equity`
+    (117 companies tag only equity incl. NCI: PPL, PSEG -> equity = total
+    - minority, also in the backtest); regulated utility also when the
+    PublicUtilities PP&E tag > 50% of assets (Southern tags regulatory
+    assets only by dimension); stress test: regulated utilities and
+    lenders / insurers / BDCs not tested, REITs on EBITDA and AFFO; excess
+    ROE of lenders / insurers fades by moat (step 6); REIT growth -5..6%
+    (as the general DCF). New SEC line items (re-collected 2026-12-04,
+    today + backtest): regulatory_assets / _liabilities (70 companies),
+    utility_ppe_net, claims_pc, claims_prior_years (55), dac_amortization
+    (93), other_underwriting_expense (89), premiums_written,
+    nav_per_share, investments_fair_value / _cost (BDC).
+    TODAY after v4.1 (rf 5.06%): valued 2,510; cheap 92, fair 874,
+    expensive 806, too_hard 738, no_value 590; grade A 900. Regulated
+    utilities 55 (median upside -34%, all good, 48 grade A); REITs 104
+    (median -36%); lenders 337; P&C insurers 60, life 21; BDCs 18.
+    BACKTEST v4.1 (control, 2012-2024; v4.0 run kept as
+    bt_valuations_v40b, first v4.1 run as bt_valuations_v41a): all cheap
+    56.1% / 57.6% (12 / 24 m; v4.0 56.5 / 57.9, n 17.5k -> 12.6k), cheap
+    A 58.2 / 60.2 (59.7 / 61.3); companies without a sector model
+    unchanged (cheap 53.7 / 55.1). On the sector companies (same rows):
+    cheap 63.4% / 64.9% (v4.0 60.5 / 62.2, n 7.4k -> 3.1k); banks cheap
+    69% / 69% (n 1.5k), insurers cheap 73% / 82% (n 700), utilities cheap
+    53% / 63% (n 283), BDC too few. OPEN (user to decide): REIT "cheap"
+    has NO edge — 44% / 37% (n 644) vs REIT fair 47%; old peer multiples
+    47% too; REITs lagged as a group 2012-24; the cheap ones are malls /
+    offices / hotels in decline (CBL, Washington Prime, Macerich,
+    Brandywine, SITE). Negative growth did not fix it (prices fell with
+    rates and property values, not revenue). Ideas (method change, need
+    OK): occupancy trend (KPI, January budget), refinancing at today's
+    rates for the next maturities, property-type risk (needs property
+    type data), or no "cheap" call for REITs until then (certainty).
+35. v4.2 (approved 2026-12-06, user: "approve the proposals, do all that
+    is free"). (a) Equity REITs get no "cheap" call (`decision.decide`,
+    reason "no cheap call for REITs until occupancy / refinancing data")
+    — today CPT, DEI, GLPI, VICI held. (b) Bank moat 0-5
+    (`sector_models.bank_moat`, column bank_moat_score; drives the
+    excess-ROE fade and the "wonderful" relief for lenders): ROE > today's
+    Ke in >= 80% of years since 2009 (>= 5), ROE sd < 4 pts, 3-y deposit
+    cost in the cheapest third, 3-y efficiency ratio in the best third,
+    cycle loss rate <= median; judgment: thirds are cross-sectional each
+    month; today's Ke for all past years. Today: 0 102, 1 92, 2 91, 3 37,
+    4 11, 5 4. (c) FDIC matching by `bank_key` (abbreviations, word order)
+    per holding company, banks' assets 30-115% of the company's, one
+    holding company of the name must fit (0.85-1.1 if several): US
+    deposit-takers with FDIC capital 153 -> 212 of 241; foreign groups
+    with a small US bank (TD, RY, HSBC, SAN, BCS, UBS...) no longer get
+    excess capital (correct: group capital is not the US sub's). (d) P&C
+    combined ratio fallback = (BenefitsLossesAndExpenses - interest) /
+    premiums when premiums >= 70% of revenue (new line item
+    benefits_losses_expenses; re-collected today + backtest): known 14 ->
+    45 of 60; > 100%: 13 (LMND, CNA, HMN, HIPO, WTM, AIZ, MCY...);
+    slightly high (corporate costs inside). (e) Classification fixes found
+    in the hand check: towers / billboards / timber / gaming REITs (AMT,
+    OUT, WY, VICI) were "mortgage REITs" -> equity REIT when D&A > 1% of
+    assets or liabilities < 60% (`PROPERTY_DA_MIN`); still mortgage: RYN
+    (no tags), SAFE (ground leases, 66% levered); bitcoin miners (WULF,
+    CIFR, CORZ, HUT, KEEL) were lenders through convertible debt -> high
+    liabilities count only with D&A <= 1.05% of assets
+    (`LENDER_DA_MAX`); exchanges CME / ICE (Yahoo industry "Financial Data
+    & Stock Exchanges": members' margin is not their debt) -> general DCF.
+    (f) Over-priced study (`scanner/overpriced_study.py`, `python -m
+    scanner overpriced-study`, CONTROL ONLY, non-financials 2012-2024,
+    145k rows): expensive beats the median 52.2% (no edge). Worst fifth vs
+    best fifth (12 m): net share issuance 49.0 vs 54.4 (24 m 47.1 vs
+    55.2) = the clearest signal; asset growth 49.7 vs 51.7; accruals and
+    low gross profitability point the OPPOSITE way (53.5 / 52.4 for the
+    "bad" fifth) in this period. Issuance AND asset growth both in the
+    worst fifth: all stocks 47.6% / 44.9% (stable: 47.1 before 2019, 48.0
+    after); expensive + both 46.7% / 44.5% but unstable (52.7% before
+    2019, 41.1% after; by year 18-63%). Conclusion: still no reliable
+    short signal; "issuance + asset growth" could become a warning (needs
+    the user's OK). (g) Stale foreign filers: 25 left (not 54); free SEC
+    search found interim 6-Ks for 23 (set `interim_check_d20261206`);
+    extraction costs ~$0.10 (Claude) -> needs the user's OK.
+    BACKTEST v4.2 (control, 2012-2024; v4.1 run kept as
+    bt_valuations_v41b): all cheap 57.0% / 59.0% (12 / 24 m; v4.1 56.1 /
+    57.6, n 12.6k -> 12.2k), cheap A 59.9 / 62.7 (58.2 / 60.2); sector
+    companies cheap 68.5% / 72.5% (63.2 / 64.7); banks cheap 69% / 70%
+    (n 1.5k -> 1.7k), insurers 74% / 82%, utilities 53% / 63%; REITs no
+    cheap; other companies unchanged (cheap 53.8 / 55.2); expensive
+    51.2%, too_hard 48.1%. Today: cheap 92, fair 891, expensive 791,
+    too_hard 733, no_value 593 (valued 2,507). Data pushed to R2.
+36. Fixes 2026-12-06 evening (user: "fix everything that can be fixed"):
+    FDIC capital 212 -> 230 of 241 US deposit-takers: small banks on the
+    community bank leverage ratio report CET1 = 0 -> RWA = assets x the
+    median RWA / assets of reporting banks < $10B that quarter (JUDGMENT,
+    `rwa_estimated`); a third "core name" pass without generic words
+    (`sector_models.core_key`, size check kept: AMAL, MCHB, FBIZ...);
+    `FDIC_ALIASES` SLM -> Sallie Mae Bank, BFH -> Comenity banks, HTH ->
+    PlainsCapital; SEC "\ CA" suffix and "C & F" fixed in `bank_key`. Not
+    matched 11 (foreign groups, AMP / NNI with a small bank, odd ones) =
+    correct. `analysis.fill_parent_equity` also fills total liabilities =
+    liabilities_and_equity (new line item, us-gaap LiabilitiesAndStock
+    holdersEquity / ifrs EquityAndLiabilities) - equity incl. minority
+    (Rayonier: 29% -> equity REIT); 48 still missing (mostly IFRS: the
+    ifrs concept is not collected yet). `config/sector_overrides.csv`
+    (hand-checked; Safehold = equity REIT, ground leases). Interim run
+    `interim_d20261207` (22 6-Ks, NTB dropped: wrong document; actual
+    $0.072, state records $0.144): stale foreign filers 25 -> 20; NOTE
+    `interim.build()` must get ALL run names (`["interim"] +
+    state claude.interim_runs`), a bare build() keeps only the first run.
+    Tests 90. BACKTEST control rerun with these fixes (v4.2 run kept as
+    bt_valuations_v42a): cheap 57.1% / 59.0% (12 / 24 m), cheap A 59.8 /
+    62.6, banks cheap 69% / 70% (n 1,740), expensive 51.1%, too_hard
+    48.1% — unchanged picture. Today: cheap 92, fair 893, expensive 789,
+    too_hard 733, no_value 593 (valued 2,507). Data pushed to R2.
+37. v4.3 and data fixes (2026-12-07, user approved items 2-6 of the open
+    list). Judgment calls to control:
+    (a) Warning `issuance_and_asset_growth` (information only, no value /
+    certainty change): diluted shares AND total assets 1-year change both
+    in the worst fifth of the month's non-financial / non-REIT / non-
+    utility cross-section (`valuation._issuance_growth`, 0.8; features
+    `asset_growth_1y`, `net_issuance_1y` from history_features, period
+    nearest 365 days back +-65). Today 150 companies. BACKTEST: flagged rows beat the median 45.8% / 43.7% (12 / 24 m; n 13.9k) vs 52.6% / 53.1% for the other valued rows; stable (2012-18 46.0%, 2019-24 45.7%); expensive + flag 47.1% / 43.8%. Old run kept as bt_valuations_v42b.
+    (b) P&C combined-ratio fallback (research: combined ratio = losses +
+    LAE + acquisition + underwriting expenses / earned premiums; interest,
+    holding costs and non-P&C lines excluded): only "pure" P&C insurers -
+    premiums + net investment income >= 90% of revenue
+    (`INS_PURE_REVENUE`) and, where both tagged, P&C reserve-roll-forward
+    claims >= 90% of all policyholder benefits (`INS_PURE_CLAIMS`);
+    underwriting loss for the fallback only above 103%
+    (`INS_FALLBACK_TOLERANCE`, holding costs ~1-3 pts). Checked: CNA was
+    124% vs ~94% reported (long-term care), HIG / HMN / AIZ / WTM high
+    from life / fee lines. Known 45 -> 36 of 60; penalised now: MCY 110%,
+    EIG 104% (component formula).
+    (c) D&A completion (`analysis.fill_depreciation`; 205 companies with
+    revenue had no D&A -> 34, 22 of them financials): parts = IFRS
+    depreciation incl. right-of-use, else PP&E (+ us-gaap
+    OtherDepreciationAndAmortization) + right-of-use, else depletion, plus
+    all amortisation; else D&A-incl.-impairment less tagged PP&E /
+    intangible / goodwill impairments (TTE, SU, CVE, NGG); else 4 x the
+    latest quarter (`da_annualized`); company-own XBRL tags
+    (`scanner/custom_da.py`, `python -m scanner custom-da`, weekly in
+    daily, table `sec_facts_custom_da`: RYN, PCG, DEO, PR, AMG, GLP, MTX,
+    TPB, RBB, IAUX, VEEV-type; name rules NAME_OK / NAME_BAD, largest per
+    period). Effect: maintenance capex = depreciation now applies to them
+    (EQNR -47%, NVO -33%, BHP -32% with its minority) — the method working.
+    Not found (12 non-financial): NWPX, INVA, AGI, FENC, OBE, LKFT, PMT,
+    AUGO, SITE, MTA, IVA, MRP. Backtest statements were NOT re-collected
+    for the impairment / net-investment-income tags (only today's).
+    (d) IFRS minority: equity = owners' equity (ifrs
+    EquityAttributableToOwnersOfParent before Equity), minority =
+    ifrs NoncontrollingInterests -> IFRS minorities are now deducted (they
+    were not at all before: BHP $20B, TX, ENIC, SVM 47% NCI profit share
+    from a low NI year). Partners' / members' capital for MLPs (EPD, PAA).
+    Total liabilities = total assets - equity incl. minority when untagged
+    (48 -> 4 missing: WPP, CLSK, RTO, CNK).
+    (e) Revenue `pick: first_unless_partial` (`fundamentals.PARTIAL_SHARE`
+    0.70): "Revenues" below 70% of another revenue concept of the period
+    is partial -> the largest, never revenue incl. excise taxes (PM).
+    Fixed ATHM (RMB 0.33B -> 6.45B), FLS (0), BLK, OWL, FINV, KOPN, AXP /
+    IBKR / SOFI (net revenue instead of contract revenue only), PFSI.
+    (f) Foreign filers: newest year-to-date annualized x 12 / months when
+    no prior YTD / FY matches (only 6-K / 20-F / 40-F filers, only the
+    newest period, only with revenue or profit; flag ttm_annualized = data
+    warning): BBD, ATHM, BBUC, TIMB, CGAU, RZLV, HSLV, XNDU. Quarter-only
+    6-Ks used as a 3-month period; 6-K D&A / capex always positive (EQNR
+    TTM D&A was negative); carve-out documents skipped (NTB had CIBC
+    Caribbean's numbers). Paid run `interim_d20261207b` (4 6-Ks, ~$0.015):
+    NTB, TGS, TIMB re-read (TIMB still gives no prior column -> annualized),
+    ELPC bad JSON. Stale foreign filers 20 -> 11 (see "פתוח לעתיד הקרוב").
+15. Stress test: debt due in 2 years (current debt + short-term
+    borrowings + year-2 maturity) vs cash + 2 years of owner earnings;
+    fail if > 1. Interest cover after refinancing < 1.5x also fails (v3.4).
+
+38. Stage 5a macro study (2026-12-07): FRED revised data (small
+    look-ahead); monthly macro series lagged one month; state thresholds
+    (Fed funds +-0.25 pt in 6 months, CPI yoy > 3%, Sahm 0.5, VIX 25,
+    NFCI > 0); surprise size = robust MAD of the previous 36 surprises,
+    clipped +-3; "reliable" = |t| >= 3 (events) / 2.5 (regimes) and the
+    same sign in both halves; reaction window per announcement type.
