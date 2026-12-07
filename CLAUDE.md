@@ -281,6 +281,15 @@ python -m pytest -q
    management.
 8. **Automation** (GitHub Actions, several runs a day; site on GitHub
    Pages) + Telegram alerts.
+   Data freshness idea (user, 2026-12-07, not built): avoid pulling all the
+   time. Proposed: (a) a LIGHT refresh (~1 min: FRED, live VIX, econ
+   calendar, macro page) on a schedule timed to releases (08:30 / 10:00 ET
+   on release days + after the close), the full `daily` once a day;
+   (b) a "refresh now" button on the site that starts the light refresh
+   (GitHub Actions workflow_dispatch; the public static site must not hold
+   a token: simplest = link to the Actions "Run workflow" button, which
+   needs the user's GitHub login, or a small Cloudflare Worker holding the
+   secret). Decide at stage 8.
 9. **Results tracking and paper trading** before real money.
 
 ## Open issues / known limitations (each: what it is -> what would fix it)
