@@ -31,3 +31,15 @@ def test_effect_text_and_importance():
     imp = mb.importance(summ, e)
     assert imp["CPI x"] == "high" and imp["Fed Interest Rate Decision"] == "high"
     assert imp["Weekly hours"] == "medium"     # a big day alone (shared with payrolls) is not "high"
+
+
+def test_page_worse_direction_and_moves():
+    from scanner import macro_page as mp
+    assert mp.worse_sign("Inflation Rate (yoy)") == 1
+    assert mp.worse_sign("Unemployment Rate") == 1
+    assert mp.worse_sign("Non Farm Payrolls") == -1
+    s = _study([("CPI x", "SPY", "day", -0.4, -3.0, 90, -0.5, -3.5, -0.2),
+                ("CPI x", "XLK", "day", -0.3, -3.0, 90, -0.3, -2.5, -0.2)])
+    m = mp.moves("CPI x", mb.build_effects(s), -1.0)
+    assert abs(m["SPY"] - 0.4) < 1e-9 and abs(m["sectors"]["XLK"] - 0.7) < 1e-9
+    assert abs(m["sectors"]["XLU"] - 0.4) < 1e-9      # no own effect: moves with the market
