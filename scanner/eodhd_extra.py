@@ -51,7 +51,9 @@ def _events(country: str, start: pd.Timestamp, end: pd.Timestamp) -> list[dict]:
     return rows
 
 
-def econ(start: str = "2018-01-01") -> pd.DataFrame:
+def econ(start: str = "2018-01-01", merge: bool = False) -> pd.DataFrame:
+    """Economic calendar from `start` to today + 45 days. merge=True keeps the
+    stored rows before `start` (daily refresh of the last weeks only)."""
     today = pd.Timestamp.today().normalize()
     horizon = today + pd.Timedelta(days=45)       # upcoming releases for the macro board
     months = pd.date_range(start, horizon + pd.offsets.MonthEnd(0), freq="MS")
@@ -77,6 +79,16 @@ def econ(start: str = "2018-01-01") -> pd.DataFrame:
     # type, date and period (a key without it dropped half of them, 2026-12-07)
     d = d.assign(_k=d["comparison"].fillna("")).drop_duplicates(["country", "type", "date", "period", "_k"])
     d = d.drop(columns="_k").sort_values(["date", "country"])
+    if merge and store.has_table("eodhd_econ_events"):
+        old = store.load_table("eodhd_econ_events")
+        old = old[old["date"] < pd.Timestamp(start)]
+        for c in d.columns:
+            if c in old.columns and old[c].dtype != d[c].dtype:
+                try:
+                    old[c] = old[c].astype(d[c].dtype)
+                except (TypeError, ValueError):
+                    pass
+        d = pd.concat([old, d], ignore_index=True).sort_values(["date", "country"])
     store.save_table(d.reset_index(drop=True), "eodhd_econ_events")
     log.info("Economic events: %d rows, %s .. %s, %d windows failed; with estimate %d",
              len(d), d["date"].min().date(), d["date"].max().date(), failed,

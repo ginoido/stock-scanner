@@ -83,6 +83,8 @@ def _events() -> pd.DataFrame:
     e = store.load_table("eodhd_econ_events")
     e = e[(e.country == "US") & e.actual.notna() & e.estimate.notna()].copy()
     e = e[~e.type.str.contains("Speech|Auction|Testimony|Minutes", regex=True)]
+    # EODHD renamed "ISM Non-Manufacturing ..." to "ISM Services ..." in 2023: one series
+    e["type"] = e.type.str.replace("ISM Non-Manufacturing", "ISM Services", regex=False)
     e["series"] = e.type + np.where(e.comparison.notna(), " (" + e.comparison.fillna("") + ")", "")
     e = e.drop_duplicates(["series", "date"])
     return e

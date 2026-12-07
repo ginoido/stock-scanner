@@ -39,7 +39,7 @@ git fetch origin stage-1-data-collection && git checkout stage-1-data-collection
 pip install -r requirements.txt            # now includes scikit-learn
 python -m scanner pull                     # data from R2 (~2.2 GB incl. backtest tables)
 python -m scanner status
-python -m pytest -q                        # 99 tests pass
+python -m pytest -q                        # 101 tests pass
 python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions / probabilities
 ```
 - Long jobs detached: `setsid nohup python -m scanner <cmd> > x.log 2>&1 &`.
@@ -110,7 +110,7 @@ probabilities (done; + proposed valuation score "reach fair value") ·
 2. Stage 5a macro: present the plan in Hebrew, get the OK, then build.
    Data in hand: `eodhd_econ_events` (9 countries, consensus from 2019),
    FINRA short interest, EODHD news (history depth not checked yet).
-3. Valuation score "reach fair value": APPROVED 2026-12-07. Stage 5a: US only, board + surprise + macro page + score (info only without edge) + "state of the economy" approved; effect defined and STUDIED (docs/macro_study_he.md, CLAUDE.md stage 5): surprises priced on the release day, consensus priced before, regime direction has no edge (info only). Next: build the board / macro page / score after the user's OK. Rule: end every message with a short bullet summary.
+3. Valuation score "reach fair value": APPROVED 2026-12-07. Stage 5a: US only, board + surprise + macro page + score (info only without edge) + "state of the economy" approved; effect defined and STUDIED (docs/macro_study_he.md, CLAUDE.md stage 5): surprises priced on the release day, consensus priced before, regime direction has no edge (info only). BUILT 2026-12-07: board, macro page (data/site/macro_he.html), macro score (info only) — see CLAUDE.md stage 5. CLAUDE.md was shortened to the current state (history in docs/archive/, control checklist in docs/control_checklist.md). Next: user's review of the macro page, then plan 5b. Rule: end every message with a short bullet summary.
 4. Then 5b news / hot sectors; stage 4 when the user is ready; then 6.
 
 ## 4. Paid services

@@ -23,7 +23,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
 | # | מה | מתי לטפל | תזכורת |
 |---|---|---|---|
 | 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו) | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
-| 2 | **שלב 5א מאקרו: בנייה אושרה (7 בדצמבר)** — לוח הודעות קרובות ועמוד מאקרו; דירוג מאקרו כמידע בלבד (אין יתרון בבדיקה, `docs/macro_study_he.md`). אחר כך 5ב חדשות וסקטורים חמים (להציג תוכנית ולקבל אישור). דירוג שווי "הסיכוי שהמחיר יגיע לשווי" אושר, עוד לא נבנה | עכשיו | - |
+| 2 | **שלב 5א מאקרו נבנה (7 בדצמבר):** לוח הודעות, עמוד מאקרו (`data/site/macro_he.html`) ודירוג מאקרו כמידע בלבד. להראות למשתמש ולקבל הערות. הבא: 5ב חדשות וסקטורים חמים (להציג תוכנית ולקבל אישור). דירוג שווי "הסיכוי שהמחיר יגיע לשווי" אושר, עוד לא נבנה | עכשיו | בתחילת השיחה הבאה |
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
@@ -76,7 +76,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (99 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (101 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -163,6 +163,7 @@ python -m scanner status | pull | push | snapshot | restore
 python -m scanner backtest <prices|map|sec|sec-missing|fundamentals|splits|panel|run|calibrate|eodhd-ciks|manual-ciks|selection-tables>
 python -m scanner eodhd econ|fundamentals|parse|all
 python -m scanner macro-study    # stage 5a study (control)
+python -m scanner macro-board    # stage 5a board, page data/site/macro_he.html, macro score
 python -m scanner threshold-check | overpriced-study | equity-income | custom-da
 python -m scanner extract-debt|captive|oil|interim|kpi|contingent ...   # PAID (Claude)
 python -m scanner claude-daily [dry]                                    # paid steps on new filings only
@@ -215,7 +216,28 @@ python -m pytest -q
    (`docs/stage4_plan_he.md`): horizons today .. 2 years, direction, range,
    probability, if-then scenarios; macro / earnings days widen the range;
    also indices and sector ETFs.
-5. **NOW: 5a macro (building), then 5b news / hot sectors.**
+5. **NOW: 5a macro — BUILT 2026-12-07 (user to review), then 5b news / hot sectors.**
+   BUILT: `scanner/macro_board.py` (`python -m scanner macro-board`, after
+   `macro-study`; both run in `daily` after analyze, with a calendar
+   refresh of the last 40 days + next 45, `eodhd_extra.econ(start,
+   merge=True)`). Tables: `macro_effects` (per series x asset: window =
+   day / 2 / 3 / 5 days with the largest |t| in 2019-22; "clear" = |t| >= 2
+   over 2019-26 and the same sign in 2023-26), `macro_board` (US releases
+   7 days back .. 14 ahead: consensus, previous, actual, surprise in
+   "usual surprises", importance high / medium / low, Hebrew note: before =
+   scenario above / below consensus per sector; after = surprise x
+   sensitivity + the market's actual move), `macro_scores` (per stock by
+   its sector ETF, INFORMATION ONLY: event risk of the next 14 days, key
+   event and its move if above consensus, expected effect of the last 5
+   days' releases). Page `data/site/macro_he.html` (Hebrew, RTL): state
+   of the economy, next 2 weeks, last week with surprises, sector
+   exposure, honest notes. Importance: high = |t| >= 3, or |t| >= 2.5 and
+   day moves >= 1.3x normal, or the Fed decision; medium = |t| >= 2 or
+   >= 1.3x. "ISM Non-Manufacturing" = "ISM Services" (EODHD renamed it in
+   2023; merged). The CPI index-level series is skipped (same release).
+   Limits: the board shows only what EODHD lists (no December 2026 FOMC
+   in the calendar yet); market moves need fresh prices (`daily`);
+   sensitivity is per sector, not per stock.
    5a decisions (user, 2026-12-07): US only first. Show (1) a board of
    upcoming US announcements with consensus and previous value, (2) the
    surprise (actual vs consensus) once released, (3) a macro page: next 2
