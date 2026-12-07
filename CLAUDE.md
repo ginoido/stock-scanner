@@ -1615,6 +1615,16 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
 5. **NEXT (user, 2026-12-07): explain the plan, get the OK, then build.**
    News (sentiment, scheduled events from news such as hearings) and macro
    (calendar, consensus, beat/miss scenarios, sector reactions).
+   USER REQUEST 2026-12-07 (plan proposed, waiting for OK): (a) "hot
+   sectors / themes": scan world and market news and official statements
+   (example: US government + many sources pushing quantum-safe security ->
+   quantum theme), detect themes with an unusual rise in coverage, map
+   them to sectors / sub-industries / stocks, show why (the news) with the
+   stocks' valuation, short-interest data and technicals (stage 4);
+   (b) "hot stocks" page ranked hottest first: hot theme + news about the
+   stock + high short interest + technicals pointing up; less hot when
+   signals are weaker or conflict. To confirm with the user: "בחסר" =
+   short interest (squeeze potential), not "below value".
 6. Website: value page (filters by sector, probability, cheap/expensive, a
    "show analysis" button with full reasoning and "why this could be wrong"),
    technical page, macro calendar, earnings calendar, sector ETF and index
