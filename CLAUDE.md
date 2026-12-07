@@ -1623,8 +1623,17 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    stocks' valuation, short-interest data and technicals (stage 4);
    (b) "hot stocks" page ranked hottest first: hot theme + news about the
    stock + high short interest + technicals pointing up; less hot when
-   signals are weaker or conflict. To confirm with the user: "בחסר" =
-   short interest (squeeze potential), not "below value".
+   signals are weaker or conflict.
+   CLARIFIED by the user 2026-12-07 (the system's final output): "בחסר"
+   means price BELOW our fair value (not short interest). Each stock gets
+   THREE scores, then ONE combined score on a separate page (apart from
+   the valuation pages): (1) valuation: probability the price reaches our
+   fair value (accuracy of our value); (2) technical (stage 4, defined
+   later): probability of a rise; (3) news / hot sectors: rank within the
+   sector by the weight of the news (official US government / Department
+   of Defense directive = very strong; an unofficial remark by an
+   official = weak). Proposed (waiting for OK): combination weights from
+   history (backtest) where the data exists, each part also shown alone.
 6. Website: value page (filters by sector, probability, cheap/expensive, a
    "show analysis" button with full reasoning and "why this could be wrong"),
    technical page, macro calendar, earnings calendar, sector ETF and index
