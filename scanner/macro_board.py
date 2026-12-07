@@ -307,6 +307,11 @@ def build_scores(board: pd.DataFrame, eff: pd.DataFrame, today: pd.Timestamp) ->
 
 def run(today: pd.Timestamp | None = None) -> dict:
     today = (today or pd.Timestamp.now(tz="America/New_York").tz_localize(None)).normalize()
+    try:   # the page shows today's economy: FRED fresh first (~10 s; FRED itself lags a little)
+        from .sources import macro as macro_src
+        macro_src.collect_fred()
+    except Exception as e:   # noqa: BLE001
+        log.warning("FRED refresh failed, page uses stored data: %s", e)
     board, eff = build_board(today)
     scores = build_scores(board, eff, today)
     store.save_table(eff, "macro_effects")

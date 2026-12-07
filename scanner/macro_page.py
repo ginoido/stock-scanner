@@ -386,6 +386,29 @@ def _spark(s: pd.Series, avg: float, ref: float | None = None) -> str:
             f'<circle cx="{xs[-1]:.1f}" cy="{y(s.values[-1]):.1f}" r="4" fill="var(--ink)"/></svg>')
 
 
+def live_vix() -> tuple[float, pd.Timestamp] | None:
+    """Latest VIX from Yahoo (FRED's VIXCLS is a day late)."""
+    try:
+        import yfinance as yf
+        h = yf.Ticker("^VIX").history(period="5d", interval="5m")["Close"].dropna()
+        if len(h):
+            return float(h.iloc[-1]), h.index[-1].tz_convert("America/New_York").tz_localize(None)
+    except Exception as e:   # noqa: BLE001
+        log.warning("live VIX: %s", e)
+    return None
+
+
+def official(type_: str, comparison: str | None = None):
+    """The latest published value of a US release in the EODHD calendar."""
+    if not store.has_table("eodhd_econ_events"):
+        return None
+    e = store.load_table("eodhd_econ_events", columns=["country", "type", "comparison", "date", "period", "actual"])
+    e = e[(e.country == "US") & (e.type == type_) & e.actual.notna()]
+    if comparison:
+        e = e[e.comparison == comparison]
+    return e.sort_values("date").iloc[-1] if len(e) else None
+
+
 def economy(fred: pd.DataFrame) -> list[dict]:
     """Today's state of the economy with the numbers behind each word (the
     same rules as `macro_study._states`, on the latest data)."""
@@ -400,6 +423,7 @@ def economy(fred: pd.DataFrame) -> list[dict]:
         return f"{s.dropna().index[-1]:%m/%Y}"
 
     ff = m["FEDFUNDS"].dropna()
+    fed = official("Fed Interest Rate Decision")
     d6 = ff.iloc[-1] - ff.iloc[-7]
     state = "rising" if d6 > 0.25 else ("falling" if d6 < -0.25 else "flat")
     word = {"rising": "עולה", "falling": "יורדת", "flat": "יציבה"}[state]
@@ -407,7 +431,9 @@ def economy(fred: pd.DataFrame) -> list[dict]:
            "rising": "הלוואות מתייקרות: לוחץ על נדל\"ן, תשתיות ומניות צמיחה. בנקים מרוויחים יותר על הפרש הריבית.",
            "falling": "הלוואות זולות יותר: תומך בנדל\"ן, תשתיות ומניות צמיחה. לפעמים סימן שהכלכלה נחלשת."}[state]
     out.append(dict(name="ריבית הפד", word=word, tone="neutral",
-                    val=f'עכשיו <b>{_n(ff.iloc[-1], "%")}</b> · לפני חצי שנה {_n(ff.iloc[-7], "%")} · '
+                    val=(f'יעד הריבית <b>{_n(fed.actual - 0.25, "%")} עד {_n(fed.actual, "%")}</b> (החלטה {fed.date:%d/%m/%Y}) · '
+                         if fed is not None else "") +
+                        f'ממוצע בפועל ב-{mdate(ff)}: <b>{_n(ff.iloc[-1], "%")}</b> · לפני חצי שנה {_n(ff.iloc[-7], "%")} · '
                         f'ממוצע 5 שנים {_n(last5(ff).mean(), "%")} · 10 שנים {_n(ff[ff.index > ff.index[-1] - pd.DateOffset(years=10)].mean(), "%")}',
                     why=f'השתנתה ב-{_n(d6)} נקודות אחוז בחצי שנה. הכלל: שינוי של יותר מ-0.25 = עולה או יורדת, פחות מזה = יציבה. (נכון ל-{mdate(ff)})',
                     eff=eff, spark=_spark(last5(ff), last5(ff).mean())))
@@ -415,6 +441,7 @@ def economy(fred: pd.DataFrame) -> list[dict]:
     cpi = m["CPIAUCSL"].dropna()
     yoy = ((cpi / cpi.shift(12) - 1) * 100).dropna()
     now, ago = yoy.iloc[-1], yoy.iloc[-7]
+    off = official("Inflation Rate", "yoy")
     rising = now > ago
     above = now > 3
     word = ("עולה" if rising else "יורדת") + (", מעל 3%" if above else ", מתחת ל-3%")
@@ -425,9 +452,11 @@ def economy(fred: pd.DataFrame) -> list[dict]:
     else:
         eff = "אינפלציה שיורדת = מקום להורדת ריבית. בדרך כלל טוב לאג\"ח ולמניות צמיחה."
     out.append(dict(name="אינפלציה (CPI שנתי)", word=word, tone="warn" if (rising and above) else ("good" if not rising else "neutral"),
-                    val=f'עכשיו <b>{_n(now, "%")}</b> · לפני חצי שנה {_n(ago, "%")} · ממוצע 5 שנים {_n(last5(yoy).mean(), "%")} · יעד הפד 2%',
+                    val=(f'הנתון הרשמי האחרון: <b>{_n(off.actual, "%")}</b> ({esc(str(off.period))}) · ' if off is not None else "") +
+                        f'לפי FRED ל-{mdate(cpi)}: <b>{_n(now, "%")}</b> · לפני חצי שנה {_n(ago, "%")} · ממוצע 5 שנים {_n(last5(yoy).mean(), "%")} · יעד הפד 2%',
                     why=f'"עולה" כי הקצב עכשיו גבוה מלפני חצי שנה. "מעל 3%" = רחוק מהיעד. (נכון ל-{mdate(cpi)}, '
-                        'לפי FRED מנוכה עונתיות: יכול להיות שונה בכמה עשיריות מהנתון הרשמי שבצפי)',
+                        'לפי FRED). <b>שימו לב:</b> ב-2026 היומן של EODHD נמוך בכ-0.3 נקודה מהחישוב לפי הנתונים של FRED '
+                        '(עד 2025 הם זהים לגמרי). עוד לא ברור מי מדויק.',
                     eff=eff, spark=_spark(last5(yoy), last5(yoy).mean(), 2.0)))
 
     sp = fred["T10Y2Y"].dropna()
@@ -435,7 +464,7 @@ def economy(fred: pd.DataFrame) -> list[dict]:
     out.append(dict(name="עקום התשואות (10 שנים פחות שנתיים)", word="הפוך" if inv else "רגיל", tone="warn" if inv else "good",
                     val=f'עכשיו <b>{_n(sp.iloc[-1])}</b> נקודות · אג"ח לשנתיים {_n(fred["DGS2"].dropna().iloc[-1], "%")}, '
                         f'ל-10 שנים {_n(fred["DGS10"].dropna().iloc[-1], "%")} · ממוצע 5 שנים {_n(last5(sp).mean())}',
-                    why="רגיל = ריבית ארוכה גבוהה מקצרה. הפוך (מתחת ל-0) הופיע בעבר לפני רוב המיתונים.",
+                    why=f"רגיל = ריבית ארוכה גבוהה מקצרה. הפוך (מתחת ל-0) הופיע בעבר לפני רוב המיתונים. (נכון ל-{sp.index[-1]:%d/%m/%Y})",
                     eff=("לא סימן אזהרה למיתון. שימו לב: ריבית האג\"ח עצמה גבוהה מהממוצע של 5 השנים, וזה לוחץ על נדל\"ן ותשתיות."
                          if not inv else "סימן אזהרה למיתון בשנה-שנתיים הקרובות (לא תמיד מתממש)."),
                     spark=_spark(last5(sp.resample("W").last()), last5(sp).mean(), 0.0)))
@@ -465,16 +494,18 @@ def economy(fred: pd.DataFrame) -> list[dict]:
     loose = nf.iloc[-1] <= 0
     out.append(dict(name="תנאים פיננסיים (מדד שיקגו)", word="רפויים" if loose else "הדוקים", tone="good" if loose else "warn",
                     val=f'עכשיו <b>{_n(nf.iloc[-1])}</b> · ממוצע 5 שנים {_n(last5(nf).mean())}',
-                    why="מתחת ל-0 = קל יותר מהרגיל לגייס כסף ואשראי. מעל 0 = קשה יותר.",
+                    why=f"מתחת ל-0 = קל יותר מהרגיל לגייס כסף ואשראי. מעל 0 = קשה יותר. (שבועי, נכון ל-{nf.index[-1]:%d/%m/%Y})",
                     eff=("קל לגייס אשראי: תומך בצמיחה ובמניות. רפוי מדי לאורך זמן יכול להזין אינפלציה." if loose
                          else "קשה לגייס אשראי: לוחץ על חברות ממונפות וקטנות."),
                     spark=_spark(last5(nf.resample("W").last()), last5(nf).mean(), 0.0)))
 
     vx = fred["VIXCLS"].dropna()
-    hi = vx.iloc[-1] > 25
+    lv = live_vix()
+    vnow, vwhen = (lv if lv and lv[1].normalize() >= vx.index[-1] else (vx.iloc[-1], vx.index[-1]))
+    hi = vnow > 25
     out.append(dict(name="תנודתיות (VIX, \"מדד הפחד\")", word="גבוהה" if hi else "רגילה", tone="warn" if hi else "good",
-                    val=f'עכשיו <b>{_n(vx.iloc[-1])}</b> · ממוצע 5 שנים {_n(last5(vx).mean())} · סף 25',
-                    why="מעל 25 = השוק חושש ומצפה לתנודות חדות.",
+                    val=f'עכשיו <b>{_n(vnow)}</b> · ממוצע 5 שנים {_n(last5(vx).mean())} · סף 25',
+                    why=f"מעל 25 = השוק חושש ומצפה לתנודות חדות. (נכון ל-{vwhen:%d/%m %H:%M} שעון ניו יורק)",
                     eff=("השוק רגוע. הפתעה במאקרו יכולה להזיז יותר כשאף אחד לא מוכן לה." if not hi
                          else "השוק לחוץ: תנועות חדות לשני הכיוונים."),
                     spark=_spark(last5(vx.resample("W").last()), last5(vx).mean(), 25.0)))

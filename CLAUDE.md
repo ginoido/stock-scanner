@@ -304,3 +304,12 @@ python -m pytest -q
 - Risk: Yahoo may block GitHub Actions servers (test at stage 8; fallback
   EODHD).
 - Daily snapshots in R2 large (see Environment).
+- **CPI yoy: EODHD calendar vs FRED disagree in 2026** (EODHD ~0.3 lower every
+  2026 month, e.g. Sep 3.7 vs 4.0 from CPIAUCNS; 2019-2025 identical; mom
+  identical). Unknown which is right -> check against the BLS release text
+  (bls.gov) and, if EODHD is wrong, recompute 2026 yoy surprises. The page
+  shows both numbers with a warning.
+- **Macro page freshness:** values are as fresh as the last run (FRED was
+  6 days old on 2026-12-07 because `daily` had not run). Fixed: `macro-board`
+  refreshes FRED first and takes VIX live from Yahoo; every card shows its
+  date. FRED monthly data still lag by their release (e.g. CPI ~2 weeks).
