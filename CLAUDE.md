@@ -17,7 +17,7 @@ part 7 (see HANDOFF.md section 3), after the EODHD download is finished.
 | # | מה | מתי לטפל | תזכורת |
 |---|---|---|---|
 | 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו) | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
-| 2 | **שלב 5: 5א מאקרו, 5ב חדשות וסקטורים חמים** (החלטת המשתמש: זה השלב הבא; המפה ב-`docs/system_map_he.md`). להסביר תוכנית ולקבל אישור לפני בנייה. אין קונצנזוס מאקרו לפני 2019 (אין מקור). מוצע גם: דירוג שווי = הסיכוי שהמחיר יגיע לשווי (מחכה לאישור) | עכשיו, מיד אחרי השיחה של 7 בדצמבר | בתחילת השיחה הבאה |
+| 2 | **שלב 5: 5א מאקרו, 5ב חדשות וסקטורים חמים** (המפה ב-`docs/system_map_he.md`). 5א אושר בחלקו (7 בדצמבר): רק ארה"ב, לוח הודעות, הפתעה, עמוד מאקרו, דירוג מאקרו (מידע בלבד אם אין יתרון), "מצב הכלכלה". **פתוח: איך מגדירים את ההשפעה של הודעה** (לדבר עם המשתמש לפני בנייה). דירוג שווי "הסיכוי שהמחיר יגיע לשווי" אושר | עכשיו, מיד אחרי השיחה של 7 בדצמבר | בתחילת השיחה הבאה |
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
@@ -1637,6 +1637,17 @@ stocks page (NEW), 7 website (was 6), 8 automation + Telegram (was 7),
    EODHD news (history depth NOT checked yet).
    News (sentiment, scheduled events from news such as hearings) and macro
    (calendar, consensus, beat/miss scenarios, sector reactions).
+   DECIDED by the user 2026-12-07 (second session), stage 5a macro:
+   US only first; show (1) a board of upcoming US macro announcements
+   with consensus and previous value, (2) the surprise (actual vs
+   consensus) once released, (3) a macro page: next 2 weeks, consensus,
+   a short note each, (4) a macro score per stock — shown as INFORMATION
+   ONLY if the backtest finds no real edge; "state of the economy"
+   (regimes: rates, inflation, yield curve, labour, ISM -> how sectors did
+   in each) APPROVED as part of 5a. OPEN: HOW the effect of an
+   announcement is defined (user wants to discuss before building).
+   Valuation score "probability the price reaches our fair value"
+   APPROVED by the user 2026-12-07 (stage 3 add-on, free).
    USER REQUEST 2026-12-07 (plan proposed, waiting for OK): (a) "hot
    sectors / themes": scan world and market news and official statements
    (example: US government + many sources pushing quantum-safe security ->

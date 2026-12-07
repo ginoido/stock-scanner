@@ -110,7 +110,7 @@ probabilities (done; + proposed valuation score "reach fair value") ·
 2. Stage 5a macro: present the plan in Hebrew, get the OK, then build.
    Data in hand: `eodhd_econ_events` (9 countries, consensus from 2019),
    FINRA short interest, EODHD news (history depth not checked yet).
-3. Ask about the proposed valuation score "reach fair value".
+3. Valuation score "reach fair value": APPROVED 2026-12-07. Stage 5a: US only, board + surprise + macro page + score (info only without edge) + "state of the economy" approved; HOW to define an announcement's effect is still being discussed with the user.
 4. Then 5b news / hot sectors; stage 4 when the user is ready; then 6.
 
 ## 4. Paid services
