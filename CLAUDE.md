@@ -1634,6 +1634,14 @@ daily, new filings as they come, Claude only on new filings) — see stage 7.
    of Defense directive = very strong; an unofficial remark by an
    official = weak). Proposed (waiting for OK): combination weights from
    history (backtest) where the data exists, each part also shown alone.
+   MORE (user, 2026-12-07): a SEPARATE PAGE per criterion (valuation page
+   shows only the valuation score / probability; same for technical and
+   for news / hot sectors) + the combined page; MACRO announcements are
+   ALSO part of the combined score (stage 5 next); a MACRO PAGE: upcoming
+   announcements, consensus where it exists, and a short note next to
+   each on the expected effect. The user will ask for a precise handoff
+   summary before starting a new conversation (write it then, in
+   HANDOFF.md + docs/open_items_he.md, replacing the old summary).
 6. Website: value page (filters by sector, probability, cheap/expensive, a
    "show analysis" button with full reasoning and "why this could be wrong"),
    technical page, macro calendar, earnings calendar, sector ETF and index
