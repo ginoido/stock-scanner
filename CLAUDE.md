@@ -1644,8 +1644,15 @@ stocks page (NEW), 7 website (was 6), 8 automation + Telegram (was 7),
    a short note each, (4) a macro score per stock — shown as INFORMATION
    ONLY if the backtest finds no real edge; "state of the economy"
    (regimes: rates, inflation, yield curve, labour, ISM -> how sectors did
-   in each) APPROVED as part of 5a. OPEN: HOW the effect of an
-   announcement is defined (user wants to discuss before building).
+   in each) APPROVED as part of 5a. Effect definition (user, 2026-12-07,
+   still in discussion): DIRECTION of the score from the state of the
+   economy; event risk / scenarios shown as information. BEFORE a release:
+   the expected effect if the consensus comes true (consensus vs previous,
+   later also news talk from 5b); AFTER the release: recomputed from the
+   actual surprise and the stock's measured sensitivity. Reaction window
+   longer than the release day and per announcement type (proposed: test
+   1 / 2 / 3 / 5 / 10 days, pick per type on 2019-22, check 2023+).
+   OPEN: horizon for regime -> sector returns (proposed 3 months).
    Valuation score "probability the price reaches our fair value"
    APPROVED by the user 2026-12-07 (stage 3 add-on, free).
    USER REQUEST 2026-12-07 (plan proposed, waiting for OK): (a) "hot
