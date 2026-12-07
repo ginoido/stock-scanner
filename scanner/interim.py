@@ -47,6 +47,7 @@ quarter and no year-to-date column, set months_ytd to 0.
 the current year ("current") and the same year-to-date column of the prior \
 year ("prior"). If the first quarter, the three-month columns.
 - Stock items (balance sheet): at period_end only ("current").
+- Give "prior" for EVERY flow item whenever the report prints the prior year's column (it almost always does: income statement, cash flow), and every balance-sheet item that is printed.
 - Fields: revenue (total revenue / net sales / turnover), net_income (profit \
 attributable to owners of the parent), operating_income, pretax_income, \
 income_tax (expense, positive), interest_expense (finance costs), \
@@ -112,8 +113,11 @@ def _docs(cik: int, accession: str) -> list[tuple[str, str]]:
     items = resp.json().get("directory", {}).get("item", [])
     # skip small documents (buyback / director dealing notices) without
     # downloading them; the index gives their size
+    # 2026-12-07: carve-out statements of a business being bought are not the
+    # filer's own (Butterfield filed CIBC Caribbean's carve-out accounts)
     names = [i["name"] for i in items
              if i["name"].lower().endswith((".htm", ".html")) and not re.match(r"R\d+\.htm", i["name"])
+             and "carve" not in i["name"].lower()
              and int(i.get("size") or MIN_DOC_BYTES) >= MIN_DOC_BYTES]
     out = []
     for n in names:
@@ -319,6 +323,12 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
                     r["scale"] = ts
             end = pd.to_datetime(r.get("period_end"), errors="coerce")
             months = int(r.get("months_ytd") or 0)
+            # 2026-12-07: a report with only the last quarter (no year-to-date
+            # column: Autohome) is used as a 3-month period; fundamentals
+            # annualizes it when nothing better exists (ttm_annualized_ytd)
+            quarter_only = months == 0
+            if quarter_only:
+                months = 3
             if pd.isna(end) or months not in (3, 6, 9, 12) or end <= r["last_period_end"]:
                 continue
             # Report currency vs the statements' currency: RMB is CNY; else
@@ -346,6 +356,9 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
             start = (end - pd.DateOffset(months=months)) + pd.Timedelta(days=1)
             prior_end, prior_start = end - pd.DateOffset(years=1), start - pd.DateOffset(years=1)
             fp = {3: "Q1", 6: "Q2", 9: "Q3", 12: "FY"}[months]
+            if quarter_only:
+                q = int(round(((end - pd.Timestamp(r["last_period_end"])).days / 30.4) / 3))
+                fp = f"Q{min(max(q, 1), 3)}"
             if conv is None:
                 conv = {"flow_current": fx_factor(rates, cur, stmt, start, end),
                         "flow_prior": fx_factor(rates, cur, stmt, prior_start, prior_end),

@@ -171,7 +171,8 @@ def derive_quarters(per: pd.DataFrame) -> pd.DataFrame:
     return out[per.columns]
 
 
-def build_flows(f: pd.DataFrame, unit_kind: pd.Series) -> tuple[pd.DataFrame, pd.DataFrame]:
+def build_flows(f: pd.DataFrame, unit_kind: pd.Series,
+                annualize_ciks: set | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     fl = f[(f["kind"] == "flow") & f["start"].notna()].copy()
     fl["ptype"] = period_type((fl["end"] - fl["start"]).dt.days)
     fl = fl[fl["ptype"] != ""]
@@ -205,9 +206,32 @@ def build_flows(f: pd.DataFrame, unit_kind: pd.Series) -> tuple[pd.DataFrame, pd
     scale = 365.0 / (tp["end"] - tp["start"]).dt.days
     tp_ttm = tp.assign(val=tp["val"] * scale, val_latest=tp["val_latest"] * scale)[
         ["cik", "item", "end", "val", "val_latest", "filed"]]
+    # 2026-12-07: foreign filers (6-K) whose newest report has no matching
+    # prior year-to-date or fiscal year (TIM Brasil gives only this year's
+    # nine months; Xanadu's first 20-F has almost no tags; Highlander changed
+    # its fiscal year): the newest year-to-date annualized (x 12 / months),
+    # only for the company's newest period and only when nothing better
+    # exists; flagged by the item `annualized_ytd` (ttm_annualized_ytd = 1)
+    ann = per.iloc[0:0]
+    if annualize_ciks:
+        y = per[per["ptype"].isin(["Q", "H", "9M"]) & per["cik"].isin(annualize_ciks)
+                & (per["item"].map(unit_kind) == "money")]
+        y = y[y["end"] == y.groupby("cik")["end"].transform("max")]
+        y = y.sort_values(KEYS + ["end", "start"]).drop_duplicates(KEYS + ["end"])   # longest YTD
+        days = (y["end"] - y["start"]).dt.days + 1
+        k = 365.0 / days
+        ann = y.assign(val=y["val"] * k, val_latest=y["val_latest"] * k)[
+            ["cik", "item", "end", "val", "val_latest", "filed"]]
     # Priority: fiscal year, then four quarters, then last FY + YTD - prior YTD,
-    # then an annualized transition period
+    # then an annualized transition period, then an annualized year-to-date
     ttm = pd.concat([fy_ttm, ttm, ytd_ttm, tp_ttm], ignore_index=True).drop_duplicates(KEYS + ["end"])
+    if len(ann):
+        have = ttm[ttm["item"].isin(["revenue", "net_income"])][["cik", "end"]].drop_duplicates()
+        ann = ann.merge(have.assign(_h=1), on=["cik", "end"], how="left")
+        ann = ann[ann["_h"].isna()].drop(columns="_h")   # a real TTM exists: keep it
+        flag = ann[["cik", "end", "filed"]].drop_duplicates(["cik", "end"]).assign(
+            item="annualized_ytd", val=1.0, val_latest=1.0)
+        ttm = pd.concat([ttm, ann, flag], ignore_index=True).drop_duplicates(KEYS + ["end"])
     return quarters, ttm
 
 
@@ -343,7 +367,8 @@ def build_fundamentals(facts: pd.DataFrame | None = None, save: bool = True):
     f = _select_units(f.dropna(subset=["val", "end", "filed"]))
     log.info("Facts used: %d rows, %d companies", len(f), f["cik"].nunique())
 
-    quarters, ttm = build_flows(f, unit_kind)
+    foreign = set(f.loc[f["form"].astype(str).isin(["6-K", "6-K/A", "20-F", "40-F"]), "cik"].unique())
+    quarters, ttm = build_flows(f, unit_kind, annualize_ciks=foreign)
     stocks = build_stocks(f)
     pit, latest = assemble(quarters, ttm, stocks, currency)
     if save:

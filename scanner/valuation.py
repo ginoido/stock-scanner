@@ -134,10 +134,23 @@ def history_features(acc: pd.DataFrame) -> pd.DataFrame:
         a["revenue_cagr_3y"] = (safe_div(rev, rev_3y) ** (1 / years) - 1).where((rev_3y > 0) & (years > 2))
     else:
         a["revenue_cagr_3y"] = np.nan
+    # 2026-12-07 (over-priced study, approved as an information warning):
+    # one-year change of total assets and of the diluted share count, from
+    # the period nearest 365 days earlier (300-430 days)
+    ta = col(a, "total_assets").where(col(a, "total_assets") > 0)
+    sh = col(a, "ttm_shares_diluted_avg").where(col(a, "ttm_shares_diluted_avg") > 0)
+    left = a[["cik", "period_end"]].assign(target=a["period_end"] - pd.Timedelta(days=365),
+                                           _i=a.index).sort_values("target")
+    right = a[["cik", "period_end"]].assign(ta_prev=ta, sh_prev=sh).rename(
+        columns={"period_end": "pe_prev"}).sort_values("pe_prev")
+    m = pd.merge_asof(left, right, left_on="target", right_on="pe_prev", by="cik",
+                      direction="nearest", tolerance=pd.Timedelta(days=65)).set_index("_i").reindex(a.index)
+    a["asset_growth_1y"] = (ta / m["ta_prev"] - 1).where(lambda x: x.abs() <= 5)
+    a["net_issuance_1y"] = (sh / m["sh_prev"] - 1).where(lambda x: x.abs() <= 5)
     return a[["cik", "period_end", "fcff", "fcff_margin", "fcff_margin_3y", "fcff_margin_10y",
               "roe_3y", "revenue_cagr_3y", "net_margin_3y", "net_margin_10y",
               "ebitda_margin_3y", "ebitda_margin_10y", "ebit_margin_3y", "ebit_margin_10y",
-              "special_ratio_10y", "fcff_maint_margin_3y"]]
+              "special_ratio_10y", "fcff_maint_margin_3y", "asset_growth_1y", "net_issuance_1y"]]
 
 
 # ---------------------------------------------------------------- cost of capital
@@ -444,6 +457,21 @@ def biotech(s: pd.DataFrame) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- warnings
 
+ISSUANCE_SKIP_SECTORS = {"Financials", "Real Estate", "Utilities"}
+WORST_FIFTH = 0.8
+
+
+def _issuance_growth(s: pd.DataFrame) -> pd.Series:
+    """Net share issuance and asset growth both in the worst fifth of the
+    cross-section (non-financials, the same universe as the study)."""
+    if "asset_growth_1y" not in s or "net_issuance_1y" not in s:
+        return pd.Series(False, index=s.index)
+    pool = ~s["sector"].isin(ISSUANCE_SKIP_SECTORS)
+    q_a = s["asset_growth_1y"].where(pool).rank(pct=True)
+    q_i = s["net_issuance_1y"].where(pool).rank(pct=True)
+    return ((q_a > WORST_FIFTH) & (q_i > WORST_FIFTH)).fillna(False)
+
+
 def warnings(s: pd.DataFrame) -> pd.Series:
     flags = {
         "manipulation_risk": s["beneish_m"] > -1.78,
@@ -494,6 +522,12 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         # A split or spin-off after the latest statements: the share count
         # and the statements may no longer match the price (Corteva 2026)
         "corporate_action_after_statements": col(s, "corporate_action").fillna(False).astype(bool),
+        # Over-priced study (2026-12-06, information only, approved
+        # 2026-12-07): share issuance AND asset growth both in the worst
+        # fifth of this month's non-financial companies beat the median
+        # only 47.6% / 44.9% (12 / 24 m), stable before and after 2019.
+        # No value or certainty change.
+        "issuance_and_asset_growth": _issuance_growth(s),
         "commodity_price_dependent": s["sub_industry"].isin(
             ["oil_gas_exploration_production", "oil_integrated_or_refining", "oil_gas_services",
              "coal", "metals_mining"]),

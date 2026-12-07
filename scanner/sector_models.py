@@ -59,6 +59,8 @@ TAX = 0.21
 PROPERTY_DA_MIN = 0.01    # a REIT depreciating > 1% of assets a year owns property
 LENDER_DA_MAX = 0.0105    # liabilities > 80% make a lender only below this D&A / assets
 INS_PREMIUM_SHARE = 0.70   # combined-ratio fallback only when premiums are >= 70% of revenue
+INS_PURE_REVENUE = 0.90    # ... and premiums + investment income >= 90% of revenue (2026-12-07)
+INS_PURE_CLAIMS = 0.90     # ... and P&C claims >= 90% of all policyholder benefits, if tagged
 BDC_EXTRA_LOSS = 0.5          # expected further loss = half the unrealized depreciation
 BDC_NAV_FALL = -0.10          # NAV per share down > 10% in 3 years = certainty -10
 
@@ -510,10 +512,24 @@ def insurer(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     # fallback (2026-12-06): total benefits, losses and expenses less interest,
     # over premiums, when premiums are >= 70% of revenue (P&C only: the
     # expenses then hold little else; corporate costs make it a bit high)
+    # 2026-12-07 (research: the combined ratio is a P&C UNDERWRITING ratio -
+    # losses + loss-adjustment + acquisition + underwriting expenses over
+    # earned premiums; interest, holding-company costs and non-P&C lines are
+    # outside it). Checked against reported ratios: total expenses overstate
+    # it badly for mixed insurers (CNA 124% vs ~94% reported: long-term care;
+    # Horace Mann: life / annuities; Assurant, White Mountains: fee
+    # businesses). The fallback is used only for "pure" P&C insurers:
+    # premiums + investment income >= 90% of revenue (no large fee
+    # business) and, where both are tagged, P&C claims (reserve roll-forward)
+    # >= 90% of all policyholder benefits (no large life / health book).
     pc_y = y["cik"].isin(s.loc[s["sub_industry"].eq("insurance_property_casualty"), "cik"])
-    mostly_prem = safe_div(prem, col(y, "ttm_revenue")) >= INS_PREMIUM_SHARE
+    rev_y = col(y, "ttm_revenue")
+    mostly_prem = safe_div(prem, rev_y) >= INS_PREMIUM_SHARE
+    core_rev = safe_div(prem + col(y, "ttm_net_investment_income").fillna(0), rev_y) >= INS_PURE_REVENUE
+    pc_claims = safe_div(col(y, "ttm_claims_pc"), col(y, "ttm_claims_incurred"))
+    pure_claims = pc_claims.isna() | (pc_claims >= INS_PURE_CLAIMS)
     total_exp = col(y, "ttm_benefits_losses_expenses") - col(y, "ttm_interest_expense").fillna(0)
-    combined = combined.fillna(safe_div(total_exp, prem).where(pc_y & mostly_prem))
+    combined = combined.fillna(safe_div(total_exp, prem).where(pc_y & mostly_prem & core_rev & pure_claims))
     y = y.assign(loss_ratio=safe_div(claims, prem), combined=combined,
                  adverse=col(y, "ttm_claims_prior_years") > 0)
     recent = y[y["period_end"] > as_of - pd.DateOffset(years=5)]

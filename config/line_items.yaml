@@ -158,7 +158,32 @@ capex_intangibles:
 depreciation_amortization:
   kind: flow
   unit: money
-  concepts: [us-gaap:DepreciationDepletionAndAmortization, us-gaap:DepreciationAndAmortization, us-gaap:Depreciation, us-gaap:DepreciationAmortizationAndAccretionNet, us-gaap:UtilitiesOperatingExpenseDepreciationAndAmortization, ifrs-full:AdjustmentsForDepreciationAndAmortisationExpense, us-gaap:SECScheduleIIIRealEstateAccumulatedDepreciationDepreciationExpense]
+  concepts: [us-gaap:DepreciationDepletionAndAmortization, us-gaap:DepreciationAndAmortization, us-gaap:Depreciation, us-gaap:DepreciationAmortizationAndAccretionNet, us-gaap:UtilitiesOperatingExpenseDepreciationAndAmortization, ifrs-full:AdjustmentsForDepreciationAndAmortisationExpense, ifrs-full:DepreciationAndAmortisationExpense, us-gaap:SECScheduleIIIRealEstateAccumulatedDepreciationDepreciationExpense, us-gaap:ResultsOfOperationsDepreciationDepletionAmortizationAndAccretion, us-gaap:CostOfGoodsAndServicesSoldDepreciationAndAmortization]
+# 2026-12-07: parts of D&A, summed by analysis.fill_depreciation when no
+# combined D&A tag exists (IFRS filers tag depreciation, right-of-use
+# depreciation and amortisation apart: TSMC, BHP; banks: US Bancorp)
+depreciation_total:
+  kind: flow
+  unit: money
+  concepts: [ifrs-full:DepreciationPropertyPlantAndEquipmentIncludingRightofuseAssets, ifrs-full:DepreciationExpense, ifrs-full:AdjustmentsForDepreciationExpense]
+depreciation_ppe_only:
+  kind: flow
+  unit: money
+  concepts: [ifrs-full:DepreciationPropertyPlantAndEquipment, us-gaap:DepreciationNonproduction]
+depreciation_rou:
+  kind: flow
+  unit: money
+  concepts: [ifrs-full:DepreciationRightofuseAssets]
+depletion:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:DepletionOfOilAndGasProperties, us-gaap:Depletion]
+# all amortisation (software too), only to complete D&A; acquired
+# amortisation added back to EBIT stays amortization_intangibles
+amortization_all:
+  kind: flow
+  unit: money
+  concepts: [ifrs-full:AmortisationIntangibleAssetsOtherThanGoodwill, ifrs-full:AmortisationExpense, ifrs-full:AdjustmentsForAmortisationExpense, us-gaap:AmortizationOfIntangibleAssets]
 amortization_intangibles:
   kind: flow
   unit: money
@@ -208,15 +233,17 @@ current_liabilities:
 equity:
   kind: stock
   unit: money
-  concepts: [us-gaap:StockholdersEquity, ifrs-full:Equity, ifrs-full:EquityAttributableToOwnersOfParent]
+  # 2026-12-07: IFRS owners' equity before total equity (ifrs Equity includes
+  # non-controlling interests); partnerships / LLCs tag partners' / members' capital
+  concepts: [us-gaap:StockholdersEquity, ifrs-full:EquityAttributableToOwnersOfParent, ifrs-full:Equity, us-gaap:PartnersCapital, us-gaap:MembersEquity]
 equity_incl_nci:
   kind: stock
   unit: money
-  concepts: [us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest]
+  concepts: [us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest, ifrs-full:Equity, us-gaap:PartnersCapitalIncludingPortionAttributableToNoncontrollingInterest, us-gaap:MembersEquityIncludingPortionAttributableToNoncontrollingInterest]
 minority_interest:
   kind: stock
   unit: money
-  concepts: [us-gaap:MinorityInterest]
+  concepts: [us-gaap:MinorityInterest, ifrs-full:NoncontrollingInterests]
 cash:
   kind: stock
   unit: money
@@ -537,3 +564,9 @@ investments_cost:
   kind: stock
   unit: money
   concepts: [us-gaap:InvestmentOwnedAtCost]
+# 2026-12-07: for the P&C combined-ratio fallback (only "pure" P&C
+# insurers: premiums + investment income are nearly all of revenue)
+net_investment_income:
+  kind: flow
+  unit: money
+  concepts: [us-gaap:NetInvestmentIncome]

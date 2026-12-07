@@ -150,3 +150,64 @@ def test_acquired_ipr_d_above_usual_level_is_added_back():
     assert abs(last["ebit"] - 400.0) < 1e-6
     assert out["ipr_added_back"].iloc[:-1].eq(0).all()      # the usual level stays a cost
     assert last["ipr_capital"] > 0
+
+
+# ---------------------------------------------------------------- 2026-12-07
+
+def test_liabilities_from_total_assets_ifrs():
+    import pandas as pd
+    from scanner.analysis import fill_parent_equity
+    nan = float("nan")
+    f = pd.DataFrame({"equity": [4.0], "equity_incl_nci": [4.5], "total_liabilities": [nan],
+                      "liabilities_and_equity": [nan], "total_assets": [10.0]})
+    assert abs(fill_parent_equity(f)["total_liabilities"].iloc[0] - 5.5) < 1e-9
+
+
+def test_depreciation_from_parts_and_annualized():
+    import pandas as pd
+    from scanner.analysis import fill_depreciation
+    nan = float("nan")
+    f = pd.DataFrame({
+        "ttm_depreciation_amortization": [nan, nan, 7.0, nan],
+        "q_depreciation_amortization": [nan, nan, 2.0, 3.0],
+        "ttm_depreciation_total": [nan, 10.0, nan, nan],
+        "ttm_depreciation_ppe_only": [8.0, nan, nan, nan],
+        "ttm_depreciation_rou": [1.0, 5.0, nan, nan],
+        "ttm_depletion": [nan, nan, nan, nan],
+        "ttm_amortization_all": [2.0, nan, nan, nan],
+    })
+    out = fill_depreciation(f)
+    assert list(out["ttm_depreciation_amortization"]) == [11.0, 10.0, 7.0, 12.0]
+    assert list(out["da_annualized"]) == [False, False, False, True]
+
+
+def test_annualized_ytd_only_when_nothing_better():
+    import pandas as pd
+    from scanner.fundamentals import build_flows
+    T = pd.Timestamp
+    rows = [  # company 1: last FY 2025, only a 9-month 2026 report (no prior YTD)
+        (1, "revenue", T("2025-01-01"), T("2025-12-31"), 100.0),
+        (1, "revenue", T("2026-01-01"), T("2026-09-30"), 90.0),
+    ]
+    f = pd.DataFrame(rows, columns=["cik", "item", "start", "end", "val"])
+    f = f.assign(kind="flow", unit_kind="money", pick="first", priority=0, concept="Revenue",
+                 filed=f["end"] + pd.Timedelta(days=40), fp="Q3", unit="USD", currency="USD")
+    uk = pd.Series({"revenue": "money"})
+    _, ttm = build_flows(f, uk, annualize_ciks={1})
+    v = ttm[(ttm["item"] == "revenue") & (ttm["end"] == T("2026-09-30"))]["val"].iloc[0]
+    assert abs(v - 90.0 * 365 / 273) < 1e-6
+    assert ((ttm["item"] == "annualized_ytd") & (ttm["end"] == T("2026-09-30"))).any()
+    _, ttm2 = build_flows(f, uk, annualize_ciks=set())
+    assert not ((ttm2["item"] == "revenue") & (ttm2["end"] == T("2026-09-30"))).any()
+
+
+def test_issuance_and_asset_growth_flag():
+    import pandas as pd
+    from scanner.valuation import _issuance_growth
+    n = 10
+    s = pd.DataFrame({"sector": ["Industrials"] * n,
+                      "asset_growth_1y": [i / 10 for i in range(n)],
+                      "net_issuance_1y": [i / 100 for i in range(n)]})
+    s.loc[8, "net_issuance_1y"] = -0.5   # high asset growth, buyback: not flagged
+    flag = _issuance_growth(s)
+    assert flag.tolist() == [False] * 9 + [True]

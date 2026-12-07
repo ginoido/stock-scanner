@@ -433,11 +433,46 @@ def fill_parent_equity(fund: pd.DataFrame) -> pd.DataFrame:
         fund["equity"] = fund["equity"].fillna(alt)
     # 2026-12-07: filers that never tag total liabilities (Rayonier):
     # liabilities = (liabilities + equity) - equity incl. minority
-    if "liabilities_and_equity" in fund and "total_liabilities" in fund:
+    # 2026-12-07: liabilities + equity = total assets by definition, so
+    # total assets stand in where the total is not tagged (IFRS filers:
+    # Vodafone, TotalEnergies, Sanofi...; 48 companies were missing)
+    if "total_liabilities" in fund:
         eq = fund["equity_incl_nci"] if "equity_incl_nci" in fund else pd.Series(np.nan, index=fund.index)
         eq = eq.fillna(fund["equity"] + fund.get("minority_interest", pd.Series(0, index=fund.index)).fillna(0))
-        alt = fund["liabilities_and_equity"] - eq
+        tot = fund["liabilities_and_equity"] if "liabilities_and_equity" in fund \
+            else pd.Series(np.nan, index=fund.index)
+        if "total_assets" in fund:
+            tot = tot.fillna(fund["total_assets"])
+        alt = tot - eq
         fund["total_liabilities"] = fund["total_liabilities"].fillna(alt.where(alt >= 0))
+    return fill_depreciation(fund)
+
+
+def fill_depreciation(fund: pd.DataFrame) -> pd.DataFrame:
+    """D&A where no combined tag exists (2026-12-07; 205 companies had
+    none): (1) the parts summed - depreciation incl. right-of-use assets,
+    else PP&E depreciation + right-of-use depreciation, else depletion
+    (oil and gas), plus all amortisation (IFRS filers: TSMC, BHP; banks);
+    (2) still missing but the latest quarter known: 4 x that quarter
+    (companies that tag D&A only in 10-Qs: Rayonier, Group 1), flag
+    `da_annualized`."""
+    fund = fund.copy()
+    nan = pd.Series(np.nan, index=fund.index)
+    g = lambda c: fund[c] if c in fund else nan
+    for p in ("ttm_", "q_"):
+        if f"{p}depreciation_amortization" not in fund:
+            continue
+        dep = g(f"{p}depreciation_total").abs() \
+            .fillna(g(f"{p}depreciation_ppe_only").abs() + g(f"{p}depreciation_rou").abs().fillna(0)) \
+            .fillna(g(f"{p}depletion").abs())
+        parts = dep + g(f"{p}amortization_all").abs().fillna(0)
+        miss = fund[f"{p}depreciation_amortization"].isna()
+        fund[f"{p}depreciation_amortization"] = fund[f"{p}depreciation_amortization"].fillna(parts)
+        fund[f"{p}da_from_parts"] = miss & parts.notna()
+    if "ttm_depreciation_amortization" in fund and "q_depreciation_amortization" in fund:
+        miss = fund["ttm_depreciation_amortization"].isna() & fund["q_depreciation_amortization"].notna()
+        fund.loc[miss, "ttm_depreciation_amortization"] = 4 * fund.loc[miss, "q_depreciation_amortization"].abs()
+        fund["da_annualized"] = miss
     return fund
 
 
