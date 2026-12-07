@@ -231,7 +231,10 @@ python -m pytest -q
    event and its move if above consensus, expected effect of the last 5
    days' releases). Page `data/site/macro_he.html` (Hebrew, RTL): state
    of the economy, next 2 weeks, last week with surprises, sector
-   exposure, honest notes. Importance: high = |t| >= 3, or |t| >= 2.5 and
+   exposure, honest notes. Redesigned 2026-12-07 (user: tables were confusing): cards per
+   release time (same-morning releases grouped), "if above / below consensus" chips with
+   arrows (blue up / red down, never color alone), a sector bar chart for the next key
+   release, last week as rows with a badge, details tables folded. Importance: high = |t| >= 3, or |t| >= 2.5 and
    day moves >= 1.3x normal, or the Fed decision; medium = |t| >= 2 or
    >= 1.3x. "ISM Non-Manufacturing" = "ISM Services" (EODHD renamed it in
    2023; merged). The CPI index-level series is skipped (same release).
