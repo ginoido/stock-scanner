@@ -449,7 +449,7 @@ this list in the same session whenever such a choice is made.
     in the worst fifth of the month's non-financial / non-REIT / non-
     utility cross-section (`valuation._issuance_growth`, 0.8; features
     `asset_growth_1y`, `net_issuance_1y` from history_features, period
-    nearest 365 days back +-65). Today 150 companies. BACKTEST: __ISS__.
+    nearest 365 days back +-65). Today 150 companies. BACKTEST: flagged rows beat the median 45.8% / 43.7% (12 / 24 m; n 13.9k) vs 52.6% / 53.1% for the other valued rows; stable (2012-18 46.0%, 2019-24 45.7%); expensive + flag 47.1% / 43.8%. Old run kept as bt_valuations_v42b.
     (b) P&C combined-ratio fallback (research: combined ratio = losses +
     LAE + acquisition + underwriting expenses / earned premiums; interest,
     holding costs and non-P&C lines excluded): only "pure" P&C insurers -

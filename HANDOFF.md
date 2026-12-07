@@ -66,7 +66,7 @@ whose date has come.
   fallback, carve-out documents skipped, 6-K D&A sign; stale foreign
   filers 20 -> 11. Paid: one interim run ~$0.015. Tests 96.
 - Backtest control rerun after these changes (old run kept as
-  `bt_valuations_v42b`): __BT__.
+  `bt_valuations_v42b`): cheap 57.0% / 58.8% (12 / 24 m), cheap A 59.8 / 62.5, banks cheap 69%, insurers 73%, utilities 54%, expensive 51.1%, too_hard 48.1% (v4.2: 57.1 / 59.0, A 59.8 / 62.6) - same picture; issuance warning: flagged rows beat the median 45.8% / 43.7% (12 / 24 m; n 13.9k) vs 52.6% / 53.1% for the other valued rows; stable (2012-18 46.0%, 2019-24 45.7%); expensive + flag 47.1% / 43.8%. Old run kept as bt_valuations_v42b.
 
 ### 2c. NEXT (user's order, 2026-12-07)
 1. **Stage 5: news and macro** — explain the plan first, get the OK.
