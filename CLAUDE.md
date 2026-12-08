@@ -347,11 +347,26 @@ python -m pytest -q
    Federal Register map improved: agency names, `FR_NOISE` phrases removed
    (illicit drugs, ATF...), energy / aviation words; ~45% of documents map to
    a sector; spot check ~85% right.
-   STILL OPEN in 5b: (a) GDELT (more sources for "theme across sources"): the
-   API answered 429 on 2026-12-07 and the connection is cut on 2026-12-08 ->
-   retry later; (b) a live source of DoD contract announcements (war.gov
-   blocks automated reading; not bypassed); (c) name matching of contracts
-   misses private firms and unknown subsidiaries (manual ALIASES list).
+   Contracts in the NEWS (live, 2026-12-08): `news_contracts.from_news`
+   finds award headlines in the EODHD news (agency + action + contract +
+   $ amount; company by name / alias / ticker in the title; first article per
+   ticker + amount in 10 days), 864 awards 2021-2026, 112 companies, table
+   news_contract_news; news weight 1 + 20 x size (max 5). Runs in `daily`.
+   CONTROL: award > 5% of revenue: +1.26% vs SPY over the publication days
+   (t 3.7), but bought at the first close AFTER the article: +0.09% next day,
+   -1.33% in 20 days (no edge) -> priced at once, information only.
+   GDELT (2026-12-08): the API is rate-limited for our shared address, so
+   `scanner/news_gdelt.py` (`python -m scanner news-gdelt`, in `daily`) reads
+   the raw 15-minute GKG files (data.gdeltproject.org; ~880 English articles
+   each): date, site, page title; ~13 weeks kept (data/clean/news/gdelt,
+   ~0.45 GB, 9.6M headlines). `news_themes.gdelt_confirm`: theme confirmed =
+   >= 2x its usual share of GDELT headlines on >= 20 sites; confirmed themes
+   are listed first.
+   STILL OPEN in 5b: (a) the official daily DoD contract list (war.gov) is
+   blocked for automated reading (not bypassed; the news covers the large
+   awards); (b) contract name matching misses private firms / unknown
+   subsidiaries (manual ALIASES list); (c) GDELT history before the last 3
+   months not collected (not needed: news has no edge).
 6. **Combined score + "hot stocks" page** (new 2026-12-07).
 7. **Website**: pages per criterion + combined page; value page (filters,
    "show analysis" with reasoning and "why this could be wrong"), macro
