@@ -299,8 +299,10 @@ python -m pytest -q
    senior_statement, speaker, official, importance 0-3, timing, affected
    tickers / sectors with direction. Test 2026-12-08 (user OK): 50 articles,
    $0.006 per run (two runs; v2 prompt excludes analysts / research-firm
-   CEOs). Estimate for daily use ~$0.05/day (~$1.5/month) -> NEEDS the
-   user's OK. History (millions of articles) is NOT read by Claude (would
+   CEOs). Daily use (~$0.05/day, ~$1.5/month) APPROVED by the user
+   2026-12-08 for when the system runs; NOT running now (no need yet).
+   Hook it into `claude_daily` (its cost guard) when the news score is
+   built. History (millions of articles) is NOT read by Claude (would
    cost hundreds of $): the backtest uses the free prefilter only.
    Network hosts added 2026-12-07/08 (user OK): federalregister, defense,
    war.gov, whitehouse, gdeltproject (api + data), api.usaspending.gov.
