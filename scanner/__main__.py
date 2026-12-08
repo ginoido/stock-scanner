@@ -261,6 +261,12 @@ def cmd_news(args):
     news.run(args.action)
 
 
+def cmd_news_claude(args):
+    """Stage 5b: Claude reads articles that may quote a senior person (PAID)."""
+    from . import news_claude
+    news_claude.run(args.action)
+
+
 def cmd_overpriced_study(args):
     """Control study: expensive + known weak-return signals (no method change)"""
     from . import overpriced_study
@@ -348,7 +354,7 @@ COMMANDS = {
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
     "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
-    "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim, "eodhd-interim": cmd_eodhd_interim, "threshold-check": cmd_threshold_check, "overpriced-study": cmd_overpriced_study, "macro-study": cmd_macro_study, "macro-board": cmd_macro_board, "news": cmd_news,
+    "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim, "eodhd-interim": cmd_eodhd_interim, "threshold-check": cmd_threshold_check, "overpriced-study": cmd_overpriced_study, "macro-study": cmd_macro_study, "macro-board": cmd_macro_board, "news": cmd_news, "news-claude": cmd_news_claude,
     "snapshot": cmd_snapshot, "restore": cmd_restore,
     "push": cmd_push, "pull": cmd_pull, "daily": cmd_daily, "kpi": cmd_kpi, "claude-daily": cmd_claude_daily,
     "backtest": cmd_backtest, "eodhd": cmd_eodhd, "contingent": cmd_contingent, "equity-income": cmd_equity_income,
