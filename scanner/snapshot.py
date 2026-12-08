@@ -34,6 +34,7 @@ TABLES = [
     "kpi_latest", "kpi_test_set", "kpi_test_results", "kpi_all_set", "kpi_all_results",
     "contingent_latest", "contingent_items", "contingent_test_set", "contingent_test_results",
     "contingent_all_set", "contingent_all_results",
+    "news_claude_test_set", "news_claude_test_results", "news_claude_test_results_v1",
 ]
 
 
