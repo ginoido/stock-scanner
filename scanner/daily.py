@@ -338,6 +338,11 @@ def run(push: bool = True) -> None:
         start=(pd.Timestamp.today().normalize() - pd.Timedelta(days=40)).strftime("%Y-%m-%d"), merge=True))
     step("macro-study", lambda: cli.COMMANDS["macro-study"](Args()))
     step("macro-board", lambda: cli.COMMANDS["macro-board"](Args()))
+    # stage 5b news: new articles, recent official documents, hot sectors page
+    step("news", lambda: __import__("scanner.news", fromlist=["daily"]).daily())
+    step("news-fedreg", lambda: __import__("scanner.news", fromlist=["fedreg"]).fedreg(
+        start=(pd.Timestamp.today().normalize() - pd.Timedelta(days=60)).strftime("%Y-%m-01")))
+    step("news-themes", lambda: __import__("scanner.news_themes", fromlist=["build"]).build())
     if push:
         step("push", lambda: __import__("scanner.cloud", fromlist=["push"]).push())
     log.info("Daily update done in %.0f min%s", (time.time() - t0) / 60,
