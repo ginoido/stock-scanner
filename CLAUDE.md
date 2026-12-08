@@ -325,12 +325,33 @@ python -m pytest -q
    1 w -0.05% (t -0.5), 4 w -0.38% (t -1.2); high vs low news score in the
    sector 4 w -0.09% (t -0.6); positive vs negative tone +0.27% (t 1.4).
    NO EDGE -> news score = INFORMATION ONLY (same as macro).
-   STILL OPEN in 5b: (a) DoD contracts (USAspending, downloading) -> recipient
-   name to ticker matching and size vs revenue: not built (history only, 90-day
-   delay); (b) Claude reading of senior quotes runs only when the system runs
-   daily (approved; hook into claude_daily with its cost guard); (c) GDELT
-   (several sources) not used: API rate-limited; (d) FR_MAP keyword mapping is
-   a rough approximation (control checklist).
+   DoD contracts (2026-12-08): `news.contracts` = USAspending NEW awards
+   only (`date_type new_awards_only`; without it every award with any change
+   in the month comes back, ~24k/month), 52,637 awards 2015-2026; `daily`
+   refreshes the last 6 months weekly. `scanner/news_contracts.py`
+   (`python -m scanner news-contracts match|study`): recipient -> listed
+   company by `ALIASES` (subsidiaries, e.g. Electric Boat -> GD, Sikorsky ->
+   LMT) or by name (one-word names exact only; listed on the award date),
+   59% of dollars matched to 174 companies; size = amount / TTM revenue known
+   then (fundamentals_pit + _bt). Table news_contracts_matched. CONTROL
+   (2015-2026): award > 5% of revenue -> next day +0.46% vs SPY (t 1.9),
+   5 days +0.63% (t 1.3), n 275; small awards +0.05% (t 3.7 but overlapping
+   events of the big primes). Weak -> information only; the page shows the
+   large awards of the last 5 months (delayed ~90 days, "background").
+   Claude daily reading of senior quotes: BUILT and OFF
+   (`python -m scanner news-claude on|off|daily`; state `news_claude.enabled`;
+   runs in `daily` after the news step, inside the Claude budget guard; table
+   news_claude_daily; news_themes weights importance 3 = 4, 2 = 2.5, a
+   prefiltered article Claude rejects = 1). Switch on when the system runs
+   every day (stage 8; user approved ~$0.05/day).
+   Federal Register map improved: agency names, `FR_NOISE` phrases removed
+   (illicit drugs, ATF...), energy / aviation words; ~45% of documents map to
+   a sector; spot check ~85% right.
+   STILL OPEN in 5b: (a) GDELT (more sources for "theme across sources"): the
+   API answered 429 on 2026-12-07 and the connection is cut on 2026-12-08 ->
+   retry later; (b) a live source of DoD contract announcements (war.gov
+   blocks automated reading; not bypassed); (c) name matching of contracts
+   misses private firms and unknown subsidiaries (manual ALIASES list).
 6. **Combined score + "hot stocks" page** (new 2026-12-07).
 7. **Website**: pages per criterion + combined page; value page (filters,
    "show analysis" with reasoning and "why this could be wrong"), macro

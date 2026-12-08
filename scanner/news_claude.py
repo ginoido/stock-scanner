@@ -174,13 +174,80 @@ def collect(name: str) -> pd.DataFrame:
     return out
 
 
+# ---------------------------------------------------------------- daily use
+# Approved by the user (2026-12-08) for when the system runs every day
+# (~$0.05/day). OFF until switched on: `python -m scanner news-claude on`.
+DAILY_TABLE = "news_claude_daily"
+DAILY_MAX = 3000          # articles per day at most
+
+
+def enabled() -> bool:
+    from .daily import load_state
+    return bool(load_state().get("news_claude", {}).get("enabled"))
+
+
+def set_enabled(on: bool) -> None:
+    from .daily import mark_done
+    mark_done("news_claude", enabled=on)
+    log.info("news Claude reading: %s", "ON" if on else "OFF")
+
+
+def daily_candidates(days: int = 3) -> pd.DataFrame:
+    from . import news
+    d = news.load((pd.Timestamp.today() - pd.Timedelta(days=days)).strftime("%Y-%m-%d"))
+    d = d[d["date"] >= pd.Timestamp.today().normalize() - pd.Timedelta(days=days)].drop_duplicates("link")
+    d = d[prefilter(d)]
+    if store.has_table(DAILY_TABLE):
+        d = d[~d["link"].isin(store.load_table(DAILY_TABLE, columns=["link"])["link"])]
+    return d.sort_values("date", ascending=False).head(DAILY_MAX).reset_index(drop=True)
+
+
+def estimate(d: pd.DataFrame) -> float:
+    """Dollar estimate (doubled for safety like the other paid steps)."""
+    chars = len(SYSTEM) * len(d) + sum(len(_prompt(r)) for r in d.itertuples())
+    return 2 * (chars / 3.2 / 1e6 * PRICE_IN + len(d) * 300 / 1e6 * PRICE_OUT)
+
+
+def run_daily(budget=None, dry: bool = False) -> None:
+    """Read the new prefiltered articles. Skipped when switched off or when the
+    estimate passes the Claude budget of the daily run."""
+    if not enabled():
+        log.info("news Claude reading is OFF (python -m scanner news-claude on)")
+        return
+    d = daily_candidates()
+    cost = estimate(d) if len(d) else 0.0
+    log.info("news Claude: %d new prefiltered articles, estimate $%.3f", len(d), cost)
+    if d.empty or dry:
+        return
+    if budget is None:
+        from .claude_daily import Budget
+        budget = Budget()
+    if not budget.allows(cost, f"news ({len(d)} articles)"):
+        return
+    name = f"news_claude_d{pd.Timestamp.today():%Y%m%d%H%M}"
+    d["custom_id"] = [f"a{i:05d}" for i in range(len(d))]
+    store.save_table(d, f"{name}_set")
+    submit(name)
+    res = collect(name)
+    budget.spend(cost)
+    out = d[["custom_id", "link", "date", "title", "symbols"]].merge(res, on="custom_id", how="left")
+    out["read_at"] = pd.Timestamp.today().normalize()
+    if store.has_table(DAILY_TABLE):
+        out = pd.concat([store.load_table(DAILY_TABLE), out], ignore_index=True).drop_duplicates("link", keep="last")
+    store.save_table(out.drop(columns=["custom_id"]), DAILY_TABLE)
+
+
 def run(action: str | None) -> None:
     if action == "test":
         if not store.has_table("news_claude_test_set"):
             sample_test()
         submit("news_claude_test")
         collect("news_claude_test")
+    elif action in ("on", "off"):
+        set_enabled(action == "on")
+    elif action == "daily":
+        run_daily()
     elif action == "collect":
         collect("news_claude_test")
     else:
-        raise SystemExit("news-claude test|collect")
+        raise SystemExit("news-claude test|collect|on|off|daily")

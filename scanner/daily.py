@@ -340,8 +340,13 @@ def run(push: bool = True) -> None:
     step("macro-board", lambda: cli.COMMANDS["macro-board"](Args()))
     # stage 5b news: new articles, recent official documents, hot sectors page
     step("news", lambda: __import__("scanner.news", fromlist=["daily"]).daily())
+    step("news-claude", lambda: __import__("scanner.news_claude", fromlist=["run_daily"]).run_daily())
     step("news-fedreg", lambda: __import__("scanner.news", fromlist=["fedreg"]).fedreg(
         start=(pd.Timestamp.today().normalize() - pd.Timedelta(days=60)).strftime("%Y-%m-01")))
+    if is_due("news_contracts", 7):     # DoD awards arrive ~90 days late: weekly, last 6 months
+        step("news-contracts", lambda: (__import__("scanner.news", fromlist=["contracts"]).contracts(
+            start=(pd.Timestamp.today() - pd.DateOffset(months=6)).strftime("%Y-%m-01")),
+            __import__("scanner.news_contracts", fromlist=["match"]).match(), mark_done("news_contracts")))
     step("news-themes", lambda: __import__("scanner.news_themes", fromlist=["build"]).build())
     if push:
         step("push", lambda: __import__("scanner.cloud", fromlist=["push"]).push())

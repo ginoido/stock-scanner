@@ -42,6 +42,7 @@ from .news_claude import prefilter
 log = logging.getLogger("scanner")
 
 W_REGULAR, W_SENIOR, W_OFFICIAL = 1.0, 2.0, 5.0
+W_CLAUDE = {3: 4.0, 2: 2.5, 1: 1.0, 0: 1.0}     # importance -> weight
 OFFICIAL_DAYS = 14
 BASE_WEEKS = 13
 SECTORS = list(SECTOR_ETF)
@@ -63,8 +64,12 @@ FR_MAP = [
     (r"broadband|spectrum|telecommunication|wireless|social media|broadcast", ["Communication Services"]),
     (r"agricultur|food|farm|tobacco|beverage|alcohol", ["Consumer Staples"]),
     (r"automobile|vehicle|\bEV\b|airline|travel|retail|consumer product", ["Consumer Discretionary"]),
-    (r"shipbuild|aerospace|aviation|infrastructure|railroad|transportation|space", ["Industrials"]),
+    (r"shipbuild|aerospace|aviation|aircraft|supersonic|infrastructure|railroad|transportation|space", ["Industrials"]),
+    (r"energy|coal", ["Energy"]),
 ]
+# phrases that would match a sector word but are not about the industry
+FR_NOISE = (r"illicit drugs?|drug traffick\w*|drug transit|drug[- ]producing|drug enforcement|synthetic opioid|"
+            r"alcohol, tobacco, firearms(?: and explosives)?|health and human services department")
 FR_SKIP = r"continuation of the national emergency|day, 20\d\d|week, 20\d\d|month, 20\d\d|anniversary|honoring|in memory|flags? at half-staff"
 
 
@@ -90,6 +95,18 @@ def article_rows(start: str, end: str | None = None) -> pd.DataFrame:
     out = sym[["link", "ticker", "sector", "share"]].merge(
         d[["link", "date", "senior", "polarity", "title", "domain"]], on="link")
     out["weight"] = np.where(out["senior"], W_SENIOR, W_REGULAR) * out["share"]
+    # Claude's reading (live only, when switched on): a real senior statement
+    # by importance; a prefiltered article Claude rejects = regular
+    from .news_claude import DAILY_TABLE
+    if store.has_table(DAILY_TABLE):
+        c = store.load_table(DAILY_TABLE, columns=["link", "senior_statement", "importance"])
+        c = c[c["link"].isin(out["link"])].drop_duplicates("link")
+        if len(c):
+            w = np.where(c["senior_statement"].fillna(False).astype(bool),
+                         c["importance"].map(W_CLAUDE).fillna(W_REGULAR), W_REGULAR)
+            m = out["link"].map(pd.Series(w, index=c["link"].values))
+            out["weight"] = np.where(m.notna(), m * out["share"], out["weight"])
+            out["senior"] = np.where(m.notna(), m > W_REGULAR, out["senior"])
     out["day"] = out["date"].dt.normalize()
     return out
 
@@ -100,7 +117,8 @@ def official_rows(start: str) -> pd.DataFrame:
         return pd.DataFrame(columns=["day", "sector", "weight", "title"])
     f = store.load_table("news_fedreg")
     f = f[f["publication_date"] >= pd.Timestamp(start) - pd.Timedelta(days=OFFICIAL_DAYS)]
-    text = (f["title"].fillna("") + " " + f["abstract"].fillna("") + " " + f["agencies"].fillna(""))
+    text = (f["title"].fillna("") + " " + f["abstract"].fillna("") + " " + f["agencies"].fillna("")
+            ).str.replace(FR_NOISE, " ", case=False, regex=True)
     f = f[~f["title"].fillna("").str.contains(FR_SKIP, case=False, regex=True)]
     rows = []
     for r, t in zip(f.itertuples(), text.loc[f.index]):

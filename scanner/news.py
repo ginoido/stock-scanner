@@ -209,6 +209,8 @@ def fedreg(start: str = "2015-01-01") -> pd.DataFrame:
                 if page >= (d.get("total_pages") or 1):
                     break
                 page += 1
+        if m.month == 12:
+            log.info("contracts: %s done, %d awards so far", m.year, len(rows))
     d = pd.DataFrame(rows)
     for c in ["publication_date", "signing_date"]:
         d[c] = pd.to_datetime(d[c], errors="coerce").astype("datetime64[us]")
@@ -243,7 +245,8 @@ def contracts(start: str = "2015-01-01", agency: str = "Department of Defense") 
         while True:
             body = {"filters": {"award_type_codes": ["A", "B", "C", "D"],
                                 "time_period": [{"start_date": m.strftime("%Y-%m-%d"),
-                                                 "end_date": (m + pd.offsets.MonthEnd(0)).strftime("%Y-%m-%d")}],
+                                                 "end_date": (m + pd.offsets.MonthEnd(0)).strftime("%Y-%m-%d"),
+                                                 "date_type": "new_awards_only"}],
                                 "agencies": [{"type": "awarding", "tier": "toptier", "name": agency}],
                                 "award_amounts": [{"lower_bound": MIN_CONTRACT}]},
                     "fields": USA_FIELDS, "sort": "Award Amount", "order": "desc", "limit": 100, "page": page}
@@ -265,13 +268,21 @@ def contracts(start: str = "2015-01-01", agency: str = "Department of Defense") 
             if not (d.get("page_metadata") or {}).get("hasNext"):
                 break
             page += 1
+        if m.month == 12:
+            log.info("contracts: %s done, %d awards so far", m.year, len(rows))
     d = pd.DataFrame(rows).rename(columns=lambda c: c.lower().replace(" ", "_"))
     d["start_date"] = pd.to_datetime(d["start_date"], errors="coerce").astype("datetime64[us]")
     d["award_amount"] = pd.to_numeric(d["award_amount"], errors="coerce")
     for c in d.columns:
         if d[c].dtype == object:
             d[c] = d[c].astype("string")
-    d = d.drop_duplicates("award_id").sort_values("start_date").reset_index(drop=True)
+    if store.has_table("news_gov_contracts") and start > "2015-01-01":     # update: keep older months
+        old = store.load_table("news_gov_contracts")
+        d = pd.concat([old, d], ignore_index=True)
+        for c in d.columns:
+            if d[c].dtype == object:
+                d[c] = d[c].astype("string")
+    d = d.drop_duplicates("award_id", keep="last").sort_values("start_date").reset_index(drop=True)
     store.save_table(d, "news_gov_contracts")
     log.info("federal contracts: %d awards of $7.5M+ (%s .. %s)", len(d), d.start_date.min(), d.start_date.max())
     return d

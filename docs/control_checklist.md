@@ -484,3 +484,4 @@ this list in the same session whenever such a choice is made.
     clipped +-3; "reliable" = |t| >= 3 (events) / 2.5 (regimes) and the
     same sign in both halves; reaction window per announcement type.
 - 5b (2026-12-08): news weights (regular 1 / senior prefilter 2 / official 5), 1/sqrt(n) split, 13-week base, theme thresholds (2x, 8 stocks, 2 sites) and the Federal Register keyword map (news FR_MAP) are judgment calls; backtest found no edge, info only.
+- 5b contracts (2026-12-08): ALIASES list and one-word-exact name rule in news_contracts.py, size buckets (0.5 / 2 / 5% of revenue), award day = start date; FR_NOISE phrases.

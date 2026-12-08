@@ -142,6 +142,38 @@ def _official(off: pd.DataFrame) -> str:
     return "".join(out)
 
 
+def _contracts(asof: pd.Timestamp) -> str:
+    if not store.has_table("news_contracts_matched"):
+        return '<div class="card">אין נתוני חוזים.</div>'
+    c = store.load_table("news_contracts_matched")
+    c = c[c["code"].notna() & (c["start_date"] > asof - pd.Timedelta(days=150)) & (c["start_date"] <= asof)]
+    c = c[c["size_vs_revenue"] >= 0.01].sort_values("size_vs_revenue", ascending=False).head(15)
+    if not len(c):
+        return '<div class="card">אין חוזים גדולים (1% מההכנסות ומעלה) בחודשים האחרונים.</div>'
+    out = ['<div class="card scroll"><table class="rows"><tr><th>תאריך</th><th>מניה</th><th>מקבל החוזה</th>'
+           '<th>סכום</th><th>מההכנסות השנתיות</th><th>על מה</th></tr>']
+    for r in c.itertuples():
+        out.append(f'<tr><td class="n">{r.start_date:%d/%m/%y}</td><td><b>{esc(str(r.code))}</b></td>'
+                   f'<td>{esc(str(r.recipient_name))}</td><td class="n"><bdi dir="ltr">${r.award_amount / 1e6:,.0f}M</bdi></td>'
+                   f'<td class="n"><bdi dir="ltr">{r.size_vs_revenue * 100:.1f}%</bdi></td>'
+                   f'<td class="sub">{esc(str(r.description)[:90].capitalize())}</td></tr>')
+    out.append('</table></div>')
+    return "".join(out)
+
+
+def _contracts_study() -> str:
+    try:
+        r = json.loads(store.raw_path("news", "contracts_study.json").read_text())
+    except (FileNotFoundError, OSError):
+        return ""
+    big = r.get(">5%", {})
+    small = r.get("<0.5%", {})
+    return (f'<li><b>חוזה גדול של משרד ההגנה (מעל 5% מההכנסות, {big.get("n", 0)} מקרים מ-2015):</b> המניה עלתה יותר מהשוק '
+            f'ביום שאחרי ב-<bdi dir="ltr">{big.get("ex1", 0):+.2f}%</bdi> <bdi dir="ltr">(t={big.get("t_ex1", 0):.1f})</bdi> '
+            f'ובשבוע ב-<bdi dir="ltr">{big.get("ex5", 0):+.2f}%</bdi> <bdi dir="ltr">(t={big.get("t_ex5", 0):.1f})</bdi>. '
+            f'חוזים קטנים: <bdi dir="ltr">{small.get("ex1", 0):+.2f}%</bdi>. סימן חלש, לא מספיק.</li>')
+
+
 def _study() -> str:
     try:
         r = json.loads(store.raw_path("news", "study.json").read_text())
@@ -153,14 +185,14 @@ def _study() -> str:
         return "יש סימן" if t == t and abs(t) >= 2 else "אין יתרון ברור"
     return ('<div class="card"><ul>'
             f'<li><b>סקטור חם (3 החמים בשבוע) מול שאר הסקטורים:</b> בשבוע שאחרי '
-            f'<bdi dir="ltr">{s.get("hot_minus_rest_1w", 0):+.2f}%</bdi> (t={s.get("t_1w", 0):.1f}), '
-            f'ב-4 שבועות <bdi dir="ltr">{s.get("hot_minus_rest_4w", 0):+.2f}%</bdi> (t={s.get("t_4w", 0):.1f}). '
+            f'<bdi dir="ltr">{s.get("hot_minus_rest_1w", 0):+.2f}%</bdi> <bdi dir="ltr">(t={s.get("t_1w", 0):.1f})</bdi>, '
+            f'ב-4 שבועות <bdi dir="ltr">{s.get("hot_minus_rest_4w", 0):+.2f}%</bdi> <bdi dir="ltr">(t={s.get("t_4w", 0):.1f})</bdi>. '
             f'{verdict(s.get("t_4w", np.nan))}.</li>'
             f'<li><b>מניות עם הרבה חדשות חריגות מול מעט, בתוך הסקטור:</b> ב-4 שבועות '
-            f'<bdi dir="ltr">{k.get("news_top_minus_bottom_4w", 0):+.2f}%</bdi> (t={k.get("t", 0):.1f}). '
+            f'<bdi dir="ltr">{k.get("news_top_minus_bottom_4w", 0):+.2f}%</bdi> <bdi dir="ltr">(t={k.get("t", 0):.1f})</bdi>. '
             f'{verdict(k.get("t", np.nan))}.</li>'
             f'<li><b>טון חיובי מול שלילי:</b> <bdi dir="ltr">{k.get("tone_top_minus_bottom_4w", 0):+.2f}%</bdi> '
-            f'(t={k.get("t_tone", 0):.1f}). {verdict(k.get("t_tone", np.nan))}.</li></ul>'
+            f'<bdi dir="ltr">(t={k.get("t_tone", 0):.1f})</bdi>. {verdict(k.get("t_tone", np.nan))}.</li>{_contracts_study()}</ul>'
             '<p class="sub">t של 2 ומעלה = כנראה לא מקרי. גם אז זה מידע בלבד עד שנראה את זה מחזיק גם בשנים האחרונות.</p></div>')
 
 
@@ -188,7 +220,10 @@ def render(asof: pd.Timestamp) -> str:
            '<h2>4. מסמכים רשמיים של הממשל (14 יום)</h2>'
            '<p class="lead">צווים, הכרזות ומזכרים של הנשיא, ותקנות משמעותיות (Federal Register).</p>',
            _official(off),
-           '<h2>5. האם זה עבד בעבר?</h2><p class="lead">בדיקה על 2021 עד 2026, לבקרה בלבד.</p>', _study(),
+           '<h2>5. חוזים גדולים של משרד ההגנה</h2><p class="lead">חוזים חדשים בסכום של 1% ומעלה מההכנסות השנתיות של החברה, '
+           'ב-5 החודשים האחרונים. הנתונים מגיעים באיחור של כ-90 יום, ולכן זה רקע ולא חדשות.</p>',
+           _contracts(asof),
+           '<h2>6. האם זה עבד בעבר?</h2><p class="lead">בדיקה על 2021 עד 2026, לבקרה בלבד.</p>', _study(),
            '<details><summary>הערות כנות (מה חשוב לדעת)</summary><ul>'
            '<li>החדשות מ-EODHD, בעיקר כתבות של Yahoo ו-Seeking Alpha. יש היסטוריה מ-2021.</li>'
            '<li>"חם" מודד כמות חדשות חריגה, לא כיוון. הרבה חדשות יכולות להיות גם חדשות רעות.</li>'
