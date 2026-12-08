@@ -93,6 +93,15 @@ def _sector_rows(heat: pd.DataFrame, th: pd.DataFrame, sc: pd.DataFrame, off: pd
     return "".join(out)
 
 
+def _gd(r) -> str:
+    v = getattr(r, "gdelt_rise", np.nan)
+    if v != v or v is None:
+        return ""
+    ok = bool(getattr(r, "confirmed", False))
+    return (f'<div class="why">{"✔ מאושר" if ok else "✖ לא מאושר"} ברשת הרחבה (GDELT): {_x(v)}, '
+            f'ב-{int(r.gdelt_sites)} אתרים</div>')
+
+
 def _themes(th: pd.DataFrame) -> str:
     if not len(th):
         return '<div class="card">אין נושא שעלה במיוחד השבוע.</div>'
@@ -103,6 +112,7 @@ def _themes(th: pd.DataFrame) -> str:
             f'<div class="ec"><div class="top"><span class="word">{esc(r.theme)}</span>'
             f'<span class="pill">{_x(r.rise)}</span></div>'
             f'<div class="val">{int(r.count_7d)} כתבות, על {int(r.stocks_7d)} מניות, מ-{int(r.domains_7d)} אתרים</div>'
+            f'{_gd(r)}'
             f'<div class="why">סקטורים: {esc(secs or "-")} · מניות: {esc(str(r.tickers))}</div>'
             f'<div class="eff">דוגמה: <a href="{esc(str(r.example_link))}" target="_blank" rel="noopener">'
             f'{esc(str(r.example))}</a></div></div>')
@@ -142,6 +152,25 @@ def _official(off: pd.DataFrame) -> str:
     return "".join(out)
 
 
+def _contract_news(asof: pd.Timestamp) -> str:
+    if not store.has_table("news_contract_news"):
+        return ""
+    c = store.load_table("news_contract_news")
+    c = c[(c["date"] > asof - pd.Timedelta(days=30)) & (c["date"] <= asof + pd.Timedelta(days=1))]
+    c = c.sort_values("date", ascending=False).head(15)
+    if not len(c):
+        return '<div class="card">לא דווחו חוזים בחדשות ב-30 הימים האחרונים.</div>'
+    out = ['<div class="card scroll"><table class="rows"><tr><th>תאריך</th><th>מניה</th><th>סכום</th>'
+           '<th>מההכנסות השנתיות</th><th>הכותרת</th></tr>']
+    for r in c.itertuples():
+        size = f'<bdi dir="ltr">{r.size_vs_revenue * 100:.1f}%</bdi>' if r.size_vs_revenue == r.size_vs_revenue else "-"
+        out.append(f'<tr><td class="n">{r.date:%d/%m}</td><td><b>{esc(str(r.ticker))}</b></td>'
+                   f'<td class="n"><bdi dir="ltr">${r.amount / 1e6:,.0f}M</bdi></td><td class="n">{size}</td>'
+                   f'<td>{esc(str(r.title))}</td></tr>')
+    out.append('</table></div>')
+    return "".join(out)
+
+
 def _contracts(asof: pd.Timestamp) -> str:
     if not store.has_table("news_contracts_matched"):
         return '<div class="card">אין נתוני חוזים.</div>'
@@ -162,6 +191,16 @@ def _contracts(asof: pd.Timestamp) -> str:
 
 
 def _contracts_study() -> str:
+    extra = ""
+    try:
+        n = json.loads(store.raw_path("news", "contract_news_study.json").read_text()).get(">5%", {})
+        extra = (f'<li><b>חוזה גדול שדווח בחדשות (מעל 5% מההכנסות, {n.get("n", 0)} מקרים מ-2021):</b> המניה קפצה '
+                 f'ביום הפרסום ב-<bdi dir="ltr">{n.get("ex2", 0):+.2f}%</bdi> יותר מהשוק. אבל מי שקנה אחרי הפרסום: '
+                 f'יום אחרי <bdi dir="ltr">{n.get("post1", 0):+.2f}%</bdi> '
+                 f'<bdi dir="ltr">(t={n.get("t_post1", 0):.1f})</bdi>, חודש אחרי '
+                 f'<bdi dir="ltr">{n.get("post20", 0):+.2f}%</bdi>. המחיר מגיב מיד, אין יתרון אחרי הפרסום.</li>')
+    except (FileNotFoundError, OSError):
+        pass
     try:
         r = json.loads(store.raw_path("news", "contracts_study.json").read_text())
     except (FileNotFoundError, OSError):
@@ -171,7 +210,7 @@ def _contracts_study() -> str:
     return (f'<li><b>חוזה גדול של משרד ההגנה (מעל 5% מההכנסות, {big.get("n", 0)} מקרים מ-2015):</b> המניה עלתה יותר מהשוק '
             f'ביום שאחרי ב-<bdi dir="ltr">{big.get("ex1", 0):+.2f}%</bdi> <bdi dir="ltr">(t={big.get("t_ex1", 0):.1f})</bdi> '
             f'ובשבוע ב-<bdi dir="ltr">{big.get("ex5", 0):+.2f}%</bdi> <bdi dir="ltr">(t={big.get("t_ex5", 0):.1f})</bdi>. '
-            f'חוזים קטנים: <bdi dir="ltr">{small.get("ex1", 0):+.2f}%</bdi>. סימן חלש, לא מספיק.</li>')
+            f'חוזים קטנים: <bdi dir="ltr">{small.get("ex1", 0):+.2f}%</bdi>. סימן חלש, לא מספיק.</li>' + extra)
 
 
 def _study() -> str:
@@ -214,15 +253,16 @@ def render(asof: pd.Timestamp) -> str:
            '<p class="lead">החלק של הסקטור מכל החדשות השבוע, לעומת החלק הרגיל שלו. מסמך רשמי של הממשל מקבל משקל גבוה.</p>',
            _sector_rows(heat, th, sc, off),
            '<h2>2. נושאים שעולים השבוע</h2><p class="lead">מילים בכותרות שמופיעות לפחות פי 2 מהרגיל, '
-           'אצל 8 מניות ומעלה ובשני אתרים לפחות (כדי שזה לא יהיה סיפור של חברה אחת).</p>',
+           'אצל 8 מניות ומעלה ובשני אתרים לפחות (כדי שזה לא יהיה סיפור של חברה אחת). '
+           '"מאושר" = גם באלפי אתרי החדשות של GDELT הנושא לפחות פי 2 מהרגיל, ב-20 אתרים ומעלה.</p>',
            _themes(th),
            '<h2>3. המניות עם החדשות החריגות בכל סקטור</h2>', _stocks(sc),
            '<h2>4. מסמכים רשמיים של הממשל (14 יום)</h2>'
            '<p class="lead">צווים, הכרזות ומזכרים של הנשיא, ותקנות משמעותיות (Federal Register).</p>',
            _official(off),
-           '<h2>5. חוזים גדולים של משרד ההגנה</h2><p class="lead">חוזים חדשים בסכום של 1% ומעלה מההכנסות השנתיות של החברה, '
-           'ב-5 החודשים האחרונים. הנתונים מגיעים באיחור של כ-90 יום, ולכן זה רקע ולא חדשות.</p>',
-           _contracts(asof),
+           '<h2>5. חוזים גדולים של הממשל</h2><p class="lead">חוזה נשקל לפי הגודל שלו מול ההכנסות השנתיות של החברה.</p>',
+           '<h3>חוזים שדווחו בחדשות (30 יום, עדכני)</h3>', _contract_news(asof),
+           '<h3>חוזים מהנתונים הרשמיים (USAspending, באיחור של כ-90 יום)</h3>', _contracts(asof),
            '<h2>6. האם זה עבד בעבר?</h2><p class="lead">בדיקה על 2021 עד 2026, לבקרה בלבד.</p>', _study(),
            '<details><summary>הערות כנות (מה חשוב לדעת)</summary><ul>'
            '<li>החדשות מ-EODHD, בעיקר כתבות של Yahoo ו-Seeking Alpha. יש היסטוריה מ-2021.</li>'

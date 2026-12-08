@@ -97,6 +97,13 @@ def article_rows(start: str, end: str | None = None) -> pd.DataFrame:
     out["weight"] = np.where(out["senior"], W_SENIOR, W_REGULAR) * out["share"]
     # Claude's reading (live only, when switched on): a real senior statement
     # by importance; a prefiltered article Claude rejects = regular
+    # a contract award in the news: weight by its size against revenue (user)
+    if store.has_table("news_contract_news"):
+        k = store.load_table("news_contract_news", columns=["link", "ticker", "weight"])
+        k = k[k["link"].isin(out["link"])]
+        if len(k):
+            kw = out[["link", "ticker"]].merge(k, on=["link", "ticker"], how="left")["weight"]
+            out["weight"] = np.where(kw.notna(), kw.values * out["share"], out["weight"])
     from .news_claude import DAILY_TABLE
     if store.has_table(DAILY_TABLE):
         c = store.load_table(DAILY_TABLE, columns=["link", "senior_statement", "importance"])
@@ -245,6 +252,32 @@ def themes(a: pd.DataFrame, asof: pd.Timestamp, min_stocks: int = 8, min_domains
     return g.sort_values("score", ascending=False).head(40).rename_axis("theme").reset_index()
 
 
+def gdelt_confirm(th: pd.DataFrame, asof: pd.Timestamp) -> pd.DataFrame:
+    """For each theme: its share of GDELT headlines (thousands of sites) this
+    week vs the 13 weeks before, and how many different sites carried it.
+    'confirmed' = at least 2x its usual share on 20+ sites."""
+    from . import news_gdelt
+    lo7, lo_b = asof - pd.Timedelta(days=7), asof - pd.Timedelta(days=7 + 7 * BASE_WEEKS)
+    g = news_gdelt.load(lo_b)
+    if len(g) < 10_000 or not len(th):
+        return th.assign(gdelt_rise=np.nan, gdelt_sites=np.nan, confirmed=pd.NA)
+    g = g[g["date"] <= asof + pd.Timedelta(days=1)]
+    cur = g[g["date"] > lo7]
+    base = g[g["date"] <= lo7].iloc[::3]               # a third of the base is plenty
+    if cur["date"].min() > lo7 + pd.Timedelta(days=2) or base.empty:
+        return th.assign(gdelt_rise=np.nan, gdelt_sites=np.nan, confirmed=pd.NA)
+    ct, bt = cur["title"].str.lower(), base["title"].str.lower()
+    rise, sites = [], []
+    for term in th["theme"]:
+        pat = rf"\b{re.escape(term)}\b"
+        mc, mb = ct.str.contains(pat, regex=True), bt.str.contains(pat, regex=True)
+        rise.append(float(np.log((mc.mean() + 1 / len(ct)) / (mb.mean() + 1 / len(bt)))))
+        sites.append(int(cur.loc[mc.values, "domain"].nunique()))
+    th = th.assign(gdelt_rise=rise, gdelt_sites=sites)
+    th["confirmed"] = (th["gdelt_rise"] >= np.log(2)) & (th["gdelt_sites"] >= 20)
+    return th
+
+
 def build(asof: pd.Timestamp | None = None) -> dict:
     asof = (asof or pd.Timestamp.today()).normalize()
     start = (asof - pd.Timedelta(days=7 + 7 * BASE_WEEKS + 1)).strftime("%Y-%m-%d")
@@ -253,6 +286,12 @@ def build(asof: pd.Timestamp | None = None) -> dict:
     heat = sector_heat(a, off, asof)
     sc = stock_scores(a, asof)
     th = themes(a, asof)
+    try:
+        th = gdelt_confirm(th, asof)
+        if th["confirmed"].notna().any():     # confirmed across sources first
+            th = th.sort_values(["confirmed", "score"], ascending=False).reset_index(drop=True)
+    except Exception as e:   # noqa: BLE001
+        log.warning("gdelt check failed: %s", e)
     store.save_table(heat, "news_sector_heat")
     store.save_table(sc, "news_scores")
     store.save_table(th, "news_themes")

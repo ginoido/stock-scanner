@@ -347,6 +347,8 @@ def run(push: bool = True) -> None:
         step("news-contracts", lambda: (__import__("scanner.news", fromlist=["contracts"]).contracts(
             start=(pd.Timestamp.today() - pd.DateOffset(months=6)).strftime("%Y-%m-01")),
             __import__("scanner.news_contracts", fromlist=["match"]).match(), mark_done("news_contracts")))
+    step("news-gdelt", lambda: __import__("scanner.news_gdelt", fromlist=["update"]).update())
+    step("news-contract-news", lambda: __import__("scanner.news_contracts", fromlist=["from_news"]).from_news())
     step("news-themes", lambda: __import__("scanner.news_themes", fromlist=["build"]).build())
     if push:
         step("push", lambda: __import__("scanner.cloud", fromlist=["push"]).push())
