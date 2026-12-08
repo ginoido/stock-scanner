@@ -269,7 +269,7 @@ python -m pytest -q
    `python -m scanner eodhd econ`; de-dup key includes `comparison` since
    2026-12-07), FRED, sector ETFs (`bt_benchmarks`, `prices_benchmarks`).
    No consensus before 2019 (no source).
-   **5b news / hot sectors: PLAN APPROVED 2026-12-07, building.** Steps: (1)
+   **5b news / hot sectors: PLAN APPROVED 2026-12-07; free part BUILT 2026-12-08 (user to review).** Steps: (1)
    daily collection; (2) weight per item; (3) hot theme = coverage this week
    far above the previous 3 months, in several sources; (4) theme -> sector
    -> stocks (EODHD tags / symbols, industry; Claude maps official documents,
@@ -306,6 +306,31 @@ python -m pytest -q
    cost hundreds of $): the backtest uses the free prefilter only.
    Network hosts added 2026-12-07/08 (user OK): federalregister, defense,
    war.gov, whitehouse, gdeltproject (api + data), api.usaspending.gov.
+   BUILT 2026-12-08: `scanner/news_themes.py` (`python -m scanner news-themes
+   build|study`, build runs in `daily` after `news daily` + fedreg of the last
+   ~2 months) and page `scanner/news_page.py` -> `data/site/news_he.html`.
+   Article weight: regular 1, senior-quote prefilter 2, split over the stocks
+   it names (1/sqrt(n)); Federal Register doc 5 to the sectors of its keywords
+   (`FR_MAP`, word-boundary regexes; routine "continuation of national
+   emergency" / observance days skipped), spread over 14 days. Sector heat =
+   log(share of this week's news weight / share in the 13 weeks before) +
+   official docs only when above usual (never a minus). Themes = title words /
+   word pairs at >= 2x their usual share, >= 8 stocks, >= 2 sites (EODHD tags
+   NOT used: vocabulary changed late Nov 2026, fake surge). News score per
+   stock = percentile within its sector of log(7-day weight / 13-week avg).
+   Tables news_sector_heat, news_themes, news_scores, news_official_recent,
+   news_study_sectors, news_study_stocks; data/raw/news/study.json.
+   History: 2.58M articles 2021-2026 (all 3,122 symbols, ~0.8 GB).
+   CONTROL (2021-04 .. 2026-11, weekly): top-3 hot sectors vs the rest
+   1 w -0.05% (t -0.5), 4 w -0.38% (t -1.2); high vs low news score in the
+   sector 4 w -0.09% (t -0.6); positive vs negative tone +0.27% (t 1.4).
+   NO EDGE -> news score = INFORMATION ONLY (same as macro).
+   STILL OPEN in 5b: (a) DoD contracts (USAspending, downloading) -> recipient
+   name to ticker matching and size vs revenue: not built (history only, 90-day
+   delay); (b) Claude reading of senior quotes runs only when the system runs
+   daily (approved; hook into claude_daily with its cost guard); (c) GDELT
+   (several sources) not used: API rate-limited; (d) FR_MAP keyword mapping is
+   a rough approximation (control checklist).
 6. **Combined score + "hot stocks" page** (new 2026-12-07).
 7. **Website**: pages per criterion + combined page; value page (filters,
    "show analysis" with reasoning and "why this could be wrong"), macro

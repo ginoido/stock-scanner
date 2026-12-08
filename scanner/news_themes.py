@@ -140,7 +140,7 @@ def sector_heat(a: pd.DataFrame, off: pd.DataFrame, asof: pd.Timestamp) -> pd.Da
     cur_all, base_all = s["weight_7d"].sum(), s["weight_base"].sum()
     s["volume_rise"] = _rise(s["weight_7d"], s["weight_base"])
     s["heat"] = (np.log((s["weight_7d"] / max(cur_all, 1e-9) + 1e-4) / (s["weight_base"] / max(base_all, 1e-9) + 1e-4))
-                 + np.log1p(s["official_7d"]) - np.log1p(s["official_base"]))
+                 + np.maximum(0.0, np.log1p(s["official_7d"]) - np.log1p(s["official_base"])))
     s["breadth"] = s["stocks_7d"] / s["stocks_all"]
     s["asof"] = asof
     return s.fillna({"articles_7d": 0, "stocks_7d": 0}).rename_axis("sector").reset_index()
@@ -173,7 +173,7 @@ earnings revenue revenues profit eps guidance year years week today day 2021 202
 billion million percent top best stock's s&p nasdaq dow wall street etf fund funds dividend dividends high low
 should could get gets got see sees make makes amp grow grows growth forecast forecasts
 dies dead delay delays news jan feb mar apr may jun jul aug sep sept oct nov dec monday tuesday wednesday
-thursday friday rises rise falls fall gains gain drops drop jumps surges soars slides""".split())
+thursday friday last since first next ago january february march april june july august september october november december death legacy rises rise falls fall gains gain drops drop jumps surges soars slides""".split())
 
 
 def _terms(title: str) -> set[str]:
