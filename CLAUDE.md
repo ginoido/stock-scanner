@@ -269,10 +269,32 @@ python -m pytest -q
    `python -m scanner eodhd econ`; de-dup key includes `comparison` since
    2026-12-07), FRED, sector ETFs (`bt_benchmarks`, `prices_benchmarks`).
    No consensus before 2019 (no source).
-   5b (plan to be proposed): scan world / market news and official
-   statements, detect themes with an unusual rise in coverage, map theme ->
-   sector -> stocks, weight by source importance, page "which sectors are
-   hot and why". EODHD news history depth not checked yet.
+   **5b news / hot sectors: PLAN APPROVED 2026-12-07, building.** Steps: (1)
+   daily collection; (2) weight per item; (3) hot theme = coverage this week
+   far above the previous 3 months, in several sources; (4) theme -> sector
+   -> stocks (EODHD tags / symbols, industry; Claude maps official documents,
+   test on 50 first, paid only with OK); (5) score per stock within its
+   sector; (6) backtest = control (no edge -> info only); (7) page "hot
+   sectors and why" in the macro page style. Free parts first.
+   Weights (user): official directive (President / DoD) = very strong; a
+   SENIOR PERSON QUOTED on something critical (e.g. NVIDIA's CEO) = very
+   strong -> the article must be UNDERSTOOD (Claude on pre-filtered
+   articles, cost to be estimated and approved); contract = by size vs
+   revenue; regular article = medium; unofficial remark = weak (simple for
+   now, can be developed later).
+   Code `scanner/news.py` (`python -m scanner news history|daily|fedreg|contracts`):
+   EODHD news per universe stock from 2021 (one news request = ~5 API
+   calls; max 10,000 per query -> busy periods split), monthly files
+   data/clean/news/eodhd/YYYY-MM.parquet (first 400 chars of text);
+   `news_fedreg` (presidential documents + significant rules from 2015,
+   7,323 docs); `news_gov_contracts` (USAspending DoD awards >= $7.5M from
+   2015; amount = obligated today, ~90-day delay -> history only).
+   Sources checked: EODHD news usable from ~2021 (daily sentiment from
+   2019), mostly Yahoo / Seeking Alpha articles. war.gov contract pages
+   block automated reading (403; not bypassed). GDELT API answers 429
+   (rate limit; raw 15-min files reachable, heavy) -> not used yet.
+   Network hosts added 2026-12-07/08 (user OK): federalregister, defense,
+   war.gov, whitehouse, gdeltproject (api + data), api.usaspending.gov.
 6. **Combined score + "hot stocks" page** (new 2026-12-07).
 7. **Website**: pages per criterion + combined page; value page (filters,
    "show analysis" with reasoning and "why this could be wrong"), macro
