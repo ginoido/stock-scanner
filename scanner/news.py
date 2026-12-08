@@ -62,22 +62,25 @@ def _rows(items: list[dict]) -> list[dict]:
 
 def fetch_symbol(sym: str, start: str, end: str) -> list[dict]:
     """All articles of one symbol between two dates. EODHD serves at most
-    10,000 per query (offset + limit), so a busy period is split in two."""
+    10,000 per query (offset + limit) and newest first, so after 10,000 the
+    query continues from the oldest date reached (duplicates removed later)."""
     out, offset = [], 0
     while True:
-        if offset + PAGE > 10_000:
-            s, e = pd.Timestamp(start), pd.Timestamp(end)
-            if (e - s).days < 1:
-                log.warning("news %s: over 10,000 articles on %s, kept the first 10,000", sym, start)
-                return out
-            mid = s + (e - s) / 2
-            return (fetch_symbol(sym, start, mid.strftime("%Y-%m-%d"))
-                    + fetch_symbol(sym, (mid + pd.Timedelta(days=1)).strftime("%Y-%m-%d"), end))
         items = eodhd.get("news", s=sym, limit=PAGE, offset=offset, **{"from": start, "to": end})
         out += _rows(items)
         if len(items) < PAGE:
             return out
         offset += PAGE
+        if offset + PAGE > 10_000:
+            oldest = min(x["date"] for x in items)[:10]
+            if oldest >= end or oldest <= start:
+                if oldest > start:
+                    log.warning("news %s: over 10,000 articles on %s, kept 10,000", sym, oldest)
+                    end = (pd.Timestamp(oldest) - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+                    offset = 0
+                    continue
+                return out
+            end, offset = oldest, 0
 
 
 def _frame(rows: list[dict]) -> pd.DataFrame:
@@ -110,7 +113,7 @@ def _symbols() -> list[str]:
     return [t.replace(".", "-") + ".US" for t in u["ticker"]]
 
 
-def history(batch: int = 100) -> None:
+def history(batch: int = 25) -> None:
     """Back-fill 2021 .. today for every universe stock (resumable)."""
     done = set(json.loads(DONE_FILE.read_text())) if DONE_FILE.exists() else set()
     todo = [s for s in _symbols() if s not in done]
