@@ -19,11 +19,11 @@ Source weights (user): Buffett's / Munger's own writings decide; other
 material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
 2026-12-07).
 
-## פתוח לעתיד הקרוב (עודכן 7 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
+## פתוח לעתיד הקרוב (עודכן 9 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
 | # | מה | מתי לטפל | תזכורת |
 |---|---|---|---|
 | 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו) | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
-| 2 | **שלב 5א מאקרו נבנה (7 בדצמבר):** לוח הודעות, עמוד מאקרו (`data/site/macro_he.html`) ודירוג מאקרו כמידע בלבד. להראות למשתמש ולקבל הערות. הבא: 5ב חדשות וסקטורים חמים (להציג תוכנית ולקבל אישור). דירוג שווי "הסיכוי שהמחיר יגיע לשווי" אושר, עוד לא נבנה | עכשיו | בתחילת השיחה הבאה |
+| 2 | **לעצור ולעשות סדר (בקשת המשתמש, 9 בדצמבר):** המשתמש מרגיש שהכל נהיה בלאגן. בשיחה הבאה לא בונים שום דבר חדש. קודם: (1) להסביר בפשטות את החוקיות של היום: שווי ומניה זולה, מאקרו, חדשות; (2) להציע סדר וייעול; (3) להציג את הסיכום והדברים הפתוחים. פירוט ב-HANDOFF.md סעיף 2a וב-docs/open_items_he.md. שלב 5 (מאקרו וחדשות) נבנה ב-7 וב-8 בדצמבר | עכשיו, בתחילת השיחה הבאה | בתחילת השיחה הבאה |
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
@@ -76,7 +76,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (101 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (105 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -216,7 +216,7 @@ python -m pytest -q
    (`docs/stage4_plan_he.md`): horizons today .. 2 years, direction, range,
    probability, if-then scenarios; macro / earnings days widen the range;
    also indices and sector ETFs.
-5. **NOW: 5a macro — BUILT 2026-12-07 (user to review), then 5b news / hot sectors.**
+5. **Macro + news — BUILT 2026-12-07/08 (5a and 5b; information only). NEXT: the user asked to STOP AND ORGANIZE (HANDOFF.md 2a) before building more.**
    BUILT: `scanner/macro_board.py` (`python -m scanner macro-board`, after
    `macro-study`; both run in `daily` after analyze, with a calendar
    refresh of the last 40 days + next 45, `eodhd_extra.econ(start,

@@ -1,4 +1,4 @@
-# Handoff for the next session (written 2026-12-07) — the ONLY current summary
+# Handoff for the next session (written 2026-12-09) — the ONLY current summary
 
 Read this first, then **`docs/system_map_he.md` — THE SYSTEM MAP (the
 user's vision of the final output, 2026-12-07)**, then CLAUDE.md (full
@@ -39,7 +39,7 @@ git fetch origin stage-1-data-collection && git checkout stage-1-data-collection
 pip install -r requirements.txt            # now includes scikit-learn
 python -m scanner pull                     # data from R2 (~2.2 GB incl. backtest tables)
 python -m scanner status
-python -m pytest -q                        # 101 tests pass
+python -m pytest -q                        # 105 tests pass
 python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions / probabilities
 ```
 - Long jobs detached: `setsid nohup python -m scanner <cmd> > x.log 2>&1 &`.
@@ -47,71 +47,100 @@ python -m scanner analyze                  # "Valued ~2550 of 3100" + decisions 
 - EODHD key is in the env (`SCANNER_EODHD_API_KEY`); `scanner/sources/eodhd.py`
   masks the token in every error; limiter 800 calls/min.
 
-## 2. Where we stand (2026-12-07, end of session) — the ONE summary, START HERE
+## 2. Where we stand (2026-12-08/09, end of session) — the ONE summary, START HERE
 
 Hebrew version for the user: `docs/open_items_he.md`. Dated open items and
 reminders: CLAUDE.md "פתוח לעתיד הקרוב" (check the dates, remind the user).
+Vision / map: `docs/system_map_he.md` (four scores per stock + combined
+"hot stocks" page). Full detail of every module: CLAUDE.md stage 5.
 
-### 2a. The user's vision — decided 2026-12-07 (follow exactly)
-Map: `docs/system_map_he.md` (+ visual `docs/system_map_he.html`; the user
-asked that the next session show the diagram). In the user's words:
-- Goal: a system that gives, for every stock, an indication of the chance
-  that an investment succeeds — as accurate as possible (nothing is 100%),
-  taking everything into account, and also spotting opportunities (hot
-  sectors).
-- FOUR scores per stock, each with its OWN page that shows only that score:
-  1. **Valuation** (Buffett method): company value, value per share, and
-     a score / probability that the PRICE REACHES OUR FAIR VALUE ("accuracy
-     of our value"). Today only "beat the median stock" exists; "reach
-     fair value" (within 12 / 24 m, maybe also "closed half the gap") is
-     PROPOSED, free, waiting for the user's OK.
-  2. **Technical** (stage 4, the user is still thinking about ideas):
-     score / probability of a rise.
-  3. **News / hot sectors** (stage 5b): scan world / market news and
-     official statements; detect themes with an unusual rise in coverage;
-     map theme -> sector -> stocks; weight by source importance (example:
-     official US government / Department of Defense directive to start
-     quantum-safe security = very strong; an unofficial remark by a
-     minister = weak); rank stocks within the sector. Page: which sectors
-     are hot and WHY (the news).
-  4. **Macro** (stage 5a, NEXT): page with upcoming announcements,
-     consensus where it exists, and a short note on the expected effect
-     (from history 2019+: how SPY / sector ETFs reacted to beats / misses).
-     Macro is ALSO part of the combined score.
-- ONE combined score (stage 6) on a separate "hot stocks" page, ranked
-  hottest first: very hot = hot sector + technicals point up + price below
-  fair value; less hot = weaker or conflicting signals. Proposed: weights
-  learned from history where data exists (not guessed).
-- "נסחרת בחסר" = price BELOW our fair value (NOT short interest).
-- Valuation stays strict (Buffett) for now; maybe loosen a little in the
-  system's control step (docs/control_checklist.md item 1).
+### 2a. !!! FIRST THING IN THE NEXT SESSION: the user wants to STOP AND ORGANIZE !!!
+The user (2026-12-09): "it is all starting to feel like a mess; I want to
+stop for a second and put things in order". Do NOT build anything new.
+In this order, in Hebrew, short and simple, end with a bullet summary:
+1. **The rules as they are TODAY** (read the code + docs, do not guess):
+   (a) valuation of companies and what makes a stock "cheap"
+   (`docs/valuation_method.md` v4.3, `decision.py`, `selection.py`,
+   `sector_models.py`; categories cheap / fair / expensive / too_hard /
+   no_value, certainty grade, warnings, what is "actionable");
+   (b) the macro rules: what is published on the macro page and when
+   (`macro_board.py`, `macro_page.py`: which releases, importance,
+   scenarios, "worse / better", economy cards, info only);
+   (c) the news rules: what is collected, weights, hot sector / theme /
+   news score, contracts, official documents, GDELT confirmation, Claude
+   reading (off), info only (`news_themes.py`, `news_page.py`,
+   `news_contracts.py`, `news_gdelt.py`, `news_claude.py`).
+2. **Proposals to organize and simplify**, e.g.: shorten CLAUDE.md stage 5
+   (it became a long log) into a clear per-module reference + move history
+   to docs/archive; one Hebrew "rules" document per score (valuation /
+   macro / news) the user can read; one place listing every page and
+   command; check the many tables in data/clean (old test / run tables that
+   could be archived); test the full `daily` chain once; R2 size.
+3. **This summary + the open items** (2b / 2c below).
+Get the user's OK on the organizing plan before changing files.
 
-### 2b. Stages (renumbered 2026-12-07)
-1 data (done) · 2 fundamentals / valuation v4.3 (done) · 3 backtest +
-probabilities (done; + proposed valuation score "reach fair value") ·
-4 technical (after 5) · **5 NEXT: 5a macro, 5b news / hot sectors** ·
-6 combined score + hot-stocks page (new) · 7 website (was 6) · 8 automation
-+ Telegram (was 7) · 9 tracking / paper trading (was 8).
+### 2b. Done in the session of 2026-12-07/08 (stage 5: macro + news)
+- **5a macro (built 2026-12-07, user liked the design):** board of US
+  releases, macro page `data/site/macro_he.html` (next 2 weeks; per release
+  a sector table of 3 scenarios: as consensus / worse / better; last week;
+  state of the economy with numbers, 5-year chart, rule), macro score per
+  stock = information only. Data fixes after the user's remarks: FRED
+  refreshed on every build, VIX live from Yahoo, a date on every card,
+  official Fed range / CPI from the EODHD calendar.
+- **5b news / hot sectors (built 2026-12-08):**
+  - Collection: EODHD news 2021 -> today for all 3,122 stocks (2.58M
+    articles), Federal Register presidential documents + significant
+    rules from 2015, DoD contracts from USAspending (new awards only,
+    52,637 from 2015, ~90 days late), contracts reported in the news
+    (live, 864 since 2021), GDELT raw headlines (thousands of sites, last
+    ~3 months, 9.6M headlines).
+  - Logic: article weights (regular 1, senior-quote prefilter 2, contract
+    by size vs revenue up to 5, official document 5), hot sector = share
+    of the week's news vs the 13 weeks before, themes from headline words
+    (EODHD tags dropped: their vocabulary changed in Nov 2026), theme
+    "confirmed" when GDELT also shows >= 2x on >= 20 sites, news score per
+    stock within its sector.
+  - Page `data/site/news_he.html` "hot sectors and why".
+  - Claude reading of senior quotes: tested on 50 articles ($0.006),
+    daily use approved for when the system runs; BUILT and OFF
+    (`python -m scanner news-claude on`).
+  - All in `daily` (news, Claude reading if on, Federal Register, GDELT,
+    contracts weekly, contracts from news, themes + page).
+- **Controls (backtest, information only — no edge anywhere):** hot sectors
+  did not beat the rest (1 w / 4 w); news score within the sector no edge;
+  tone weak (t 1.4); big contracts jump ON the publication day (+1.26%) but
+  bought after the news: nothing (+0.09% next day, -1.3% in 20 days);
+  macro surprises are priced on the release day.
+- Tests 105 pass. Code on `stage-1-data-collection`; data pushed to R2.
+- Claude spend this session ~ $0.012 (two news tests).
 
-### 2c. Done today (short)
-- v4.3 and data fixes (docs/control_checklist.md item 37): issuance + asset growth warning
-  (backtest: flagged 45.8% / 43.7% vs 52.6% / 53.1%, stable); P&C combined
-  ratio only for pure P&C insurers (> 103%); D&A missing 205 -> 34 (custom
-  tags, `custom-da`); IFRS minority deducted; liabilities missing 48 -> 4;
-  revenue partial-tag rule; foreign annualized YTD; stale foreign 20 -> 11.
-- Backtest control (old run `bt_valuations_v42b`): cheap 57.0% / 58.8%
-  (12 / 24 m), cheap A 59.8 / 62.5, banks 69%, insurers 73%, expensive
-  51.1%, too_hard 48.1% — same picture. Tests 96. Data pushed to R2.
-- Today: valued 2,508; cheap 82, fair 894, expensive 795, too_hard 737,
-  no_value 592.
+### 2c. Open items
+**Can be done now (free, no new stage):**
+1. Organizing (2a) — first.
+2. Run the full `daily` once end to end: the new steps (news, GDELT,
+   contracts, themes) were tested one by one, never inside `daily`.
+3. CPI yoy: EODHD calendar vs FRED disagree in 2026 (~0.3) -> check the BLS
+   release text; if EODHD is wrong, recompute 2026 surprises.
+4. Valuation score "probability the price reaches our fair value"
+   (approved 2026-12-07, not built).
+5. The user to review the news page (`data/site/news_he.html`).
+6. R2 snapshot size grew (+~1.2 GB news / GDELT) -> check the free-plan
+   limits; maybe keep news history outside the 7-day snapshots.
+7. Theme words: a few generic words still pass (e.g. names like "alice");
+   small stop-word list to extend.
+**Later / future:**
+- Stage 4 technical (user still thinking; `docs/stage4_plan_he.md`) — ask.
+- Stages 6 combined score + hot stocks page, 7 website, 8 automation +
+  Telegram (switch the Claude news reading ON then), 9 paper trading.
+- January 2027 Claude budget items (CLAUDE.md table row 4), stale foreign
+  filers re-check 2027-01-15, monthly `all` run (~2027-01-01).
+- **Cancel EODHD Fundamentals by 2027-01-02** (remind from 2026-12-28).
+- Known limits: war.gov daily contract list blocked (not bypassed; news
+  covers big awards); contract name matching misses private firms /
+  unknown subsidiaries; Federal Register -> sector by keywords (~85% right).
 
-### 2d. NEXT
-1. Show the user the diagram (`docs/system_map_he.html`).
-2. Stage 5a macro: present the plan in Hebrew, get the OK, then build.
-   Data in hand: `eodhd_econ_events` (9 countries, consensus from 2019),
-   FINRA short interest, EODHD news (history depth not checked yet).
-3. Valuation score "reach fair value": APPROVED 2026-12-07. Stage 5a: US only, board + surprise + macro page + score (info only without edge) + "state of the economy" approved; effect defined and STUDIED (docs/macro_study_he.md, CLAUDE.md stage 5): surprises priced on the release day, consensus priced before, regime direction has no edge (info only). BUILT 2026-12-07: board, macro page (data/site/macro_he.html), macro score (info only) — see CLAUDE.md stage 5. CLAUDE.md was shortened to the current state (history in docs/archive/, control checklist in docs/control_checklist.md). Next: user's review of the macro page, then plan 5b. Rule: end every message with a short bullet summary.
-4. Then 5b news / hot sectors; stage 4 when the user is ready; then 6.
+### 2d. What the user will paste to start the next session
+See `docs/open_items_he.md`, last section ("מה לכתוב בשיחה הבאה").
 
 ## 4. Paid services
 | Service | Status | Cost |
