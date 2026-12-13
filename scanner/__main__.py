@@ -354,6 +354,19 @@ def cmd_pull(args):
         cloud.pull(args.action)
 
 
+def cmd_archive(args):
+    """archive list | put <path in data/>... | get <path>: files taken out of
+    data/ for good, kept in R2 under archive/ (never pruned)."""
+    from . import cloud
+    if args.action == "put":
+        cloud.archive_put(args.rest)
+    elif args.action == "get":
+        for rel in args.rest:
+            cloud.archive_get(rel)
+    else:
+        print("\n".join(cloud.archive_list()))
+
+
 def cmd_status(args):
     from .settings import CLEAN_DIR
     for path in sorted(CLEAN_DIR.glob("*.parquet")):
@@ -374,7 +387,7 @@ COMMANDS = {
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
     "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim, "eodhd-interim": cmd_eodhd_interim, "threshold-check": cmd_threshold_check, "overpriced-study": cmd_overpriced_study, "macro-study": cmd_macro_study, "macro-board": cmd_macro_board, "news": cmd_news, "news-claude": cmd_news_claude, "news-themes": cmd_news_themes, "news-contracts": cmd_news_contracts, "news-gdelt": cmd_news_gdelt,
     "snapshot": cmd_snapshot, "restore": cmd_restore,
-    "push": cmd_push, "pull": cmd_pull, "daily": cmd_daily, "kpi": cmd_kpi, "claude-daily": cmd_claude_daily,
+    "push": cmd_push, "pull": cmd_pull, "archive": cmd_archive, "daily": cmd_daily, "kpi": cmd_kpi, "claude-daily": cmd_claude_daily,
     "backtest": cmd_backtest, "eodhd": cmd_eodhd, "contingent": cmd_contingent, "equity-income": cmd_equity_income,
 }
 
@@ -384,6 +397,7 @@ def main():
     parser.add_argument("command", choices=list(COMMANDS) + ["all"])
     parser.add_argument("action", nargs="?", default=None,
                         help="extract-test / extract-debt: prepare | submit | collect | report | apply")
+    parser.add_argument("rest", nargs="*", help="archive put / get: paths inside data/")
     parser.add_argument("--limit", type=int, default=None, help="only the first N stocks")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")

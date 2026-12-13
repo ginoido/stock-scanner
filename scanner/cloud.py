@@ -10,9 +10,22 @@ uploaded twice and every snapshot is complete):
     manifests/latest.json            copy of the newest manifest
     history/valuation/<date>.parquet one valuation_latest per day, kept forever
 
-Snapshots from the last KEEP_DAYS days (and at least the last KEEP_MIN) are
-kept; objects no kept snapshot uses are deleted, so a bad run can be undone
-by pulling an older manifest (`pull --manifest <name>`).
+Snapshots: the LAST snapshot of each of the last KEEP_DAYS days (and at
+least the last KEEP_MIN) are kept; objects no kept snapshot uses are
+deleted, so a bad run can be undone by pulling an older manifest
+(`pull <name>`). (2026-12-13: one per day instead of every push, to stay
+near R2's free 10 GB-month.)
+
+Directories of many small files are stored as "generation" archives
+(`<dir>/_packed_g<time>.tar.gz`, members listed in the manifest): files
+already inside a kept archive are not uploaded again; only new or changed
+files go into a new archive. An archive whose files are mostly outdated is
+repacked. Pull extracts the archives oldest first, so the newest version of
+a file wins. (The old single `_packed.tar.gz` is still read.)
+
+    archive/<path>                   files taken out of data/ for good
+                                     (`python -m scanner archive put|list|get`);
+                                     never pruned
 
 Uses Cloudflare's REST API with a bearer token: CLOUDFLARE_API_TOKEN if set
 (GitHub Actions), otherwise the session's network proxy adds it.
@@ -44,7 +57,10 @@ KEEP_DAYS = 7
 KEEP_MIN = 3
 WORKERS = 8
 PACK_MIN = 200       # a directory with this many files is uploaded as one archive
-PACK_SUFFIX = "_packed.tar.gz"
+PACK_SUFFIX = "_packed.tar.gz"      # legacy: one archive per directory
+PACK_PREFIX = "_packed"
+PACK_KEEP = 0.7        # an archive stays while >= 70% of its files are current
+PACK_MAX = 30          # more archives than this in one directory -> repack all
 SKIP_SUFFIXES = (".tmp", ".lock", ".partial")
 
 
@@ -151,34 +167,74 @@ def _pack_dirs() -> list[Path]:
     return sorted(d for d, n in counts.items() if n >= PACK_MIN)
 
 
-def _make_pack(d: Path, out: Path) -> None:
+def _is_pack(rel: str) -> bool:
+    name = rel.rsplit("/", 1)[-1]
+    return name.startswith(PACK_PREFIX) and name.endswith(".tar.gz")
+
+
+def _make_pack(d: Path, out: Path, names: list[str] | None = None) -> None:
     """Byte-for-byte reproducible .tar.gz of a directory (sorted names, no
-    times or owners), so an unchanged directory gives the same checksum."""
+    times or owners), so the same files give the same checksum. `names`
+    (relative to d) limits it to those files."""
+    paths = [d / n for n in sorted(names)] if names is not None else \
+        [p for p in sorted(d.rglob("*")) if p.is_file() and not p.name.endswith(SKIP_SUFFIXES)]
     with open(out, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as gz, \
             tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as tar:
-        for p in sorted(d.rglob("*")):
-            if not p.is_file() or p.name.endswith(SKIP_SUFFIXES):
-                continue
+        for p in paths:
             info = tarfile.TarInfo(p.relative_to(d).as_posix())
             info.size, info.mode = p.stat().st_size, 0o644
             with open(p, "rb") as f:
                 tar.addfile(info, f)
 
 
-def _local_files(tmp: Path | None = None) -> dict[str, Path]:
-    """Relative path -> file. With `tmp`, directories of many small files are
-    replaced by an archive '<dir>/' + PACK_SUFFIX built in `tmp`."""
+def _member_sha(p: Path) -> str:
+    return _sha(p)[:20]
+
+
+def _plan_packs(d: Path, rel: str, old: dict, tmp: Path, stamp: str) -> dict[str, tuple[Path, dict | None]]:
+    """Generation archives of directory d (relative path rel). `old` = the
+    previous manifest's files. Returns {manifest path: (file, entry or None)}:
+    entry given = an archive kept from the previous snapshot (not rebuilt)."""
+    files = sorted(p for p in d.rglob("*") if p.is_file() and not p.name.endswith(SKIP_SUFFIXES))
+    with ThreadPoolExecutor(WORKERS) as ex:
+        cur = dict(zip((p.relative_to(d).as_posix() for p in files), ex.map(_member_sha, files)))
+    packs = sorted((k, e) for k, e in old.items()
+                   if k.startswith(rel + "/") and "/" not in k[len(rel) + 1:] and _is_pack(k) and "members" in e)
+    newest: dict[str, str] = {}               # file -> the newest kept archive that holds it
+    for k, e in packs:
+        for n in e["members"]:
+            newest[n] = k
+    live = {k: 0 for k, _ in packs}
+    for n, k in newest.items():
+        if cur.get(n) == dict(packs)[k]["members"][n]:
+            live[k] += 1
+    keep = {k for k, e in packs if live[k] >= PACK_KEEP * len(e["members"])}
+    if len(keep) > PACK_MAX:
+        keep = set()
+    covered = {n for n, k in newest.items() if k in keep and cur.get(n) == dict(packs)[k]["members"][n]}
+    out: dict[str, tuple[Path, dict | None]] = {k: (Path(), e) for k, e in packs if k in keep}
+    todo = [n for n in cur if n not in covered]
+    if todo:
+        name = f"{PACK_PREFIX}_g{stamp}.tar.gz"
+        archive = tmp / (rel.replace("/", "__") + name)
+        _make_pack(d, archive, todo)
+        out[f"{rel}/{name}"] = (archive, {"members": {n: cur[n] for n in sorted(todo)}})
+    return out
+
+
+def _local_files(tmp: Path | None = None, old: dict | None = None, stamp: str = "") -> dict[str, tuple[Path, dict | None]]:
+    """Relative path -> (file, extra). With `tmp`, directories of many small
+    files are replaced by generation archives built in `tmp` (see
+    _plan_packs); extra = the kept manifest entry of an archive, or the
+    members of a new one."""
     packs = _pack_dirs() if tmp is not None else []
-    out = {}
+    out: dict[str, tuple[Path, dict | None]] = {}
     for p in sorted(DATA_DIR.rglob("*")):
         if p.is_file() and not p.name.endswith(SKIP_SUFFIXES) and \
                 not any(d in p.parents for d in packs):
-            out[p.relative_to(DATA_DIR).as_posix()] = p
+            out[p.relative_to(DATA_DIR).as_posix()] = (p, None)
     for d in packs:
-        rel = d.relative_to(DATA_DIR).as_posix()
-        archive = tmp / (rel.replace("/", "__") + PACK_SUFFIX)
-        _make_pack(d, archive)
-        out[rel + "/" + PACK_SUFFIX] = archive
+        out.update(_plan_packs(d, d.relative_to(DATA_DIR).as_posix(), old or {}, tmp, stamp))
     return out
 
 
@@ -217,12 +273,9 @@ def _download(rel: str, entry: dict) -> None:
     if h.hexdigest() != entry["sha"]:
         tmp.unlink()
         raise RuntimeError(f"checksum mismatch for {rel}")
-    if rel.endswith("/" + PACK_SUFFIX):
-        with tarfile.open(tmp, "r:gz") as tar:
-            tar.extractall(target.parent, filter="data")
-        tmp.unlink()
-    else:
+    if not _is_pack(rel):
         tmp.replace(target)
+    # archives are extracted by pull(), oldest first
 
 
 def _manifest(name: str = "latest.json") -> dict | None:
@@ -234,16 +287,23 @@ def _manifest(name: str = "latest.json") -> dict | None:
 
 def push() -> None:
     t0 = time.time()
+    now = datetime.now(timezone.utc)
     old = (_manifest() or {}).get("files", {})
     old_by_sha = {e["sha"]: e for e in old.values()}
     tmpdir = tempfile.TemporaryDirectory()
-    files = _local_files(Path(tmpdir.name))
+    files = _local_files(Path(tmpdir.name), old, f"{now:%Y%m%dT%H%M%S%f}")
+    fresh = {rel: p for rel, (p, extra) in files.items() if not (extra and "sha" in extra)}
     with ThreadPoolExecutor(WORKERS) as ex:
-        shas = dict(zip(files, ex.map(_sha, files.values())))
+        shas = dict(zip(fresh, ex.map(_sha, fresh.values())))
     entries, todo = {}, []
-    for rel, path in files.items():
+    for rel, (path, extra) in files.items():
+        if extra and "sha" in extra:          # archive kept from the last snapshot
+            entries[rel] = extra
+            continue
         size = path.stat().st_size
         entry = {"sha": shas[rel], "size": size, "parts": max(1, -(-size // PART))}
+        if extra:
+            entry["members"] = extra["members"]
         entries[rel] = entry
         if entry["sha"] not in old_by_sha:
             todo.append((path, entry))
@@ -255,7 +315,6 @@ def push() -> None:
         list(ex.map(lambda pe: _upload(*pe), todo))
     tmpdir.cleanup()
 
-    now = datetime.now(timezone.utc)
     manifest = {"created": now.isoformat(timespec="seconds"), "files": entries}
     body = json.dumps(manifest).encode()
     put_bytes(f"manifests/{now:%Y%m%dT%H%M%S%fZ}.json", body)
@@ -271,8 +330,11 @@ def push() -> None:
 def _prune(now: datetime) -> None:
     names = sorted(k.split("/", 1)[1] for k in list_keys("manifests/") if k != "manifests/latest.json")
     cutoff = f"{now - timedelta(days=KEEP_DAYS):%Y%m%dT%H%M%S%fZ}"
-    keep = [n for n in names if n >= cutoff] or []
-    keep = sorted(set(keep) | set(names[-KEEP_MIN:]))
+    per_day: dict[str, str] = {}
+    for n in names:                    # names sort by time: the last one of each day wins
+        if n >= cutoff:
+            per_day[n[:8]] = n
+    keep = sorted(set(per_day.values()) | set(names[-KEEP_MIN:]))
     drop = [n for n in names if n not in keep]
     used = set()
     for n in keep:
@@ -292,16 +354,56 @@ def pull(manifest_name: str | None = None) -> None:
     if m is None:
         raise RuntimeError("No snapshot in the bucket yet (run `python -m scanner push` first)")
     files = m["files"]
-    local = _local_files()
+    local = {rel: p for rel, (p, _) in _local_files().items()}
     todo = [(rel, e) for rel, e in files.items()
-            if rel.endswith("/" + PACK_SUFFIX) or rel not in local or local[rel].stat().st_size != e["size"] or _sha(local[rel]) != e["sha"]]
+            if _is_pack(rel) or rel not in local or local[rel].stat().st_size != e["size"] or _sha(local[rel]) != e["sha"]]
     size = sum(e["size"] for _, e in todo)
     log.info("Pull snapshot %s: %d files, %d to download (%.0f MB)",
              m["created"], len(files), len(todo), size / 1e6)
     with ThreadPoolExecutor(WORKERS) as ex:
         list(ex.map(lambda re: _download(*re), todo))
+    # archives oldest first (legacy single archive, then generations by time):
+    # a newer version of a file overwrites the older one
+    for rel in sorted((r for r, _ in todo if _is_pack(r)), key=lambda r: (r.rsplit("/", 1)[0], r.endswith(PACK_SUFFIX) is False, r)):
+        tmp = DATA_DIR / (rel + ".partial")
+        with tarfile.open(tmp, "r:gz") as tar:
+            tar.extractall(tmp.parent, filter="data")
+        tmp.unlink()
     log.info("Pull done in %.0fs", time.time() - t0)
 
 
 def snapshots() -> list[str]:
     return sorted(k.split("/", 1)[1] for k in list_keys("manifests/") if k != "manifests/latest.json")
+
+
+# ---------------------------------------------------------------- archive (files taken out of data/ for good)
+
+def archive_put(rels: list[str]) -> None:
+    """Upload files of data/ to archive/<path>, check them by downloading them
+    back, and only then remove the local copy. Nothing is lost: the archive
+    is never pruned and `archive get` brings a file back."""
+    for rel in rels:
+        p = DATA_DIR / rel
+        if not p.is_file():
+            raise FileNotFoundError(rel)
+        data = p.read_bytes()
+        put_bytes(f"archive/{rel}", data)
+        back = get_bytes(f"archive/{rel}")
+        if back is None or hashlib.sha256(back).hexdigest() != hashlib.sha256(data).hexdigest():
+            raise RuntimeError(f"archive check failed for {rel}; local copy kept")
+        p.unlink()
+        log.info("Archived %s (%.0f MB)", rel, len(data) / 1e6)
+
+
+def archive_list() -> list[str]:
+    return [k.split("/", 1)[1] for k in list_keys("archive/")]
+
+
+def archive_get(rel: str) -> None:
+    data = get_bytes(f"archive/{rel}")
+    if data is None:
+        raise FileNotFoundError(f"archive/{rel}")
+    target = DATA_DIR / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    log.info("Restored %s from the archive", rel)
