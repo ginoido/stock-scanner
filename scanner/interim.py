@@ -38,6 +38,11 @@ STALE_DAYS = 200
 # always positive in the annual XBRL; a minus copied from a cash-flow table
 # would break TTM = FY + YTD - prior YTD (2026-12-07)
 POSITIVE_FLOWS = {"depreciation_amortization", "capex"}
+# balance-sheet amounts that are never negative: UK-style reports print
+# liabilities in brackets (GSK, WPP, IHG, Pearson, Polestar: debt read as
+# -$23.7B etc. -> negative debt raised the value; 2026-12-13 control)
+POSITIVE_STOCKS = {"cash", "total_assets", "total_liabilities", "current_assets",
+                   "current_liabilities", "ppe_net", "debt_current", "long_term_debt_noncurrent"}
 
 SYSTEM = """You read an interim financial report or earnings release (form \
 6-K) of a foreign company and copy numbers exactly as printed. Rules:
@@ -385,7 +390,7 @@ def build(names: list[str] = ("interim",)) -> pd.DataFrame:
                         continue
                     if text and not in_text(val, text):
                         continue   # not found as printed in the report
-                    if field in POSITIVE_FLOWS:
+                    if field in POSITIVE_FLOWS or field in POSITIVE_STOCKS:
                         val = abs(float(val))   # printed with a minus in cash-flow statements (Equinor)
                     k = "stock" if field in STOCKS else f"flow_{period}"
                     rows.append((r["cik"], tax, concept, unit, float(val) * scale * conv[k],

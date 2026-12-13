@@ -64,7 +64,11 @@ def load_state() -> dict:
 
 def mark_done(step: str, **extra) -> None:
     state = load_state()
-    state[step] = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **extra}
+    # keep what the step stored before (2026-12-13: daily's step("claude")
+    # replaced the Claude state - month spending, runs, reports already
+    # read - with the date alone)
+    old = state.get(step) if isinstance(state.get(step), dict) else {}
+    state[step] = {**old, "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **extra}
     STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     STATE_FILE.write_text(json.dumps(state, indent=1))
 

@@ -74,3 +74,11 @@ def test_yahoo_groups_cover_list_in_a_week(monkeypatch):
         seen |= set(due)
     assert seen == set(tickers)
     assert "T7" in daily.yahoo_due(tickers, {"T7"}, date(2026, 11, 30))
+
+
+def test_mark_done_keeps_what_the_step_stored(tmp_path, monkeypatch):
+    monkeypatch.setattr(daily, "STATE_FILE", tmp_path / "state.json")
+    daily.mark_done("claude", spent={"2026-12": 0.5}, interim_runs=["a"])
+    daily.mark_done("claude")   # the daily loop marks the step done afterwards
+    c = daily.load_state()["claude"]
+    assert c["spent"] == {"2026-12": 0.5} and c["interim_runs"] == ["a"] and "at" in c

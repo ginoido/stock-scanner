@@ -295,8 +295,11 @@ def cmd_interim(args):
     """Claude API: interim results of foreign filers from 6-K text."""
     from . import interim
     action = args.action or "prepare"
-    {"prepare": interim.prepare, "build": interim.build,
-     "run": lambda: (interim.submit(), interim.collect(), interim.build())}[action]()
+    # build with EVERY run (a bare build() keeps only the first run)
+    from .daily import load_state
+    names = ["interim"] + load_state().get("claude", {}).get("interim_runs", [])
+    {"prepare": interim.prepare, "build": lambda: interim.build(names),
+     "run": lambda: (interim.submit(), interim.collect(), interim.build(names))}[action]()
 
 
 def cmd_snapshot(args):

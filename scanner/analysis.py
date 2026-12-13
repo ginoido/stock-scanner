@@ -483,6 +483,24 @@ def fill_depreciation(fund: pd.DataFrame) -> pd.DataFrame:
     return fund
 
 
+def interim_debt_without_leases(fund: pd.DataFrame) -> pd.DataFrame:
+    """Debt read by Claude from a 6-K is borrowings WITHOUT leases (the
+    prompt says so), even where the annual report shows leases inside a
+    debt line. For those periods leases are not "in debt": the bridge adds
+    the lease liabilities (2026-12-13 control: Shell Q3 2026 debt $41.9B
+    without its $34B of leases; total debt printed $76.1B)."""
+    if not store.has_table("sec_facts_interim") or "leases_in_debt" not in fund:
+        return fund
+    from .interim import _concepts
+    cs = _concepts()
+    debt_concepts = {c for f in ("debt_current", "long_term_debt_noncurrent") for c in cs.get(f, {}).values()}
+    i = store.load_table("sec_facts_interim", columns=["cik", "concept", "end"])
+    keys = set(map(tuple, i.loc[i["concept"].isin(debt_concepts), ["cik", "end"]].drop_duplicates().to_numpy()))
+    hit = pd.Series([(c, e) in keys for c, e in zip(fund["cik"], fund["period_end"])], index=fund.index)
+    fund.loc[hit, "leases_in_debt"] = False
+    return fund
+
+
 def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFrame:
     as_of = as_of or pd.Timestamp.today().normalize()
     fund = fill_parent_equity(fix_interest(add_extracted_debt(fix_liability_signs(
@@ -490,6 +508,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     if store.has_table("lease_presentation"):   # leases inside a debt line (IFRS)
         lp = store.load_table("lease_presentation").drop_duplicates("cik", keep="last")
         fund["leases_in_debt"] = fund["cik"].map(lp.set_index("cik")["leases_separate"].eq(False))
+        fund = interim_debt_without_leases(fund)
     fund["statement_currency"] = fund["currency"]
     fund = fx.to_usd(fund, money_columns(fund))
     acc = M.accounting_metrics(fund)
