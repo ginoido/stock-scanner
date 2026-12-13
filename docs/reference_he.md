@@ -17,9 +17,11 @@
 | פקודה | מה | זמן | עלות |
 |---|---|---|---|
 | `all` | איסוף מלא, דוחות, שווי (פעם בחודש) | ~3.5 שעות | חינם |
-| `daily [nopush]` | עדכון יומי: מחירים, דוחות חדשים, Claude על דוחות חדשים, שווי, מאקרו, חדשות, העלאה ל-R2 | ~40 דקות | Claude עד 50 סנט ביום |
+| `daily [nopush]` | עדכון יומי: מחירים, דוחות חדשים, Claude על דוחות חדשים, שווי, מאקרו, חדשות, העלאה ל-R2 | ~40 דקות; כשעתיים כשהמקורות השבועיים בתור | Claude עד 50 סנט ביום |
 | `analyze` | לחשב מחדש שווי, החלטות והסתברויות | דקות | חינם |
 | `status` / `pull` / `push` / `snapshot` / `restore` | מצב הנתונים / הורדה מ-R2 / העלאה / שמירה וטעינה של תוצאות Claude | | חינם |
+| `pull list` / `pull usage` | רשימת הגיבויים ב-R2 / כמה מקום הם תופסים (המכסה החינמית: 10 GB) | | חינם |
+| `archive list` / `archive put <נתיב>` / `archive get <נתיב>` | ארכיון ב-R2 לקבצים שהוצאו מ-`data/` (נבדק לפני שהעותק המקומי יורד; לא נמחק לעולם) | | חינם |
 
 **איסוף לפי מקור** (רובם רצים לבד בתוך `daily`):
 `universe`, `sec`, `sec-instances`, `prices`, `benchmarks`, `yahoo`, `insider`, `13f`,
@@ -55,7 +57,7 @@
 | דוחות | `fundamentals_latest`, `fundamentals_pit`, `sec_facts_*`, `eodhd_*` |
 | **שווי (התוצאה)** | **`valuation_latest`**: שווי, תרחישים, ודאות, החלטה, הסתברויות |
 | תוצאות Claude | `debt_extracted`, `captive_*`, `oil_reserves`, `interim_checks`, `kpi_latest`, `contingent_*` |
-| בדיקה על העבר | `bt_*`, `fundamentals_pit_bt`, `industry_mortality`, `growth_base_rates` |
+| בדיקה על העבר | `bt_*` (ריצות ישנות `bt_valuations_v*` / `_prev` בארכיון של R2), `fundamentals_pit_bt`, `industry_mortality`, `growth_base_rates` |
 | מאקרו | `eodhd_econ_events`, `macro_event_*`, `macro_regime_study`, `macro_effects`, `macro_board`, `macro_scores` |
 | חדשות | `news_fedreg`, `news_gov_contracts`, `news_contracts_matched`, `news_contract_news`, `news_sector_heat`, `news_themes`, `news_scores`, `news_official_recent`, `news_study_*` |
 

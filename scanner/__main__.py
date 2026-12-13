@@ -350,6 +350,8 @@ def cmd_pull(args):
     from . import cloud
     if args.action == "list":
         print("\n".join(cloud.snapshots()))
+    elif args.action == "usage":
+        print(cloud.usage())
     else:
         cloud.pull(args.action)
 

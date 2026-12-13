@@ -29,7 +29,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
 | # | מה | מתי לטפל | תזכורת |
 |---|---|---|---|
 | 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו) | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
-| 2 | **לעשות סדר (בקשת המשתמש, 9 בדצמבר):** סדר המסמכים בוצע ב-13 בדצמבר (מסמכי חוקים, מדריך, CLAUDE.md קצר, סיכום אחד). נשאר: ההצעות לסדר במערכת (ריצה יומית מלאה אחת, טבלאות ישנות, גודל R2, ענף עבודה אחד), שמחכות לאישור המשתמש. פירוט ב-docs/open_items_he.md | עכשיו | בשיחה הבאה, אם לא אושר |
+| 2 | **סדר (בוצע 13 בדצמבר):** מסמכים (חוקים לכל ציון, מדריך, CLAUDE.md קצר, סיכום אחד), גיבוי R2 חסכוני (תמונה אחת ביום, ארכיונים שמעלים רק קבצים חדשים, ארכיון `archive/` לריצות ישנות), ריצה יומית מלאה עברה (114 דק'), ענף אחד. לבדוק את גודל R2 אחרי שבוע | 20 בדצמבר 2026 | `python -m scanner pull usage`; יעד: בערך 10 GB או פחות |
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
@@ -66,8 +66,11 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
   2026-12-07: "keep only what is relevant today, but delete nothing
   relevant").
 - Never write the user's email or API keys into code, config, commits or chat.
-- Work on branch `stage-1-data-collection` of `ginoido/stock-scanner`;
-  commit and push often; commit messages end with the session attribution.
+- Work on branch `stage-1-data-collection` of `ginoido/stock-scanner`
+  (the ONE main branch; user 2026-12-13). A session opened on another
+  branch (`claude/...`) merges its work into it before ending (fast-forward)
+  and pushes both; commit and push often; commit messages end with the
+  session attribution.
 - The user will ask for a precise handoff summary before a new
   conversation: write it then in docs/open_items_he.md (HANDOFF.md only if the start steps change).
 
@@ -77,7 +80,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
 1. `git fetch origin stage-1-data-collection && git checkout stage-1-data-collection && git pull`
 2. `pip install -r requirements.txt`
 3. `python -m scanner status`. No data -> `python -m scanner pull` (latest
-   snapshot from R2, ~3.6 GB, ~1-2 min). Only if that fails, rebuild:
+   snapshot from R2, ~5 GB, ~1.5 min). Only if that fails, rebuild:
    `setsid nohup python -m scanner all > rebuild.log 2>&1 &` (~3.5 h, free;
    it restores the paid Claude results from `snapshots/claude/` first, so do
    NOT re-run `extract-debt`, `captive`, `oil`, `interim`, `kpi`,
@@ -140,23 +143,34 @@ stays strict (Buffett) for now; maybe loosen a little in the control step.
   parameter, so proxy secrets cannot be used; `scanner/sources/eodhd.py`
   masks it in every error — never log a URL with it; limiter 800 calls/min,
   100,000 calls/day).
-- Data in `data/` (git-ignored, ~3.6 GB with backtest tables), lost when
-  the machine is reclaimed -> permanent home in R2:
-  - Private Cloudflare R2 bucket `stock-scanner-data` (user's free
-    account). `scanner/cloud.py`: `push` uploads changed files
-    (content-addressed `objects/<sha256>`, > 90 MB in parts, dirs with
-    >= 200 files as one tar.gz because of the 1,200 requests / 5 min API
-    limit), manifests per snapshot + `latest.json`, keeps 7 days (>= 3
-    snapshots), and one `history/valuation/<date>.parquet` per day
-    forever. `pull` / `pull list` / `pull <manifest>`.
+- Data in `data/` (git-ignored, ~6 GB on disk, ~4.3 GB in a snapshot),
+  lost when the machine is reclaimed -> permanent home in R2:
+  - Private Cloudflare R2 bucket `stock-scanner-data` (user's account,
+    free tier = 10 GB-month storage, 1M write / 10M read requests a month,
+    no egress fee; above: ~$0.015 per GB-month). `scanner/cloud.py`: `push`
+    uploads changed files (content-addressed `objects/<sha256>`, > 90 MB in
+    parts), manifests per snapshot + `latest.json`; dirs with >= 200 files
+    as "generation" tar.gz archives (since 2026-12-13: only new / changed
+    files go into a new archive, members listed in the manifest; an archive
+    < 70% current is repacked; pull extracts oldest first; the old single
+    `_packed.tar.gz` is still read); keeps the LAST snapshot of each of the
+    last 7 days (>= 3 snapshots; was every push until 2026-12-13); one
+    `history/valuation/<date>.parquet` per day forever; `archive/<path>` =
+    files taken out of data/ for good, never pruned (`python -m scanner
+    archive put|list|get`; holds the old backtest runs `bt_valuations_v1,
+    prev, v34d, v40a/b, v41a/b, v42a/b`). `pull` / `pull list` / `pull usage` / `pull <manifest>`.
   - Token `stock-scanner-admin` (Admin Read & Write, R2) is a network
     secret for api.cloudflare.com on the environment (proxy adds it; this
     is what cloud.py uses; for GitHub Actions set it as repository secret
     `CLOUDFLARE_API_TOKEN`). Token `stock-scanner` (S3 keys, bucket only)
     is kept by the user, not stored by us. Account ID is not secret
     (read from the API or `SCANNER_R2_ACCOUNT_ID`).
-  - Known cost issue: daily rewrites big tables whole (~5 GB of 7-day
-    snapshots); optimisation later (split by year / cik).
+  - Storage (2026-12-13): 15.7 GB stored before the fix (39 snapshots of
+    7 days, every push kept) -> above the free 10 GB (~$0.09/month). Still
+    rewritten whole every day: `prices_daily` (~370 MB), `sec_filings` /
+    `sec_facts` (~240 MB), fundamentals (~90 MB), the GDELT / news file of
+    the current month. Further option if needed: split `prices_daily` by
+    year, or keep 3 days instead of 7.
 - GitHub repo `ginoido/stock-scanner` is PUBLIC (user agreed: unlimited
   free Actions minutes; keys only in encrypted secrets); 2FA on. Stage 8
   TODO: branch protection, "require approval for fork PR workflows", never
@@ -166,7 +180,7 @@ stays strict (Buffett) for now; maybe loosen a little in the control step.
 Every command, page and table: `docs/reference_he.md`. The core:
 ```
 python -m scanner all            # full collection + fundamentals + analyze (~3.5 h, monthly)
-python -m scanner daily [nopush] # incremental update (~40 min), then push
+python -m scanner daily [nopush] # incremental update (~40 min; ~2 h when the weekly sources are due), then push; run detached
 python -m scanner analyze        # re-run valuation, decisions, probabilities
 python -m scanner status | pull | push | snapshot | restore
 python -m scanner extract-debt|captive|oil|interim|kpi|contingent|claude-daily|news-claude ...   # PAID (Claude)
@@ -203,8 +217,8 @@ python -m pytest -q
    captive finance arms, oil reserves, foreign interim 6-Ks, KPIs,
    contingent liabilities). Every rule and number is in the method doc and
    the archive.
-   Today (2026-12-07): valued 2,508; cheap 82, fair 894, expensive 795,
-   too_hard 737, no_value 592. "expensive" = information only
+   Today (2026-12-13, after `daily`): valued 2,490 of 3,076; cheap 105,
+   fair 939, expensive 723, too_hard 723, no_value 586. "expensive" = information only
    (`decision.actionable` = cheap only). Equity REITs get no "cheap" call
    until occupancy / refinancing data exist.
 3. **Backtest + probabilities — done** (`backtest.py`; monthly 2010-2026
@@ -307,9 +321,14 @@ python -m pytest -q
   oil majors, TSLA / AXON far below price, WU, ZIM.
 - First Republic missing (FDIC filer, no SEC XBRL); 1,313 unmatched
   backtest codes closed as "not a usable US common stock".
+- Host `nexus-finance-prod.media.yahoo.com` is not allowed in the
+  environment (yfinance calls it during Yahoo details; 2026-12-13 daily:
+  all steps passed without it) -> no action unless a Yahoo table comes back
+  empty.
 - Risk: Yahoo may block GitHub Actions servers (test at stage 8; fallback
   EODHD).
-- Daily snapshots in R2 large (see Environment).
+- R2 storage near the free 10 GB: fixed in part 2026-12-13 (see Environment;
+  measure after a week of daily runs; next step split `prices_daily` by year).
 - **CPI yoy: EODHD calendar vs FRED disagree in 2026** (EODHD ~0.3 lower every
   2026 month, e.g. Sep 3.7 vs 4.0 from CPIAUCNS; 2019-2025 identical; mom
   identical). Unknown which is right -> check against the BLS release text

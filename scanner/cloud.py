@@ -407,3 +407,11 @@ def archive_get(rel: str) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
     log.info("Restored %s from the archive", rel)
+
+
+def usage() -> str:
+    """Bucket size as Cloudflare counts it (free tier: 10 GB-month)."""
+    r = _call("GET", f"{API}/accounts/{_account_id()}/r2/buckets/{BUCKET}/usage").json()["result"]
+    gb = int(r["payloadSize"]) / 1e9
+    return (f"R2 bucket {BUCKET}: {gb:.2f} GB in {r['objectCount']} objects "
+            f"(free tier 10 GB-month; above it ~$0.015 per GB-month), {len(snapshots())} snapshots")
