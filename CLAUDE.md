@@ -1,11 +1,17 @@
 # Stock Scanner: project memory (current state only)
 
-Read this first in every new session, then `HANDOFF.md`, then
-`docs/system_map_he.md` (the user's vision). This file holds what is TRUE
-TODAY: rules, decisions, where the work stands, what comes next.
-**Full history up to 2026-12-07** (every step, number and fix, with the
-reasons) is kept word for word in `docs/archive/claude_md_full_2026-12-07.md`
-— read it when you need the background of a module or a past decision.
+Read this first in every new session, then `docs/open_items_he.md` (THE
+one summary: where we stand, what is open), then `docs/system_map_he.md`
+(the user's vision). This file holds what is TRUE TODAY: rules, decisions,
+where the work stands, what comes next.
+**Map of every page, command, table and document:** `docs/reference_he.md`.
+**The rules in plain Hebrew, one page per score:** `docs/rules_valuation_he.md`,
+`docs/rules_macro_he.md`, `docs/rules_news_he.md` — update them in the same
+commit whenever a rule changes in the code.
+**Full history** (every step, number and fix, with the reasons) is kept
+word for word in `docs/archive/claude_md_full_2026-12-07.md` (stages 1-3)
+and `docs/archive/claude_md_full_2026-12-13.md` (adds the stage 5 build
+log) — read them when you need the background of a module or a past decision.
 **Control checklist** (every judgment call to verify in the control step):
 `docs/control_checklist.md` — add to it whenever such a choice is made.
 
@@ -19,11 +25,11 @@ Source weights (user): Buffett's / Munger's own writings decide; other
 material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
 2026-12-07).
 
-## פתוח לעתיד הקרוב (עודכן 9 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
+## פתוח לעתיד הקרוב (עודכן 13 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
 | # | מה | מתי לטפל | תזכורת |
 |---|---|---|---|
 | 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו) | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
-| 2 | **לעצור ולעשות סדר (בקשת המשתמש, 9 בדצמבר):** המשתמש מרגיש שהכל נהיה בלאגן. בשיחה הבאה לא בונים שום דבר חדש. קודם: (1) להסביר בפשטות את החוקיות של היום: שווי ומניה זולה, מאקרו, חדשות; (2) להציע סדר וייעול; (3) להציג את הסיכום והדברים הפתוחים. פירוט ב-HANDOFF.md סעיף 2a וב-docs/open_items_he.md. שלב 5 (מאקרו וחדשות) נבנה ב-7 וב-8 בדצמבר | עכשיו, בתחילת השיחה הבאה | בתחילת השיחה הבאה |
+| 2 | **לעשות סדר (בקשת המשתמש, 9 בדצמבר):** סדר המסמכים בוצע ב-13 בדצמבר (מסמכי חוקים, מדריך, CLAUDE.md קצר, סיכום אחד). נשאר: ההצעות לסדר במערכת (ריצה יומית מלאה אחת, טבלאות ישנות, גודל R2, ענף עבודה אחד), שמחכות לאישור המשתמש. פירוט ב-docs/open_items_he.md | עכשיו | בשיחה הבאה, אם לא אושר |
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
@@ -48,8 +54,10 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
 - Do not start a new stage before the user agrees. Explain the plan first.
 - No automatic scheduled runs yet: `daily` is run by hand; scheduling is
   stage 8.
-- **One summary only (2026-12-03):** every new "what was done / what is
-  left" summary (HANDOFF.md, docs/open_items_he.md) REPLACES the old one.
+- **One summary only (2026-12-03; one file since 2026-12-13):** the summary
+  of "what was done / what is left" lives ONLY in `docs/open_items_he.md`
+  (Hebrew); each new one REPLACES the old. `HANDOFF.md` holds only how to
+  start + pointers, no summary.
 - **Keep this file up to date:** every decision, change, finished task,
   new data source / paid service / setting, issue found or fixed, and the
   next step -> update this file in the same session, commit, push, and tell
@@ -61,10 +69,10 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
 - Work on branch `stage-1-data-collection` of `ginoido/stock-scanner`;
   commit and push often; commit messages end with the session attribution.
 - The user will ask for a precise handoff summary before a new
-  conversation: write it then in HANDOFF.md + docs/open_items_he.md.
+  conversation: write it then in docs/open_items_he.md (HANDOFF.md only if the start steps change).
 
 ## Starting a new session — do this first
-0. Read this file, `HANDOFF.md`, `docs/system_map_he.md`; check the dates in
+0. Read this file, `docs/open_items_he.md`, `docs/system_map_he.md`; check the dates in
    "פתוח לעתיד הקרוב" and remind the user.
 1. `git fetch origin stage-1-data-collection && git checkout stage-1-data-collection && git pull`
 2. `pip install -r requirements.txt`
@@ -155,18 +163,13 @@ stays strict (Buffett) for now; maybe loosen a little in the control step.
   use `pull_request_target`.
 
 ## How the system runs (main commands)
+Every command, page and table: `docs/reference_he.md`. The core:
 ```
-python -m scanner all            # full collection + fundamentals + analyze (~3.5 h)
+python -m scanner all            # full collection + fundamentals + analyze (~3.5 h, monthly)
 python -m scanner daily [nopush] # incremental update (~40 min), then push
 python -m scanner analyze        # re-run valuation, decisions, probabilities
 python -m scanner status | pull | push | snapshot | restore
-python -m scanner backtest <prices|map|sec|sec-missing|fundamentals|splits|panel|run|calibrate|eodhd-ciks|manual-ciks|selection-tables>
-python -m scanner eodhd econ|fundamentals|parse|all
-python -m scanner macro-study    # stage 5a study (control)
-python -m scanner macro-board    # stage 5a board, page data/site/macro_he.html, macro score
-python -m scanner threshold-check | overpriced-study | equity-income | custom-da
-python -m scanner extract-debt|captive|oil|interim|kpi|contingent ...   # PAID (Claude)
-python -m scanner claude-daily [dry]                                    # paid steps on new filings only
+python -m scanner extract-debt|captive|oil|interim|kpi|contingent|claude-daily|news-claude ...   # PAID (Claude)
 python -m pytest -q
 ```
 - `daily` (`scanner/daily.py`): slow sources when due (`INTERVALS`:
@@ -178,7 +181,9 @@ python -m pytest -q
   EDGAR daily index since the last run; XBRL instances only for new
   filings; Yahoo 1/5 of the list per weekday + earnings window + new
   names; paid Claude steps on new filings (`claude_daily.py`, guard: day
-  $0.50 / month $4.00 estimated x2); then fundamentals, analyze, push. The
+  $0.50 / month $4.00 estimated x2); then fundamentals, analyze, macro
+  (econ calendar, macro-study, macro-board), news (news, news-claude if on,
+  fedreg, contracts weekly, gdelt, contract news, news-themes), push. The
   full `all` should still run about monthly.
 - Operational notes: `interim.build()` must get ALL run names
   (`["interim"] + state claude.interim_runs`) — a bare build() keeps only
@@ -216,157 +221,55 @@ python -m pytest -q
    (`docs/stage4_plan_he.md`): horizons today .. 2 years, direction, range,
    probability, if-then scenarios; macro / earnings days widen the range;
    also indices and sector ETFs.
-5. **Macro + news — BUILT 2026-12-07/08 (5a and 5b; information only). NEXT: the user asked to STOP AND ORGANIZE (HANDOFF.md 2a) before building more.**
-   BUILT: `scanner/macro_board.py` (`python -m scanner macro-board`, after
-   `macro-study`; both run in `daily` after analyze, with a calendar
-   refresh of the last 40 days + next 45, `eodhd_extra.econ(start,
-   merge=True)`). Tables: `macro_effects` (per series x asset: window =
-   day / 2 / 3 / 5 days with the largest |t| in 2019-22; "clear" = |t| >= 2
-   over 2019-26 and the same sign in 2023-26), `macro_board` (US releases
-   7 days back .. 14 ahead: consensus, previous, actual, surprise in
-   "usual surprises", importance high / medium / low, Hebrew note: before =
-   scenario above / below consensus per sector; after = surprise x
-   sensitivity + the market's actual move), `macro_scores` (per stock by
-   its sector ETF, INFORMATION ONLY: event risk of the next 14 days, key
-   event and its move if above consensus, expected effect of the last 5
-   days' releases). Page `data/site/macro_he.html` (Hebrew, RTL): state
-   of the economy, next 2 weeks, last week with surprises, sector
-   exposure, honest notes. Page code: `scanner/macro_page.py` (redesigned twice on
-   2026-12-07 at the user's request): (1) the next 2 weeks list with a one-line
-   "what it is"; (2) per release a sector heat table of 3 scenarios: as consensus
-   (priced: calm day), WORSE (bad news for the economy: more inflation / weaker
-   jobs or activity; `HIGH_IS_WORSE`), BETTER, with the thresholds = consensus
-   +/- one usual surprise; (3) last week with a worse / better badge; (4) state
-   of the economy with the numbers behind each word, 5-year sparkline, the rule,
-   and the textbook effect (info only). Blue up / red down, always arrow + words. Importance: high = |t| >= 3, or |t| >= 2.5 and
-   day moves >= 1.3x normal, or the Fed decision; medium = |t| >= 2 or
-   >= 1.3x. "ISM Non-Manufacturing" = "ISM Services" (EODHD renamed it in
-   2023; merged). The CPI index-level series is skipped (same release).
-   Limits: the board shows only what EODHD lists (no December 2026 FOMC
-   in the calendar yet); market moves need fresh prices (`daily`);
-   sensitivity is per sector, not per stock.
-   5a decisions (user, 2026-12-07): US only first. Show (1) a board of
-   upcoming US announcements with consensus and previous value, (2) the
-   surprise (actual vs consensus) once released, (3) a macro page: next 2
-   weeks, consensus, a short note each — before a release the SCENARIOS per
-   sector (above / below consensus, from history), after it the actual
-   surprise x measured sensitivity, (4) a macro score per stock —
-   INFORMATION ONLY unless the backtest finds a real edge; "state of the
-   economy" approved (horizon 3 months main, 1 and 6 shown). Reaction
-   window per announcement type, longer than the day where it matters.
-   STUDY DONE (`scanner/macro_study.py`, tables macro_event_study /
-   macro_event_summary / macro_regime_study, report `docs/macro_study_he.md`):
-   consensus is priced BEFORE the week of the release (no pre-move; in-line
-   CPI days are calmer than normal, 0.77-0.81x); surprises are priced ON the
-   release day and do not drift / reverse. Strong: CPI (2-y yield +4 bp per
-   unit surprise; SPY -0.44% on CPI yoy; tech / discretionary down,
-   staples / health / energy up), ISM manufacturing / services (2-y
-   +2.7-2.9 bp; utilities / REITs down), payrolls (2-y +2.1 bp). Stocks'
-   CPI reaction strong 2019-22, weak 2023-26; bonds stable. Fed decisions:
-   no measurable surprise, but days move 1.2x (SPY) / 1.6x (2-y). State of
-   the economy: 2 of 588 cells pass = chance -> no edge (info only).
-   Data: `eodhd_econ_events` (9 countries, 2019 -> today + 45 days;
-   `python -m scanner eodhd econ`; de-dup key includes `comparison` since
-   2026-12-07), FRED, sector ETFs (`bt_benchmarks`, `prices_benchmarks`).
-   No consensus before 2019 (no source).
-   **5b news / hot sectors: PLAN APPROVED 2026-12-07; free part BUILT 2026-12-08 (user to review).** Steps: (1)
-   daily collection; (2) weight per item; (3) hot theme = coverage this week
-   far above the previous 3 months, in several sources; (4) theme -> sector
-   -> stocks (EODHD tags / symbols, industry; Claude maps official documents,
-   test on 50 first, paid only with OK); (5) score per stock within its
-   sector; (6) backtest = control (no edge -> info only); (7) page "hot
-   sectors and why" in the macro page style. Free parts first.
-   Weights (user): official directive (President / DoD) = very strong; a
-   SENIOR PERSON QUOTED on something critical (e.g. NVIDIA's CEO) = very
-   strong -> the article must be UNDERSTOOD (Claude on pre-filtered
-   articles, cost to be estimated and approved); contract = by size vs
-   revenue; regular article = medium; unofficial remark = weak (simple for
-   now, can be developed later).
-   Code `scanner/news.py` (`python -m scanner news history|daily|fedreg|contracts`):
-   EODHD news per universe stock from 2021 (one news request = ~5 API
-   calls; max 10,000 per query -> busy periods split), monthly files
-   data/clean/news/eodhd/YYYY-MM.parquet (first 400 chars of text);
-   `news_fedreg` (presidential documents + significant rules from 2015,
-   7,323 docs); `news_gov_contracts` (USAspending DoD awards >= $7.5M from
-   2015; amount = obligated today, ~90-day delay -> history only).
-   Sources checked: EODHD news usable from ~2021 (daily sentiment from
-   2019), mostly Yahoo / Seeking Alpha articles. war.gov contract pages
-   block automated reading (403; not bypassed). GDELT API answers 429
-   (rate limit; raw 15-min files reachable, heavy) -> not used yet.
-   `scanner/news_claude.py` (`python -m scanner news-claude test`, PAID):
-   free prefilter (senior role / known name + speech verb or quote; ~13% of
-   articles pass) -> Claude Haiku 5.5 Batch reads title + 400 chars ->
-   senior_statement, speaker, official, importance 0-3, timing, affected
-   tickers / sectors with direction. Test 2026-12-08 (user OK): 50 articles,
-   $0.006 per run (two runs; v2 prompt excludes analysts / research-firm
-   CEOs). Daily use (~$0.05/day, ~$1.5/month) APPROVED by the user
-   2026-12-08 for when the system runs; NOT running now (no need yet).
-   Hook it into `claude_daily` (its cost guard) when the news score is
-   built. History (millions of articles) is NOT read by Claude (would
-   cost hundreds of $): the backtest uses the free prefilter only.
-   Network hosts added 2026-12-07/08 (user OK): federalregister, defense,
-   war.gov, whitehouse, gdeltproject (api + data), api.usaspending.gov.
-   BUILT 2026-12-08: `scanner/news_themes.py` (`python -m scanner news-themes
-   build|study`, build runs in `daily` after `news daily` + fedreg of the last
-   ~2 months) and page `scanner/news_page.py` -> `data/site/news_he.html`.
-   Article weight: regular 1, senior-quote prefilter 2, split over the stocks
-   it names (1/sqrt(n)); Federal Register doc 5 to the sectors of its keywords
-   (`FR_MAP`, word-boundary regexes; routine "continuation of national
-   emergency" / observance days skipped), spread over 14 days. Sector heat =
-   log(share of this week's news weight / share in the 13 weeks before) +
-   official docs only when above usual (never a minus). Themes = title words /
-   word pairs at >= 2x their usual share, >= 8 stocks, >= 2 sites (EODHD tags
-   NOT used: vocabulary changed late Nov 2026, fake surge). News score per
-   stock = percentile within its sector of log(7-day weight / 13-week avg).
-   Tables news_sector_heat, news_themes, news_scores, news_official_recent,
-   news_study_sectors, news_study_stocks; data/raw/news/study.json.
-   History: 2.58M articles 2021-2026 (all 3,122 symbols, ~0.8 GB).
-   CONTROL (2021-04 .. 2026-11, weekly): top-3 hot sectors vs the rest
-   1 w -0.05% (t -0.5), 4 w -0.38% (t -1.2); high vs low news score in the
-   sector 4 w -0.09% (t -0.6); positive vs negative tone +0.27% (t 1.4).
-   NO EDGE -> news score = INFORMATION ONLY (same as macro).
-   DoD contracts (2026-12-08): `news.contracts` = USAspending NEW awards
-   only (`date_type new_awards_only`; without it every award with any change
-   in the month comes back, ~24k/month), 52,637 awards 2015-2026; `daily`
-   refreshes the last 6 months weekly. `scanner/news_contracts.py`
-   (`python -m scanner news-contracts match|study`): recipient -> listed
-   company by `ALIASES` (subsidiaries, e.g. Electric Boat -> GD, Sikorsky ->
-   LMT) or by name (one-word names exact only; listed on the award date),
-   59% of dollars matched to 174 companies; size = amount / TTM revenue known
-   then (fundamentals_pit + _bt). Table news_contracts_matched. CONTROL
-   (2015-2026): award > 5% of revenue -> next day +0.46% vs SPY (t 1.9),
-   5 days +0.63% (t 1.3), n 275; small awards +0.05% (t 3.7 but overlapping
-   events of the big primes). Weak -> information only; the page shows the
-   large awards of the last 5 months (delayed ~90 days, "background").
-   Claude daily reading of senior quotes: BUILT and OFF
-   (`python -m scanner news-claude on|off|daily`; state `news_claude.enabled`;
-   runs in `daily` after the news step, inside the Claude budget guard; table
-   news_claude_daily; news_themes weights importance 3 = 4, 2 = 2.5, a
-   prefiltered article Claude rejects = 1). Switch on when the system runs
-   every day (stage 8; user approved ~$0.05/day).
-   Federal Register map improved: agency names, `FR_NOISE` phrases removed
-   (illicit drugs, ATF...), energy / aviation words; ~45% of documents map to
-   a sector; spot check ~85% right.
-   Contracts in the NEWS (live, 2026-12-08): `news_contracts.from_news`
-   finds award headlines in the EODHD news (agency + action + contract +
-   $ amount; company by name / alias / ticker in the title; first article per
-   ticker + amount in 10 days), 864 awards 2021-2026, 112 companies, table
-   news_contract_news; news weight 1 + 20 x size (max 5). Runs in `daily`.
-   CONTROL: award > 5% of revenue: +1.26% vs SPY over the publication days
-   (t 3.7), but bought at the first close AFTER the article: +0.09% next day,
-   -1.33% in 20 days (no edge) -> priced at once, information only.
-   GDELT (2026-12-08): the API is rate-limited for our shared address, so
-   `scanner/news_gdelt.py` (`python -m scanner news-gdelt`, in `daily`) reads
-   the raw 15-minute GKG files (data.gdeltproject.org; ~880 English articles
-   each): date, site, page title; ~13 weeks kept (data/clean/news/gdelt,
-   ~0.45 GB, 9.6M headlines). `news_themes.gdelt_confirm`: theme confirmed =
-   >= 2x its usual share of GDELT headlines on >= 20 sites; confirmed themes
-   are listed first.
-   STILL OPEN in 5b: (a) the official daily DoD contract list (war.gov) is
-   blocked for automated reading (not bypassed; the news covers the large
-   awards); (b) contract name matching misses private firms / unknown
-   subsidiaries (manual ALIASES list); (c) GDELT history before the last 3
-   months not collected (not needed: news has no edge).
+5. **Macro + news — BUILT 2026-12-07/08 (5a, 5b). INFORMATION ONLY: the
+   controls found no edge anywhere.** Rules in plain Hebrew:
+   `docs/rules_macro_he.md`, `docs/rules_news_he.md` (keep them in step
+   with the code). Full build log: `docs/archive/claude_md_full_2026-12-13.md`.
+   - **5a macro** (`macro_study.py` -> `macro_board.py` -> `macro_page.py`,
+     page `data/site/macro_he.html`; both run in `daily` after analyze, with
+     an econ-calendar refresh of the last 40 days + next 45). Study
+     (`docs/macro_study_he.md`): consensus is priced before the release
+     week; surprises are priced on the day (no drift). Strong: CPI, ISM,
+     payrolls; Fed days move more but have no measurable surprise; "state
+     of the economy" has no edge. Tables `macro_effects` (per series x asset,
+     best window day..5 days, "clear" = |t| >= 2 and same sign 2023-26),
+     `macro_board` (US releases -7..+14 days), `macro_scores` (per stock by
+     sector ETF). Importance: high = |t| >= 3, or |t| >= 2.5 with day moves
+     >= 1.3x, or the Fed; medium = |t| >= 2 or >= 1.3x. Scenarios = consensus
+     +/- one usual surprise; "worse" = more inflation / weaker jobs or
+     activity (`HIGH_IS_WORSE`). FRED refreshed and VIX live on every build;
+     every card shows its date. US only; consensus only from 2019 (EODHD);
+     the board shows only what EODHD lists. User decisions 2026-12-07: US
+     first, scenarios per sector, state of the economy (3 m main, 1 / 6 shown).
+   - **5b news** (`news.py` collect, `news_themes.py` weights / heat /
+     themes / score, `news_contracts.py`, `news_gdelt.py`, `news_claude.py`,
+     page `news_page.py` -> `data/site/news_he.html`; all in `daily`, DoD
+     contracts weekly). Sources: EODHD news 2021+ (2.58M articles, monthly
+     files `data/clean/news/eodhd/`), Federal Register 2015+ (`news_fedreg`),
+     USAspending DoD new awards 2015+ (`news_gov_contracts`, ~90 days late,
+     `news_contracts_matched` by name / `ALIASES`), contract headlines in
+     the news (`news_contract_news`, live), GDELT raw 15-min GKG files (~13
+     weeks, `data/clean/news/gdelt`; the API is rate-limited for us).
+     Weights (user): regular 1 split 1/sqrt(n stocks); senior-quote
+     prefilter 2 (Claude importance 3 = 4, 2 = 2.5, rejected = 1); contract
+     in the news 1 + 20 x amount/revenue (max 5); Federal Register doc 5 to
+     the sectors of `FR_MAP` keywords over 14 days (`FR_NOISE` / `FR_SKIP`
+     filtered; ~85% right). Hot sector = log(share of 7-day weight / share
+     in the 13 weeks before) + official docs only when above usual. Theme =
+     title word / pair >= 2x usual share, >= 8 stocks, >= 2 sites (EODHD tags
+     not used: vocabulary changed Nov 2026); "confirmed" = GDELT >= 2x on >= 20
+     sites. News score = percentile within the sector of log(7-day weight /
+     13-week avg). Controls 2021-2026: hot sectors, news score, tone, big
+     contracts after publication: no edge.
+   - **Claude news reading: BUILT and OFF** (`news-claude on|off`; state
+     `news_claude.enabled`; inside the `claude_daily` budget guard). Test
+     2026-12-08: 50 articles $0.006. Daily ~$0.05 APPROVED for when the
+     system runs every day (stage 8). History is never read by Claude.
+   - Network hosts added (user OK): federalregister, defense, war.gov,
+     whitehouse, gdeltproject (api + data), api.usaspending.gov.
+   - Still open in 5b (accepted limits): war.gov daily contract list blocked
+     (not bypassed); name matching misses private firms / unknown
+     subsidiaries; GDELT history only ~3 months (not needed).
 6. **Combined score + "hot stocks" page** (new 2026-12-07).
 7. **Website**: pages per criterion + combined page; value page (filters,
    "show analysis" with reasoning and "why this could be wrong"), macro

@@ -1,0 +1,77 @@
+# מדריך: עמודים, פקודות, טבלאות ומסמכים (מצב ב-13 בדצמבר 2026)
+
+כל הנתונים נשמרים ב-`data/`, שלא נשמר ב-git. הבית הקבוע שלהם הוא R2:
+`python -m scanner pull` מוריד אותם, ו-`push` מעלה.
+
+## עמודים (`data/site/`)
+| עמוד | מה יש בו | נבנה ב- |
+|---|---|---|
+| `macro_he.html` | מאקרו: הודעות קרובות, תרחישים לפי סקטור, השבוע האחרון, מצב הכלכלה | `macro-board` (בתוך `daily`) |
+| `news_he.html` | סקטורים חמים ולמה: נושאים, מסמכים רשמיים, חוזים, מניות עם חדשות חריגות | `news-themes build` (בתוך `daily`) |
+
+עמוד שווי עוד אין. הוא מתוכנן לשלב 7 (אתר).
+
+## פקודות (`python -m scanner <פקודה>`)
+**ריצות ראשיות:**
+
+| פקודה | מה | זמן | עלות |
+|---|---|---|---|
+| `all` | איסוף מלא, דוחות, שווי (פעם בחודש) | ~3.5 שעות | חינם |
+| `daily [nopush]` | עדכון יומי: מחירים, דוחות חדשים, Claude על דוחות חדשים, שווי, מאקרו, חדשות, העלאה ל-R2 | ~40 דקות | Claude עד 50 סנט ביום |
+| `analyze` | לחשב מחדש שווי, החלטות והסתברויות | דקות | חינם |
+| `status` / `pull` / `push` / `snapshot` / `restore` | מצב הנתונים / הורדה מ-R2 / העלאה / שמירה וטעינה של תוצאות Claude | | חינם |
+
+**איסוף לפי מקור** (רובם רצים לבד בתוך `daily`):
+`universe`, `sec`, `sec-instances`, `prices`, `benchmarks`, `yahoo`, `insider`, `13f`,
+`short-interest`, `macro`, `fdic`, `trials`, `custom-da`, `lease-rpages`, `fundamentals`,
+`eodhd econ|fundamentals|parse|all`, `eodhd-interim`.
+
+**מאקרו וחדשות:**
+
+| פקודה | מה |
+|---|---|
+| `macro-study` | מחקר התגובה להודעות (בקרה) |
+| `macro-board` | לוח ההודעות, ציון המאקרו והעמוד |
+| `news history\|daily\|fedreg\|contracts` | איסוף כתבות, מסמכים רשמיים וחוזים |
+| `news-gdelt` | כותרות GDELT |
+| `news-contracts match\|study` | התאמה של חוזים לחברות, ומחקר |
+| `news-themes build\|study` | סקטורים חמים, נושאים, ציון, העמוד, ומחקר |
+| `news-claude test\|on\|off\|daily` | קריאה של Claude (**בתשלום**; כרגע כבויה) |
+
+**בדיקה על העבר ומחקרים** (בקרה בלבד):
+`backtest <prices|map|sec|sec-missing|fundamentals|splits|panel|run|calibrate|eodhd-ciks|manual-ciks|selection-tables>`,
+`threshold-check`, `overpriced-study`, `equity-income`.
+
+**בתשלום (Claude), רק באישור:**
+`extract-debt`, `captive`, `oil`, `interim`, `kpi`, `contingent`, `claude-daily [dry]`, `news-claude`.
+אחרי כל ריצה בתשלום: `snapshot`, ואז commit ל-`snapshots/`.
+
+**בדיקות קוד:** `python -m pytest -q` (105 בדיקות).
+
+## טבלאות עיקריות (`data/clean/`)
+| נושא | טבלאות |
+|---|---|
+| יקום ומחירים | `universe`, `prices_daily`, `prices_recent`, `prices_benchmarks` |
+| דוחות | `fundamentals_latest`, `fundamentals_pit`, `sec_facts_*`, `eodhd_*` |
+| **שווי (התוצאה)** | **`valuation_latest`**: שווי, תרחישים, ודאות, החלטה, הסתברויות |
+| תוצאות Claude | `debt_extracted`, `captive_*`, `oil_reserves`, `interim_checks`, `kpi_latest`, `contingent_*` |
+| בדיקה על העבר | `bt_*`, `fundamentals_pit_bt`, `industry_mortality`, `growth_base_rates` |
+| מאקרו | `eodhd_econ_events`, `macro_event_*`, `macro_regime_study`, `macro_effects`, `macro_board`, `macro_scores` |
+| חדשות | `news_fedreg`, `news_gov_contracts`, `news_contracts_matched`, `news_contract_news`, `news_sector_heat`, `news_themes`, `news_scores`, `news_official_recent`, `news_study_*` |
+
+כתבות: `data/clean/news/eodhd/YYYY-MM.parquet`. כותרות GDELT: `data/clean/news/gdelt/`.
+
+## מסמכים (`docs/`)
+| מסמך | מה |
+|---|---|
+| `open_items_he.md` | **הסיכום היחיד: איפה אנחנו ומה פתוח** |
+| `system_map_he.md` (+ `.html`) | החזון: 4 ציונים לכל מניה + עמוד "מניות חמות" |
+| `valuation_method.md` | "התורה": שיטת השווי המלאה (הרשמית) |
+| `rules_valuation_he.md` | חוקי השווי בעמוד אחד |
+| `rules_macro_he.md` | חוקי המאקרו בעמוד אחד |
+| `rules_news_he.md` | חוקי החדשות בעמוד אחד |
+| `macro_study_he.md` | תוצאות מחקר המאקרו |
+| `stage4_plan_he.md` | תוכנית לשלב 4, ניתוח טכני |
+| `control_checklist.md` | כל ההחלטות לבדוק בשלב הבקרה |
+| `research_notes.md` | חומר המחקר שעליו נבנתה התורה |
+| `archive/` | היסטוריה: גרסאות מלאות של CLAUDE.md, הצעת גרסה 4.0 |
