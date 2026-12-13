@@ -16,14 +16,14 @@ log) — read them when you need the background of a module or a past decision.
 `docs/control_checklist.md` — add to it whenever such a choice is made.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v4.3, 2026-12-07) is the system's valuation
+`docs/valuation_method.md` (v4.4, 2026-12-13) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
-material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
-2026-12-07).
+material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
+2026-12-13: capitalized software in capex, two-year consensus growth).
 
 ## פתוח לעתיד הקרוב (עודכן 13 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
 | # | מה | מתי לטפל | תזכורת |
@@ -33,10 +33,10 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
-| 6 | **איסוף מחדש של הנתונים ההיסטוריים מ-SEC** (בחינם, כ-25 דקות) כדי שגם בבדיקה ההיסטורית יהיו תגי ירידות הערך והכנסות ההשקעה החדשים | בריצת `all` החודשית הבאה | ריצת `all` הבאה (בערך 1 בינואר 2027) |
+| 6 | **ריצת גרסה 4.4 (13 בדצמבר)**: איסוף SEC מחדש (היום + היסטוריה, כולל תגי תוכנה), דוחות, בדיקה על העבר, שווי, push. אם השיחה נגמרה לפני הסוף: לבדוק ב-`python -m scanner pull list` שיש גיבוי אחרי 17:00 UTC ב-13 בדצמבר; אם לא, להריץ שוב את השרשרת שב-`docs/open_items_he.md` | בתחילת השיחה הבאה | מיד |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
 | 8 | **שלבים 6-9:** 6 שקלול ועמוד "מניות חמות"; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
-| 9 | **מגבלות ידועות (לא תקלות):** המודל קשוח בכוונה (שווי חציוני כ-30% מתחת למחיר); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Honda / Stellantis "קשה מדי"; First Republic חסרה; אין סוג נכס ל-REIT; ארבע חברות בלי סך התחייבויות (WPP, CLSK, RTO, CNK) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
+| 9 | **מגבלות ידועות (לא תקלות):** המודל קשוח בכוונה (שווי חציוני כ-30% מתחת למחיר); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT; ארבע חברות בלי סך התחייבויות (WPP, CLSK, RTO, CNK) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
 
 ## Working with the user (rules — do not break them)
 - Reply in **Hebrew only** — every message, including short progress notes
@@ -201,14 +201,15 @@ python -m pytest -q
   fedreg, contracts weekly, gdelt, contract news, news-themes), push. The
   full `all` should still run about monthly.
 - Operational notes: `interim.build()` must get ALL run names
-  (`["interim"] + state claude.interim_runs`) — a bare build() keeps only
-  the first run. Re-run `equity-income` when annual reports change.
+  (`["interim"] + state claude.interim_runs`); the CLI `interim build`
+  does this since 2026-12-13. `mark_done` keeps a step's stored keys (it
+  used to wipe the Claude state: budget spend, runs). Re-run `equity-income` when annual reports change.
 
 ## Stages and status (renumbered 2026-12-07)
 1. **Data collection — done.** SEC companyfacts + XBRL instances (latest
    filings, foreign filers), Yahoo, FRED, FINRA short interest, Damodaran,
    FDIC, trials, insider / 13F, FX (FRED + Yahoo for 25 more currencies).
-2. **Fundamentals and valuation v4.3 — done.** Point-in-time statements
+2. **Fundamentals and valuation v4.4 — done.** Point-in-time statements
    (`fundamentals.py`), metrics (`metrics.py`), owner earnings / DCF /
    bridge (`owner.py`, `valuation.py`, `analysis.py`), quality
    (`quality.py`), decision + certainty grade (`decision.py`), checks
@@ -218,6 +219,11 @@ python -m pytest -q
    captive finance arms, oil reserves, foreign interim 6-Ks, KPIs,
    contingent liabilities). Every rule and number is in the method doc and
    the archive.
+   CONTROL PASS 2026-12-13 (`docs/control_checklist.md` item 39): inputs
+   vs EODHD for 2,692 companies; fixed SEC tagging errors (10-Q copies,
+   quarter = full year: FIX, HRB, NI...), BXP instance member, interim
+   signs / leases (Shell), Claude state wipe, Honda split. Backtest after
+   the fixes: cheap 57.7% / 59.8%, A 60.3% / 62.7%, banks 70.6%.
    Today (2026-12-13, after `daily`): valued 2,490 of 3,076; cheap 105,
    fair 939, expensive 723, too_hard 723, no_value 586. "expensive" = information only
    (`decision.actionable` = cheap only). Equity REITs get no "cheap" call
@@ -320,8 +326,9 @@ python -m pytest -q
 ## Open issues / known limitations (each: what it is -> what would fix it)
 - 11 stale foreign filers -> see table row 5.
 - 12 non-financial companies without D&A -> table row 7 (paid read).
-- Honda / Stellantis: finance arm not separated (no split printed) ->
-  too_hard; option: estimate from segment data.
+- Honda / Stellantis: SOLVED 2026-12-13, the split is printed in the 20-F
+  (`config/captive_manual.csv`, hand-checked with sources); Honda now valued,
+  Stellantis still no value (2025 losses).
 - BEPC: negative equity and losses -> no value (correct).
 - REIT "cheap" had no edge in the backtest -> no cheap call until
   occupancy / refinancing data (January budget, row 4).
