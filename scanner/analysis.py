@@ -376,11 +376,25 @@ def add_kpis(snap: pd.DataFrame) -> pd.DataFrame:
     return snap
 
 
+def elapsed_share(period_end: pd.Series, fye: pd.Series) -> pd.Series:
+    """Share of the current fiscal year already inside the trailing 12
+    months: quarters from the last fiscal year end (MMDD, December when
+    unknown) to the latest statements' period end, 0 .. 0.75."""
+    pe = pd.to_datetime(period_end)
+    mmdd = fye.fillna("1231").astype(str).str.zfill(4)
+    m = pd.to_numeric(mmdd.str[:2], errors="coerce").fillna(12).clip(1, 12).astype(int)
+    months = (pe.dt.month - m) % 12   # months since the fiscal year end
+    q = (months / 3).round() / 4
+    return q.where(q < 1, 0.0).clip(0, 0.75)
+
+
 def add_consensus(snap: pd.DataFrame) -> pd.DataFrame:
     """Analysts' revenue growth, used as the DCF's starting growth: the
-    yearly rate from the last completed fiscal year (Yahoo '0y'
-    yearAgoRevenue) to next year's estimate ('+1y' avg), i.e. this year and
-    next year together; '+1y' growth alone when '0y' is missing. Number of
+    yearly rate from the trailing 12 months to next year's estimate ('+1y'
+    avg). The trailing 12 months in the estimates' own currency are rebuilt
+    from Yahoo's '0y' numbers: last completed year x (1 - f) + this year's
+    estimate x f, f = share of this year already reported (no currency
+    mix); years = 2 - f. '+1y' growth alone when '0y' is missing. Number of
     analysts of '+1y'."""
     snap["consensus_revenue_growth"] = np.nan
     snap["consensus_analysts"] = 0.0
@@ -391,12 +405,19 @@ def add_consensus(snap: pd.DataFrame) -> pd.DataFrame:
     num = lambda x: pd.to_numeric(x.replace("nan", np.nan), errors="coerce")
     nxt = r[r["period"] == "+1y"].drop_duplicates("ticker", keep="last").set_index("ticker")
     cur = r[r["period"] == "0y"].drop_duplicates("ticker", keep="last").set_index("ticker")
-    # v4.4 (2026-12-13): yearly growth over two years, from the last
-    # completed year's revenue to next year's estimate, not next year alone
-    # (one year of a few analysts moved values 40-50% in days: PAAS, IDCC)
-    base = num(cur["yearAgoRevenue"]).reindex(nxt.index)
-    two = (num(nxt["avg"]) / base.where(base > 0)) ** 0.5 - 1
-    g = two.where(two.notna() & num(nxt["avg"]).gt(0), num(nxt["growth"]))
+    # v4.4 (2026-12-13): growth from the trailing 12 months to next year's
+    # estimate, not next year alone (one year of a few analysts moved values
+    # 40-50% in days: PAAS, IDCC); measured from the TTM, not from the last
+    # completed year, or this year's growth (already in the TTM) counts twice
+    t = snap.set_index("ticker")
+    f = elapsed_share(t["period_end"] if "period_end" in t else pd.Series(pd.NaT, index=t.index),
+                      t["fiscal_year_end"] if "fiscal_year_end" in t else pd.Series(None, index=t.index, dtype=object))
+    f = f[~f.index.duplicated()].reindex(nxt.index).fillna(0.0)
+    ago = num(cur["yearAgoRevenue"]).reindex(nxt.index)
+    this = num(cur["avg"]).reindex(nxt.index)
+    ttm = ago * (1 - f) + this * f
+    rate = (num(nxt["avg"]) / ttm.where((ttm > 0) & (this > 0))) ** (1 / (2 - f)) - 1
+    g = rate.where(rate.notna() & num(nxt["avg"]).gt(0), num(nxt["growth"]))
     n = num(nxt["numberOfAnalysts"])
     snap["consensus_revenue_growth"] = snap["ticker"].map(g)
     snap["consensus_analysts"] = snap["ticker"].map(n).fillna(0)
@@ -533,7 +554,7 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap = M.latest_as_of(full, as_of)
     u = store.load_table("universe")
     snap = snap.merge(u[["cik", "ticker", "name", "sector", "sub_industry", "market_cap",
-                         "market_cap_source", "price", "avg_dollar_volume"]], on="cik")
+                         "market_cap_source", "price", "avg_dollar_volume", "fiscal_year_end"]], on="cik")
     snap = fix_market_cap(snap)
     if store.has_table("sec_facts_eodhd"):   # eodhd_interim.py: newest period from EODHD
         e = store.load_table("sec_facts_eodhd", columns=["cik", "end"]).groupby("cik")["end"].max()

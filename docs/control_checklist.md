@@ -543,11 +543,29 @@ this list in the same session whenever such a choice is made.
     analysts' NEXT-year revenue growth ("+1y") alone (PAAS 25% -> 4.9%,
     IDCC +13% -> -5%, TRMD +9% -> -5%, ASR 16% -> 23%): one year of a few
     analysts' numbers moves the value by 40-50%. APPROVED 2026-12-13 ->
-    v4.4: starting growth = (next year's estimate / last completed year's
-    revenue) ^ 0.5 - 1 (`analysis.add_consensus`); PAAS 4.9% -> 11.4%,
-    IDCC -5% -> -7.7%. Judgment: equal weight to the two years.
+    v4.4: starting growth over two years (`analysis.add_consensus`;
+    first measured from the last completed year, corrected the same day
+    to the TTM, see below). Judgment: equal weight to the two years.
     BACKTEST after the control fixes (before v4.4; run kept as
     bt_valuations_v43b; previous v4.3 run as bt_valuations_v43a): cheap
     57.7% / 59.8% (12 / 24 m; was 57.0 / 58.8), cheap A 60.3% / 62.7%
     (59.8 / 62.5), banks cheap 70.6% (69), insurers 73.1% / 81.2%, fair
     53.5%, expensive 51.6%, too_hard 48.4%.
+    FIX after the v4.4 run (2026-12-13, approved): measuring from the last
+    COMPLETED year counted this year's growth twice, because the TTM we
+    start from already holds most of it (December: 3 of 4 quarters). Shell
+    got 11.6% a year (2025 267B -> 2027 333B) while TTM 321B -> 333B is
+    ~-1%; ~300 values moved > 20%, Shell / BP / OMC became "cheap" by
+    mistake. Now: growth from the TTM, rebuilt in Yahoo's own currency
+    (last completed year x (1 - f) + this year's estimate x f, f = quarters
+    of this year already reported, from SEC fiscal_year_end), over 2 - f
+    years (`analysis.elapsed_share`, `add_consensus`). Judgment: straight
+    interpolation of the TTM (Shell rebuilt 338B vs real 321B); a spin-off
+    still distorts it (APTV -7%: Yahoo's numbers are post-spin, the TTM not).
+    v4.4 RUN (2026-12-13; SEC re-collected with the software tags, backtest
+    re-run; the backtest has no consensus, so the growth fix does not touch
+    it): cheap 57.8% / 60.1% (12 / 24 m), cheap A 60.4% / 63.2%, banks cheap
+    70.5% / 71.6%, insurers 73.2% / 81.2%, fair 53.5% / 54.6%, expensive
+    51.7% / 51.4%, too_hard 48.5% / 48.0%. Today vs before v4.4: 84 values
+    up > 20%, 47 down; cheap 105 (new ATAT, CEPU, EVR, FMS, OMC, PBR; out
+    APTV, CENTA, CNM, NOMD, REZI, YALA).

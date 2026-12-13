@@ -23,7 +23,7 @@ system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
 material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
-2026-12-13: capitalized software in capex, two-year consensus growth).
+2026-12-13: capitalized software in capex, consensus growth from the TTM to next year).
 
 ## פתוח לעתיד הקרוב (עודכן 13 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
 | # | מה | מתי לטפל | תזכורת |
@@ -33,7 +33,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
-| 6 | **ריצת גרסה 4.4 (13 בדצמבר)**: איסוף SEC מחדש (היום + היסטוריה, כולל תגי תוכנה), דוחות, בדיקה על העבר, שווי, push. אם השיחה נגמרה לפני הסוף: לבדוק ב-`python -m scanner pull list` שיש גיבוי אחרי 17:00 UTC ב-13 בדצמבר; אם לא, להריץ שוב את השרשרת שב-`docs/open_items_he.md` | בתחילת השיחה הבאה | מיד |
+| 6 | **השוואה ל-EODHD כפקודה קבועה** (היום סקריפט חד-פעמי מהבקרה) | כשנוח | - |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
 | 8 | **שלבים 6-9:** 6 שקלול ועמוד "מניות חמות"; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
 | 9 | **מגבלות ידועות (לא תקלות):** המודל קשוח בכוונה (שווי חציוני כ-30% מתחת למחיר); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT; ארבע חברות בלי סך התחייבויות (WPP, CLSK, RTO, CNK) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
@@ -223,9 +223,13 @@ python -m pytest -q
    vs EODHD for 2,692 companies; fixed SEC tagging errors (10-Q copies,
    quarter = full year: FIX, HRB, NI...), BXP instance member, interim
    signs / leases (Shell), Claude state wipe, Honda split. Backtest after
-   the fixes: cheap 57.7% / 59.8%, A 60.3% / 62.7%, banks 70.6%.
-   Today (2026-12-13, after `daily`): valued 2,490 of 3,076; cheap 105,
-   fair 939, expensive 723, too_hard 723, no_value 586. "expensive" = information only
+   the fixes + v4.4 (run 2026-12-13): cheap 57.8% / 60.1%, A 60.4% /
+   63.2%, banks 70.5%. v4.4 consensus growth = TTM (rebuilt from Yahoo's
+   own numbers) -> next year's estimate, over 2 - f years
+   (`analysis.add_consensus`; measuring from the last completed year
+   counted this year twice: fixed the same day).
+   Today (2026-12-13, v4.4): valued 2,489 of 3,078; cheap 105,
+   fair 956, expensive 706, too_hard 722, no_value 589. "expensive" = information only
    (`decision.actionable` = cheap only). Equity REITs get no "cheap" call
    until occupancy / refinancing data exist.
 3. **Backtest + probabilities — done** (`backtest.py`; monthly 2010-2026

@@ -255,14 +255,19 @@ def test_prices_daily_split_by_year(tmp_path, monkeypatch):
     assert store.load_table("prices_daily", columns=["ticker", "close"]).shape == (4, 2)
 
 
-def test_consensus_growth_over_two_years(monkeypatch):
+def test_consensus_growth_from_ttm(monkeypatch):
     import pandas as pd
     from scanner import analysis, store
-    est = pd.DataFrame({"ticker": ["A", "A", "B"], "period": ["0y", "+1y", "+1y"],
-                        "avg": [110.0, 121.0, 50.0], "yearAgoRevenue": [100.0, 110.0, 40.0],
-                        "growth": [0.10, 0.10, 0.25], "numberOfAnalysts": [5, 5, 4]})
+    est = pd.DataFrame({"ticker": ["A", "A", "B", "C", "C"], "period": ["0y", "+1y", "+1y", "0y", "+1y"],
+                        "avg": [110.0, 121.0, 50.0, 140.0, 147.0], "yearAgoRevenue": [100.0, 110.0, 40.0, 100.0, 140.0],
+                        "growth": [0.10, 0.10, 0.25, 0.4, 0.05], "numberOfAnalysts": [5, 5, 4, 6, 6]})
     monkeypatch.setattr(store, "has_table", lambda t: True)
     monkeypatch.setattr(store, "load_table", lambda t, columns=None: est[columns] if columns else est)
-    s = analysis.add_consensus(pd.DataFrame({"ticker": ["A", "B"]}))
-    assert abs(s.loc[0, "consensus_revenue_growth"] - 0.10) < 1e-9   # (121 / 100) ** 0.5 - 1
+    snap = pd.DataFrame({"ticker": ["A", "B", "C"], "fiscal_year_end": ["0930", "1231", "1231"],
+                         "period_end": pd.to_datetime(["2026-09-30", "2026-09-30", "2026-09-30"])})
+    s = analysis.add_consensus(snap)
+    assert abs(s.loc[0, "consensus_revenue_growth"] - 0.10) < 1e-9   # year just closed: (121 / 100) ** 0.5 - 1
     assert s.loc[1, "consensus_revenue_growth"] == 0.25               # no '0y': next year alone
+    # 3 of 4 quarters of the 40% year already in the TTM: TTM ~ 100 x .25 + 140 x .75 = 130,
+    # 147 / 130 over 1.25 years, not (147 / 100) ** 0.5 (this year counted twice)
+    assert abs(s.loc[2, "consensus_revenue_growth"] - ((147 / 130) ** (1 / 1.25) - 1)) < 1e-9
