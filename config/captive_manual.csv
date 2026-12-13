@@ -1,0 +1,11 @@
+ticker,field,value,currency,period_end,source
+HMC,finance_debt,12252.7e9,JPY,2026-03-31,"20-F FY2026 Item 5.B: liabilities of the finance subsidiaries' funding for the Financial services business JPY 12,252.7 billion"
+HMC,industrial_debt,1238.8e9,JPY,2026-03-31,"20-F FY2026 Item 5.B: liabilities for funding of the non-Financial services businesses JPY 1,238.8 billion"
+HMC,finance_receivables,16327.2e9,JPY,2026-03-31,"20-F FY2026 Item 5.A: receivables from financial services and equipment on operating leases of finance subsidiaries JPY 16,327.2 billion"
+HMC,finance_total_assets,17282.581e9,JPY,2026-03-31,"20-F FY2026 XBRL: Assets, Financial services business segment"
+HMC,finance_revenue,3529.484e9,JPY,2026-03-31,"20-F FY2026 XBRL: Revenue from external customers, Financial services business segment"
+HMC,finance_pretax_income,275.532e9,JPY,2026-03-31,"20-F FY2026 XBRL: operating profit, Financial services business segment (interest is in its cost of sales)"
+STLA,finance_debt,20798e6,EUR,2025-12-31,"20-F 2025 Item 5, Industrial net financial position table: debt with third parties, Financial services"
+STLA,industrial_debt,25149e6,EUR,2025-12-31,"20-F 2025 same table: debt with third parties, Industrial activities (leases EUR 2,442 million included)"
+STLA,finance_cash,1948e6,EUR,2025-12-31,"20-F 2025 same table: cash and cash equivalents, Financial services"
+STLA,industrial_cash,29296e6,EUR,2025-12-31,"20-F 2025 same table: cash 28,198 + financial securities 1,098, Industrial activities"

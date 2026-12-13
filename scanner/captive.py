@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 
 from . import store
+from .settings import CONFIG_DIR
 from .extract import (SCALES, _anthropic, filing_text, r_pages_text, statements_part)
 
 log = logging.getLogger(__name__)
@@ -294,6 +295,36 @@ FLOWS = ["finance_revenue", "finance_pretax_income", "finance_net_income",
          "industrial_revenue", "industrial_operating_cash_flow", "industrial_capex"]
 
 
+def apply_manual(out: pd.DataFrame) -> pd.DataFrame:
+    """Hand-checked numbers copied from the reports (config/captive_manual.csv,
+    each with its source) win over the Claude reading: Honda's 20-F prints the
+    funding split in Item 5.B, not in a statement (2026-12-13 control)."""
+    p = CONFIG_DIR / "captive_manual.csv"
+    if not p.exists():
+        return out
+    m = pd.read_csv(p)
+    u = store.load_table("universe", columns=["ticker", "cik"]).drop_duplicates("ticker")
+    for (t, cur, pe), g in m.groupby(["ticker", "currency", "period_end"]):
+        vals = dict(zip(g["field"], g["value"].astype(float)))
+        hit = out["ticker"].eq(t)
+        if not hit.any():
+            cik = u.loc[u["ticker"].eq(t), "cik"]
+            if cik.empty:
+                continue
+            out = pd.concat([out, pd.DataFrame([{"cik": int(cik.iloc[0]), "ticker": t,
+                                                 "finance_arm": "from config/captive_manual.csv",
+                                                 "form": "20-F"}])], ignore_index=True)
+            hit = out["ticker"].eq(t)
+        if out.loc[hit, "currency"].notna().any() and (out.loc[hit, "currency"] != cur).any():
+            log.warning("captive_manual %s: currency %s differs from the reading; skipped", t, cur)
+            continue
+        out.loc[hit, "currency"] = cur
+        out.loc[hit, "period_end"] = pd.Timestamp(pe)
+        for f, v in vals.items():
+            out.loc[hit, f] = v
+    return out
+
+
 def build() -> pd.DataFrame:
     """Table captive_finance: one row per parent, full units of the filing
     currency, flows annualized (a 10-Q's year-to-date x 12 / months)."""
@@ -325,6 +356,7 @@ def build() -> pd.DataFrame:
         out = out.drop(columns=["sub_equity", "sub_net_income"])
     except Exception as e:
         log.warning("Finance-arm filings not used: %s", e)
+    out = apply_manual(out)
     # Equity missing: the arm's assets - liabilities if printed; else, as an
     # estimate, its receivables - its debt (flagged finance_equity_estimated)
     from_bs = out["finance_total_assets"] - out["finance_total_liabilities"]
