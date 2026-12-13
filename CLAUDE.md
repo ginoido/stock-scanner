@@ -29,7 +29,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
 | # | מה | מתי לטפל | תזכורת |
 |---|---|---|---|
 | 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו) | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
-| 2 | **סדר (בוצע 13 בדצמבר):** מסמכים (חוקים לכל ציון, מדריך, CLAUDE.md קצר, סיכום אחד), גיבוי R2 חסכוני (תמונה אחת ביום, ארכיונים שמעלים רק קבצים חדשים, ארכיון `archive/` לריצות ישנות), ריצה יומית מלאה עברה (114 דק'), ענף אחד. לבדוק את גודל R2 אחרי שבוע | 20 בדצמבר 2026 | `python -m scanner pull usage`; יעד: בערך 10 GB או פחות |
+| 2 | **סדר + כל הפתוחים החינמיים (בוצע 13 בדצמבר):** מסמכים, גיבוי R2 (8.2 GB), ריצה יומית מלאה, ענף אחד, אינפלציה נפתרה, ציון "הסיכוי להגיע לשווי" נבנה, נושאים נוקו. לבדוק את גודל R2 שוב | 20 בדצמבר 2026 | `python -m scanner pull usage`; אם מעל 10 GB: לשמור 5 ימים |
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
@@ -87,7 +87,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.3
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (105 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (111 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -169,8 +169,9 @@ stays strict (Buffett) for now; maybe loosen a little in the control step.
     7 days, every push kept) -> above the free 10 GB (~$0.09/month). Still
     rewritten whole every day: `prices_daily` (~370 MB), `sec_filings` /
     `sec_facts` (~240 MB), fundamentals (~90 MB), the GDELT / news file of
-    the current month. Further option if needed: split `prices_daily` by
-    year, or keep 3 days instead of 7.
+    the current month. `prices_daily` is stored one file per year since
+    2026-12-13 (`store.SPLIT_BY_YEAR`; `data/clean/prices_daily/<year>.parquet`,
+    reads back identical). After all fixes: 8.2 GB (2026-12-13).
 - GitHub repo `ginoido/stock-scanner` is PUBLIC (user agreed: unlimited
   free Actions minutes; keys only in encrypted secrets); 2FA on. Stage 8
   TODO: branch protection, "require approval for fork PR workflows", never
@@ -228,9 +229,20 @@ python -m pytest -q
    59.8% / 62.5%, banks cheap 69%, insurers 73%, expensive 51.1% (no edge,
    so no short calls), too_hard 48.1%; issuance + asset-growth warning
    45.8% / 43.7%. Probabilities in valuation_latest (`p_beat_median_*`,
-   `p_call_right_*`). Old runs kept as `bt_valuations_v*`.
-   APPROVED, NOT BUILT: valuation score = probability the price reaches
-   our fair value (within 12 / 24 m; maybe also "closed half the gap").
+   `p_call_right_*`). Old runs `bt_valuations_v*` in the R2 archive.
+   **Valuation score BUILT 2026-12-13** (`python -m scanner backtest reach`;
+   `backtest.reach_targets` + `calibrate_reach`): for stocks below our value,
+   `p_reach_value_12m / 24m` = chance the price reaches the fair value,
+   `p_half_gap_12m / 24m` = closes half the gap (highest weekly close,
+   split-adjusted, 3-week median vs glitches; same model + isotonic as the
+   other probabilities; reports `data/raw/backtest/report_reach|half_*.json`).
+   Out of sample (2019+): calibrated (quintiles match), AUC 0.84 / 0.81, but
+   mostly from the gap size (small gaps are easy). Base rates: reached 33% in
+   12 m, 45% in 24 m; "cheap" (big gap) A 15% / 29%, half the gap 35% / 52%.
+   Control: below-value stocks reach the target more often than above-value
+   stocks rise by the same % (gap 30-50%: 27% vs 21% in 12 m; 45% vs 38% in
+   24 m) -> the value pulls a little. Today's cheap stocks: median 9% (12 m)
+   / 20% (24 m) to reach, 29% / 48% half the gap. NaN when price >= value.
 4. **Technical** — after stage 5; user still thinking
    (`docs/stage4_plan_he.md`): horizons today .. 2 years, direction, range,
    probability, if-then scenarios; macro / earnings days widen the range;
@@ -272,7 +284,9 @@ python -m pytest -q
      in the 13 weeks before) + official docs only when above usual. Theme =
      title word / pair >= 2x usual share, >= 8 stocks, >= 2 sites (EODHD tags
      not used: vocabulary changed Nov 2026); "confirmed" = GDELT >= 2x on >= 20
-     sites. News score = percentile within the sector of log(7-day weight /
+     sites. Theme filters (2026-12-13): a longer stop-word list, and a theme
+     that is just one company's name with that company as its top stock is
+     dropped (company story, `_company_names`). News score = percentile within the sector of log(7-day weight /
      13-week avg). Controls 2021-2026: hot sectors, news score, tone, big
      contracts after publication: no edge.
    - **Claude news reading: BUILT and OFF** (`news-claude on|off`; state
@@ -327,13 +341,16 @@ python -m pytest -q
   empty.
 - Risk: Yahoo may block GitHub Actions servers (test at stage 8; fallback
   EODHD).
-- R2 storage near the free 10 GB: fixed in part 2026-12-13 (see Environment;
-  measure after a week of daily runs; next step split `prices_daily` by year).
-- **CPI yoy: EODHD calendar vs FRED disagree in 2026** (EODHD ~0.3 lower every
-  2026 month, e.g. Sep 3.7 vs 4.0 from CPIAUCNS; 2019-2025 identical; mom
-  identical). Unknown which is right -> check against the BLS release text
-  (bls.gov) and, if EODHD is wrong, recompute 2026 yoy surprises. The page
-  shows both numbers with a warning.
+- R2 storage: fixed 2026-12-13 (one snapshot a day, generation packs,
+  `prices_daily` split by year, archive) -> 8.2 GB right after (6 snapshots).
+  Measure again ~2026-12-20 (`pull usage`); if > 10 GB keep 5 days.
+- CPI yoy EODHD vs FRED: SOLVED 2026-12-13. BLS's official 12-month change
+  is computed from the NOT seasonally adjusted index (CPIAUCNS, now in the
+  FRED list); EODHD matches it every 2026 month (e.g. Sep 3.7). The page had
+  used the adjusted CPIAUCSL, and shifted months by position after the
+  unpublished October 2025 (shutdown) -> both fixed (`ago6` by date). No
+  surprise recompute needed (surprises come from EODHD). bls.gov itself is
+  blocked in the environment (checked via FRED, which mirrors BLS).
 - **Macro page freshness:** values are as fresh as the last run (FRED was
   6 days old on 2026-12-07 because `daily` had not run). Fixed: `macro-board`
   refreshes FRED first and takes VIX live from Yahoo; every card shows its

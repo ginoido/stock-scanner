@@ -581,6 +581,67 @@ def forward_returns() -> pd.DataFrame:
     return v
 
 
+REACH_HORIZONS = (12, 24)
+REACH_TARGETS = {"reach": "reach_value", "half": "half_gap"}
+
+
+def reach_targets(v: pd.DataFrame | None = None, save: bool = True) -> pd.DataFrame:
+    """Valuation score (approved 2026-12-07): did the PRICE reach our fair
+    value within h months? For every backtest valuation below its value
+    (upside > 0): the highest weekly close in the next h months (split-
+    adjusted, same security; a 3-week running median removes one-week data
+    glitches) vs the close on the valuation date.
+    reach_value_<h>m = it reached the fair value (market cap -> value, same
+    share count); half_gap_<h>m = it closed at least half the gap.
+    Unknown (NaN) when the h months are not over yet; a company that left the
+    exchange counts only the prices it had (not reached = 0)."""
+    import numpy as np
+    if v is None:
+        v = store.load_table("bt_returns")
+    w = store.load_table("bt_prices_week", columns=["cik", "code", "date", "close", "split_index"])
+    w = w.sort_values(["cik", "date"]).reset_index(drop=True)
+    w["px"] = w["close"] * w["split_index"]
+    w["px"] = w.groupby(["cik", "code"])["px"].transform(lambda x: x.rolling(3, center=True, min_periods=1).median())
+    last_date = w["date"].max()
+    for h in REACH_HORIZONS:
+        for c in REACH_TARGETS.values():
+            v[f"{c}_{h}m"] = np.nan
+        v[f"max_ratio_{h}m"] = np.nan
+    todo = v.index[(v["upside"] > 0) & v["fair_value_weighted"].notna()]
+    groups = {k: g for k, g in w.groupby("cik")}
+    for cik, rows in v.loc[todo].groupby("cik"):
+        g = groups.get(cik)
+        if g is None:
+            continue
+        d = g["date"].values
+        px, code = g["px"].values, g["code"].values
+        for i, r in rows.iterrows():
+            k0 = np.searchsorted(d, np.datetime64(r["as_of"]), side="right") - 1
+            if k0 < 0 or not px[k0] > 0:
+                continue
+            for h in REACH_HORIZONS:
+                end = r["as_of"] + pd.DateOffset(months=h)
+                if end > last_date:
+                    continue
+                k1 = np.searchsorted(d, np.datetime64(end), side="right")
+                seg_code = code[k0 + 1:k1]
+                seg = px[k0 + 1:k1]
+                same = seg_code == code[k0]
+                if not same.all():                      # another security under the cik: stop there
+                    seg = seg[:np.argmin(same)]
+                m = float(np.nanmax(seg)) / px[k0] if len(seg) and np.isfinite(seg).any() else 1.0
+                v.at[i, f"max_ratio_{h}m"] = m
+                v.at[i, f"reach_value_{h}m"] = float(m >= 1 + r["upside"])
+                v.at[i, f"half_gap_{h}m"] = float(m >= 1 + r["upside"] / 2)
+    if save:
+        store.save_table(v, "bt_returns")
+    for h in REACH_HORIZONS:
+        log.info("Reach targets %dm: %d known, reached %.1f%%, half the gap %.1f%%", h,
+                 v[f"reach_value_{h}m"].notna().sum(), 100 * v[f"reach_value_{h}m"].mean(),
+                 100 * v[f"half_gap_{h}m"].mean())
+    return v
+
+
 MODEL_FEATURES = ["log_value_ratio", "range_width", "n_warnings", "log_mcap", "family", "sector_code",
                   "piotroski_f", "fcf_yield", "earnings_yield", "pb", "revenue_cagr_3y",
                   "net_margin_3y", "beta_raw"]
@@ -633,10 +694,13 @@ def calibrate(h: int = 12, target: str = "median") -> dict:
     import numpy as np
     from sklearn.isotonic import IsotonicRegression
     from sklearn.metrics import brier_score_loss, roc_auc_score
-    col = f"{TARGETS[target]}_{h}m"
+    reach = target in REACH_TARGETS
+    col = f"{REACH_TARGETS[target] if reach else TARGETS[target]}_{h}m"
     v = store.load_table("bt_returns")
     v = v[v["rankable"] & v[col].notna() & (v["as_of"] >= "2012-01-01")].reset_index(drop=True)
     v["y"] = (v[col] > 0).astype(int)
+    if reach:                     # the return columns below: the best price reached
+        col = f"max_ratio_{h}m"
     X = features(v)
     split = pd.Timestamp(f"{SPLIT_YEAR}-01-01")
     tr = (v["as_of"] < split - pd.DateOffset(months=h)).values
@@ -661,10 +725,14 @@ def calibrate(h: int = 12, target: str = "median") -> dict:
     rep["test_by_quintile"] = [{"pred": round(float(g["p"].mean()), 3), "actual": round(float(g["y"].mean()), 3),
                                 "median_vs_target": round(float(g["ret"].median()), 4), "n": int(len(g))}
                                for _, g in t.groupby("bin")]
-    b = pd.cut(v["upside"], [-1, -0.5, -0.3, -0.15, 0.15, 0.3, 0.5, 1, 3, 1e9])
+    b = pd.cut(v["upside"], [-1, -0.5, -0.3, -0.15, 0, 0.15, 0.3, 0.5, 1, 3, 1e9])
     rep["by_upside_all_years"] = [{"bucket": str(k), "n": int(len(g)), "beat": round(float(g["y"].mean()), 3),
                                    "median_vs_target": round(float(g[col].median()), 4)}
                                   for k, g in v.groupby(b, observed=True)]
+    if reach:
+        rep["by_grade_and_decision"] = [{"grade": str(k[0]), "decision": str(k[1]), "n": int(len(g)),
+                                         "rate": round(float(g["y"].mean()), 3)}
+                                        for k, g in v.groupby(["certainty_grade", "decision"])]
     rep["by_year"] = [{"year": int(y), "cheap_beat": round(float(g.loc[g["upside"] > CHEAP, "y"].mean()), 3),
                        "expensive_beat": round(float(g.loc[g["upside"] < EXPENSIVE, "y"].mean()), 3),
                        "n": int(len(g))} for y, g in v.groupby(v["as_of"].dt.year)]
@@ -700,6 +768,15 @@ def probabilities(snap: pd.DataFrame | None = None, save: bool = True) -> pd.Dat
             p = pd.Series(np.nan, index=s.index)
             p[ok] = m["iso"].predict(m["model"].predict_proba(X.loc[ok, m["columns"]])[:, 1])
             s[f"p_beat_{target}_{h}m"] = p
+        for target, name in REACH_TARGETS.items():
+            path = store.raw_path("backtest", f"model_{target}_{h}m.pkl")
+            if h not in REACH_HORIZONS or not path.exists():
+                continue
+            m = pickle.load(open(path, "rb"))
+            below = ok & (s["upside"] > 0)       # already at / above our value: nothing to reach
+            p = pd.Series(np.nan, index=s.index)
+            p[below] = m["iso"].predict(m["model"].predict_proba(X.loc[below, m["columns"]])[:, 1])
+            s[f"p_{name}_{h}m"] = p
         if f"p_beat_median_{h}m" in s:
             p = s[f"p_beat_median_{h}m"]
             s[f"p_call_right_{h}m"] = np.where(s["upside"] > CHEAP, p,
@@ -710,11 +787,21 @@ def probabilities(snap: pd.DataFrame | None = None, save: bool = True) -> pd.Dat
 
 
 def run_calibration() -> None:
-    forward_returns()
+    v = forward_returns()
+    reach_targets(v)
     for h in HORIZONS:
         for target in TARGETS:
             calibrate(h, target)
+    calibrate_reach()
     probabilities()
+
+
+def calibrate_reach() -> None:
+    """python -m scanner backtest reach: the valuation score only (reach
+    targets on the existing bt_returns, models, today's probabilities)."""
+    for h in REACH_HORIZONS:
+        for target in REACH_TARGETS:
+            calibrate(h, target)
 
 
 def _selection_tables() -> None:
@@ -725,4 +812,5 @@ def _selection_tables() -> None:
 def run(action: str) -> None:
     {"prices": prices, "map": map_ciks, "eodhd-ciks": merge_eodhd_ciks, "sec": sec_collect, "sec-missing": sec_missing, "manual-ciks": add_manual_ciks, "selection-tables": _selection_tables, "fundamentals": fundamentals,
      "splits": collect_splits, "panel": price_panel, "run": run_valuations,
-     "calibrate": run_calibration}[action]()
+     "calibrate": run_calibration,
+     "reach": lambda: (reach_targets(), calibrate_reach(), probabilities())}[action]()

@@ -198,12 +198,27 @@ earnings revenue revenues profit eps guidance year years week today day 2021 202
 billion million percent top best stock's s&p nasdaq dow wall street etf fund funds dividend dividends high low
 should could get gets got see sees make makes amp grow grows growth forecast forecasts
 dies dead delay delays news jan feb mar apr may jun jul aug sep sept oct nov dec monday tuesday wednesday
-thursday friday last since first next ago january february march april june july august september october november december death legacy rises rise falls fall gains gain drops drop jumps surges soars slides""".split())
+thursday friday last since first next ago january february march april june july august september october november december death legacy rises rise falls fall gains gain drops drop jumps surges soars slides
+hours filing filings picks pick usd worries worry jitters declares declared declare weekly daily monthly slide among
+end ends concerns concern movers mover delayed labs preview review compelling idea ideas watch reasons heres here's
+likely fix weigh weighs flags flag changes change receives receive proposed tumbles tumble holders fears fear sell-off
+selloff citi""".split())
 
 
 def _terms(title: str) -> set[str]:
     w = [x for x in re.findall(r"[a-z][a-z0-9'-]{2,}", title.lower()) if x not in STOP]
     return set(w) | {f"{a} {b}" for a, b in zip(w, w[1:])}
+
+
+def _company_names() -> dict[str, set[str]]:
+    """First word and first two words of each listed company's name -> tickers."""
+    u = store.load_table("universe", columns=["name", "ticker"])
+    out: dict[str, set[str]] = {}
+    for name, tk in zip(u["name"].fillna(""), u["ticker"]):
+        w = re.findall(r"[a-z][a-z0-9'-]*", name.lower())
+        for k in ([w[0]] if w and len(w[0]) >= 4 else []) + ([" ".join(w[:2])] if len(w) >= 2 else []):
+            out.setdefault(k, set()).add(tk)
+    return out
 
 
 def themes(a: pd.DataFrame, asof: pd.Timestamp, min_stocks: int = 8, min_domains: int = 2) -> pd.DataFrame:
@@ -245,6 +260,14 @@ def themes(a: pd.DataFrame, asof: pd.Timestamp, min_stocks: int = 8, min_domains
     top = top.sort_values("link", ascending=False).groupby("term").head(5)
     g["tickers"] = top.groupby("term")["ticker"].apply(lambda s: ", ".join(s))
     ex = cur[cur["term"].isin(g.index)].merge(art[["link", "title"]], on="link").groupby("term")[["title", "link"]].first()
+    # a theme that is just one company's name, with that company as its top
+    # stock, is a company story, not a theme (e.g. "tesla", "broadcom",
+    # "principal financial"); a word that is only the start of another
+    # company's name ("quantum") stays (2026-12-13)
+    names = _company_names()
+    top1 = g["tickers"].fillna("").str.split(", ").str[0]
+    company = [t in names and tk in names[t] for t, tk in zip(g.index, top1)]
+    g = g[~np.array(company, dtype=bool)]
     g["example"] = ex["title"]
     g["example_link"] = ex["link"]
     g["asof"] = asof

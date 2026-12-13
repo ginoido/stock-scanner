@@ -28,3 +28,19 @@ def test_real_split_drops_spin_offs():
     assert B.real_split("3.000000/2.000000") == 1.5
     assert B.real_split("1333.000000/200.000000") is None     # Corteva spin-off
     assert B.real_split("bad") is None
+
+
+def test_reach_targets(monkeypatch):
+    import pandas as pd
+    from scanner import backtest, store
+    d = pd.date_range("2020-01-01", periods=120, freq="W-WED")
+    px = [10.0] * 30 + [12.0] * 3 + [11.0] * 87          # rises to 12 for 3 weeks, then 11
+    w = pd.DataFrame({"cik": 1, "code": "X", "date": d, "close": px, "split_index": 1.0})
+    monkeypatch.setattr(store, "load_table", lambda name, columns=None: w)
+    v = pd.DataFrame({"cik": [1, 1], "as_of": [d[5], d[5]], "upside": [0.15, 0.30],
+                      "fair_value_weighted": [1.0, 1.0]})
+    r = backtest.reach_targets(v, save=False)
+    assert r.loc[0, "reach_value_12m"] == 1.0              # 12 >= 10 x 1.15
+    assert r.loc[1, "reach_value_12m"] == 0.0              # 12 < 13
+    assert r.loc[1, "half_gap_12m"] == 1.0                 # 12 >= 11.5
+    assert abs(r.loc[1, "max_ratio_12m"] - 1.2) < 1e-9

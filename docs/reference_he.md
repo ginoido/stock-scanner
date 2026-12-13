@@ -43,6 +43,7 @@
 **בדיקה על העבר ומחקרים** (בקרה בלבד):
 `backtest <prices|map|sec|sec-missing|fundamentals|splits|panel|run|calibrate|eodhd-ciks|manual-ciks|selection-tables>`,
 `threshold-check`, `overpriced-study`, `equity-income`.
+`backtest reach` = ציון השווי (הסיכוי להגיע לשווי): חישוב מחדש של היעדים, המודלים, והסיכויים של היום.
 
 **בתשלום (Claude), רק באישור:**
 `extract-debt`, `captive`, `oil`, `interim`, `kpi`, `contingent`, `claude-daily [dry]`, `news-claude`.
@@ -53,9 +54,9 @@
 ## טבלאות עיקריות (`data/clean/`)
 | נושא | טבלאות |
 |---|---|
-| יקום ומחירים | `universe`, `prices_daily`, `prices_recent`, `prices_benchmarks` |
+| יקום ומחירים | `universe`, `prices_daily` (קובץ לכל שנה, בתיקייה `prices_daily/`), `prices_recent`, `prices_benchmarks` |
 | דוחות | `fundamentals_latest`, `fundamentals_pit`, `sec_facts_*`, `eodhd_*` |
-| **שווי (התוצאה)** | **`valuation_latest`**: שווי, תרחישים, ודאות, החלטה, הסתברויות |
+| **שווי (התוצאה)** | **`valuation_latest`**: שווי, תרחישים, ודאות, החלטה, הסתברויות, ציון השווי (`p_reach_value_*`, `p_half_gap_*`) |
 | תוצאות Claude | `debt_extracted`, `captive_*`, `oil_reserves`, `interim_checks`, `kpi_latest`, `contingent_*` |
 | בדיקה על העבר | `bt_*` (ריצות ישנות `bt_valuations_v*` / `_prev` בארכיון של R2), `fundamentals_pit_bt`, `industry_mortality`, `growth_base_rates` |
 | מאקרו | `eodhd_econ_events`, `macro_event_*`, `macro_regime_study`, `macro_effects`, `macro_board`, `macro_scores` |
