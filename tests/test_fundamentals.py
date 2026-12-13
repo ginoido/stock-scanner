@@ -78,3 +78,41 @@ def test_ttm_survives_a_missing_quarterly_report():
     q = latest.set_index("period_end")
     # 400 + 360 - 300
     assert q.loc["2026-09-30", "ttm_net_income"] == 460
+
+
+def test_full_year_from_a_10q_does_not_replace_the_10k():
+    # Comfort Systems 2026: the Q1 10-Q tagged Q1 2025 revenue with the
+    # full-year 2025 dates; the 10-K's full year must stay
+    rows = [fact("Revenues", 100, "2025-01-01", "2025-03-31", "2025-05-01", "Q1"),
+            fact("Revenues", 220, "2025-01-01", "2025-06-30", "2025-08-01", "Q2"),
+            fact("Revenues", 350, "2025-01-01", "2025-09-30", "2025-11-01", "Q3"),
+            fact("Revenues", 480, "2025-01-01", "2025-12-31", "2026-02-15", "FY", "10-K"),
+            fact("Revenues", 100, "2025-01-01", "2025-12-31", "2026-05-01", "Q1"),
+            fact("Revenues", 150, "2026-01-01", "2026-03-31", "2026-05-01", "Q1")]
+    pit, latest = build_fundamentals(pd.DataFrame(rows), save=False)
+    q = latest.set_index("period_end")
+    assert q.loc["2025-12-31", "q_revenue"] == 130
+    assert q.loc["2026-03-31", "ttm_revenue"] == 530
+
+
+def test_quarter_equal_to_its_full_year_is_ignored():
+    # NiSource 2025 10-K: Oct-Dec revenue tagged with the year's total
+    rows = [fact("Revenues", 350, "2025-01-01", "2025-09-30", "2025-11-01", "Q3"),
+            fact("Revenues", 120, "2025-07-01", "2025-09-30", "2025-11-01", "Q3"),
+            fact("Revenues", 480, "2025-01-01", "2025-12-31", "2026-02-15", "FY", "10-K"),
+            fact("Revenues", 480, "2025-10-01", "2025-12-31", "2026-02-15", "FY", "10-K")]
+    pit, latest = build_fundamentals(pd.DataFrame(rows), save=False)
+    q = latest.set_index("period_end")
+    assert q.loc["2025-12-31", "q_revenue"] == 130
+
+
+def test_10q_value_for_a_period_not_its_own_is_ignored():
+    # H&R Block: the Jul-Sep 2026 10-Q also tagged its loss as Jan-Mar 2026
+    rows = [fact("NetIncomeLoss", 848, "2026-01-01", "2026-03-31", "2026-05-06", "Q3"),
+            fact("NetIncomeLoss", 440, "2025-07-01", "2026-03-31", "2026-05-06", "Q3"),
+            fact("NetIncomeLoss", -166, "2025-07-01", "2025-09-30", "2026-11-09", "Q1"),
+            fact("NetIncomeLoss", -188, "2026-07-01", "2026-09-30", "2026-11-09", "Q1"),
+            fact("NetIncomeLoss", -188, "2026-01-01", "2026-03-31", "2026-11-09", "Q1")]
+    pit, latest = build_fundamentals(pd.DataFrame(rows), save=False)
+    q = latest.set_index("period_end")
+    assert q.loc["2026-03-31", "q_net_income"] == 848

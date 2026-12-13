@@ -170,6 +170,72 @@ def period_type(days: pd.Series) -> pd.Series:
         default=""), index=days.index)
 
 
+ANNUAL_FORMS = {"10-K", "10-K/A", "10-KT", "10-KT/A", "20-F", "20-F/A", "40-F", "40-F/A"}
+QUARTERLY_FORMS = {"10-Q", "10-Q/A"}
+
+
+def drop_tagging_errors(fl: pd.DataFrame) -> pd.DataFrame:
+    """A full-year value from a 10-Q never replaces the annual report's
+    value of the same concept and period (2026-12-13 control): some 10-Qs
+    tag a quarter's number with last year's full-year dates (Comfort
+    Systems' Q1 2026 10-Q: "2025 revenue" = Q1 2025's $1.83B vs the 10-K's
+    $9.10B), and as the newest filing it won -> Q4 revenue -$4.6B. 261
+    such cases in 101 companies. A 10-Q full-year value is kept only when
+    no annual report gives that period."""
+    if "form" not in fl:
+        return fl
+    form = fl["form"].astype(str)
+    fy = fl["ptype"] == "FY"
+    key = ["cik", "concept", "start", "end"]
+    has_annual = fl[fy & form.isin(ANNUAL_FORMS)][key].drop_duplicates().assign(_ann=True)
+    q = fl[fy & form.isin(QUARTERLY_FORMS)][key].merge(has_annual, on=key, how="left")
+    drop = pd.Series(False, index=fl.index)
+    drop.loc[fl.index[fy & form.isin(QUARTERLY_FORMS)]] = q["_ann"].fillna(False).astype(bool).to_numpy()
+    if drop.any():
+        log.info("Full-year values from 10-Qs dropped (annual report has the period): %d", int(drop.sum()))
+    fl = fl[~drop]
+    # More generally, a 10-Q holds its own period and the same period a year
+    # earlier. A value it gives for any other period (H&R Block's Jul-Sep
+    # 2026 10-Q: the quarter's loss -$188M also tagged as Jan-Mar 2026,
+    # where the 10-Q of that quarter said +$848M) does not replace what
+    # another report gives for that period.
+    qf = form.reindex(fl.index).isin(QUARTERLY_FORMS)
+    if qf.any():
+        filing = ["cik", "form", "filed"]
+        rep_end = fl[qf].groupby(filing, observed=True)["end"].transform("max")
+        e = fl.loc[qf, "end"]
+        tol = pd.Timedelta(days=20)
+        own = ((e - rep_end).abs() <= tol) | ((e - (rep_end - pd.DateOffset(years=1))).abs() <= tol)
+        odd = pd.Series(False, index=fl.index)
+        odd.loc[own.index] = ~own
+        n_ok = (~odd).groupby([fl[k] for k in key], observed=True).transform("sum")
+        bad = odd & (n_ok > 0)
+        if bad.any():
+            log.info("10-Q values for periods not their own dropped (another report has them): %d",
+                     int(bad.sum()))
+            fl = fl[~bad]
+    # A "quarter" equal to the full year ending the same day, when the same
+    # fiscal year already has a non-zero earlier part, is a tagging error
+    # (NiSource's 2025 10-K: Oct-Dec revenue = the year's $6.52B -> TTM
+    # revenue double). The quarter is then derived from year-to-date values.
+    fyr = fl[fl["ptype"] == "FY"][["cik", "concept", "start", "end", "val"]].rename(
+        columns={"start": "fy_start", "val": "fy_val"}).drop_duplicates()
+    qr = fl[fl["ptype"] == "Q"][["cik", "concept", "end", "val"]].reset_index()
+    hit = qr.merge(fyr, on=["cik", "concept", "end"])
+    hit = hit[(hit["val"] == hit["fy_val"]) & (hit["fy_val"] != 0)]
+    if len(hit):
+        part = fl[["cik", "concept", "start", "end", "val"]].rename(
+            columns={"start": "fy_start", "end": "p_end", "val": "p_val"})
+        part = part[part["p_val"] != 0]
+        chk = hit.merge(part, on=["cik", "concept", "fy_start"])
+        chk = chk[chk["p_end"] < chk["end"]]
+        bad = set(chk["index"])
+        if bad:
+            log.info("Quarters equal to their full year dropped (tagging error): %d", len(bad))
+            fl = fl.drop(index=list(bad))
+    return fl
+
+
 def derive_quarters(per: pd.DataFrame) -> pd.DataFrame:
     """Cash flow (and often Q4) is reported only year-to-date: 3, 6, 9, 12
     months from the fiscal year start. Each quarter = this YTD minus the
@@ -196,6 +262,7 @@ def build_flows(f: pd.DataFrame, unit_kind: pd.Series,
     fl = f[(f["kind"] == "flow") & f["start"].notna()].copy()
     fl["ptype"] = period_type((fl["end"] - fl["start"]).dt.days)
     fl = fl[fl["ptype"] != ""]
+    fl = drop_tagging_errors(fl)
     per = _versions(fl, KEYS + ["start", "end", "ptype"])
 
     q = per[per["ptype"] == "Q"]

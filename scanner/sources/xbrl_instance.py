@@ -72,7 +72,23 @@ def parse_instance(xml: bytes | str, cik: int, accn: str, form: str, filed) -> p
         members = {d[0][1] for d in ctx_dims.values()
                    if len(d) == 1 and d[0][0].endswith("LegalEntityAxis")} - other_members
         if len(members) == 1:
-            own_member = members.pop()
+            cand = next(iter(members))
+            # ...but only when the undimensioned contexts do not already hold
+            # the statements (2026-12-13: BXP's own numbers are undimensioned;
+            # its one other member, UnconsolidatedJointVenturesMember, was
+            # taken as the company -> revenue $105M instead of $911M)
+            plain = {c for c, d in ctx_dims.items() if not d}
+            cand_ctx = {c for c, d in ctx_dims.items()
+                        if len(d) == 1 and d[0][0].endswith("LegalEntityAxis") and d[0][1] == cand}
+            n_plain = n_cand = 0
+            for el in root:
+                c = el.get("contextRef")
+                if c is None or "/dei/" in el.tag:
+                    continue
+                n_plain += c in plain
+                n_cand += c in cand_ctx
+            if n_cand > n_plain:
+                own_member = cand
     contexts = {}
     for c in root.iter(f"{XBRLI}context"):
         dims = ctx_dims[c.get("id")]
