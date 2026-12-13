@@ -236,3 +236,20 @@ def test_revenue_partial_ignores_gross_of_excise():
                        "filed": [T("2016-03-01")] * 2, "fp": ["FY"] * 2,
                        "pick": ["first_unless_partial"] * 2})
     assert _versions(df, ["cik", "item", "end"])["val"].iloc[0] == 31.0
+
+
+def test_prices_daily_split_by_year(tmp_path, monkeypatch):
+    import pandas as pd
+    from scanner import store
+    monkeypatch.setattr(store, "CLEAN_DIR", tmp_path)
+    df = pd.DataFrame({"ticker": ["B", "A", "A", "B"],
+                       "date": pd.to_datetime(["2025-12-31", "2026-01-02", "2025-06-01", "2026-01-05"]),
+                       "close": [1.0, 2.0, 3.0, 4.0]})
+    (tmp_path / "prices_daily.parquet").write_bytes(b"old single file")
+    store.save_table(df, "prices_daily")
+    assert sorted(p.name for p in (tmp_path / "prices_daily").iterdir()) == ["2025.parquet", "2026.parquet"]
+    assert not (tmp_path / "prices_daily.parquet").exists()
+    assert store.has_table("prices_daily")
+    got = store.load_table("prices_daily")
+    assert got[["ticker", "close"]].values.tolist() == [["A", 3.0], ["A", 2.0], ["B", 1.0], ["B", 4.0]]
+    assert store.load_table("prices_daily", columns=["ticker", "close"]).shape == (4, 2)
