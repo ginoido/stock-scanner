@@ -49,6 +49,7 @@ fred:
     MORTGAGE30US: 30-year mortgage rate
     # Inflation
     CPIAUCSL: CPI
+    CPIAUCNS: CPI not seasonally adjusted (BLS's official 12-month change is computed from it)
     CPILFESL: Core CPI
     PCEPILFE: Core PCE
     PPIACO: PPI all commodities

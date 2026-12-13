@@ -422,9 +422,16 @@ def economy(fred: pd.DataFrame) -> list[dict]:
     def mdate(s):
         return f"{s.dropna().index[-1]:%m/%Y}"
 
+    def ago6(s):
+        """The value 6 calendar months before the last one (by date, not by
+        position: a month that was never published must not shift it)."""
+        s = s.dropna()
+        v = s.asof(s.index[-1] - pd.DateOffset(months=6) + pd.offsets.MonthEnd(0))
+        return float(v) if pd.notna(v) else float("nan")
+
     ff = m["FEDFUNDS"].dropna()
     fed = official("Fed Interest Rate Decision")
-    d6 = ff.iloc[-1] - ff.iloc[-7]
+    d6 = ff.iloc[-1] - ago6(ff)
     state = "rising" if d6 > 0.25 else ("falling" if d6 < -0.25 else "flat")
     word = {"rising": "עולה", "falling": "יורדת", "flat": "יציבה"}[state]
     eff = {"flat": "אין לחץ חדש מהריבית. השוק מנסה לנחש את הצעד הבא של הפד מהנתונים (אינפלציה, משרות), ולכן הם חשובים.",
@@ -433,14 +440,21 @@ def economy(fred: pd.DataFrame) -> list[dict]:
     out.append(dict(name="ריבית הפד", word=word, tone="neutral",
                     val=(f'יעד הריבית <b>{_n(fed.actual - 0.25, "%")} עד {_n(fed.actual, "%")}</b> (החלטה {fed.date:%d/%m/%Y}) · '
                          if fed is not None else "") +
-                        f'ממוצע בפועל ב-{mdate(ff)}: <b>{_n(ff.iloc[-1], "%")}</b> · לפני חצי שנה {_n(ff.iloc[-7], "%")} · '
+                        f'ממוצע בפועל ב-{mdate(ff)}: <b>{_n(ff.iloc[-1], "%")}</b> · לפני חצי שנה {_n(ago6(ff), "%")} · '
                         f'ממוצע 5 שנים {_n(last5(ff).mean(), "%")} · 10 שנים {_n(ff[ff.index > ff.index[-1] - pd.DateOffset(years=10)].mean(), "%")}',
                     why=f'השתנתה ב-{_n(d6)} נקודות אחוז בחצי שנה. הכלל: שינוי של יותר מ-0.25 = עולה או יורדת, פחות מזה = יציבה. (נכון ל-{mdate(ff)})',
                     eff=eff, spark=_spark(last5(ff), last5(ff).mean())))
 
-    cpi = m["CPIAUCSL"].dropna()
-    yoy = ((cpi / cpi.shift(12) - 1) * 100).dropna()
-    now, ago = yoy.iloc[-1], yoy.iloc[-7]
+    # BLS's official 12-month change is computed from the NOT seasonally
+    # adjusted index (CPIAUCNS); the adjusted one (CPIAUCSL) gave ~0.3 more in
+    # 2026 and looked like a disagreement with the EODHD calendar (2026-12-13)
+    # shift by 12 calendar months on the regular monthly index, THEN drop the
+    # gaps (October 2025 was never published: shutdown); dropping first shifted
+    # the later months against the wrong month a year before (fixed 2026-12-13)
+    cpi_m = m["CPIAUCNS"] if "CPIAUCNS" in m and m["CPIAUCNS"].notna().sum() > 24 else m["CPIAUCSL"]
+    yoy = ((cpi_m / cpi_m.shift(12) - 1) * 100).dropna()
+    cpi = cpi_m.dropna()
+    now, ago = yoy.iloc[-1], ago6(yoy)
     off = official("Inflation Rate", "yoy")
     rising = now > ago
     above = now > 3
@@ -454,9 +468,10 @@ def economy(fred: pd.DataFrame) -> list[dict]:
     out.append(dict(name="אינפלציה (CPI שנתי)", word=word, tone="warn" if (rising and above) else ("good" if not rising else "neutral"),
                     val=(f'הנתון הרשמי האחרון: <b>{_n(off.actual, "%")}</b> ({esc(str(off.period))}) · ' if off is not None else "") +
                         f'לפי FRED ל-{mdate(cpi)}: <b>{_n(now, "%")}</b> · לפני חצי שנה {_n(ago, "%")} · ממוצע 5 שנים {_n(last5(yoy).mean(), "%")} · יעד הפד 2%',
-                    why=f'"עולה" כי הקצב עכשיו גבוה מלפני חצי שנה. "מעל 3%" = רחוק מהיעד. (נכון ל-{mdate(cpi)}, '
-                        'לפי FRED). <b>שימו לב:</b> ב-2026 היומן של EODHD נמוך בכ-0.3 נקודה מהחישוב לפי הנתונים של FRED '
-                        '(עד 2025 הם זהים לגמרי). עוד לא ברור מי מדויק.',
+                    why=(f'"עולה" כי הקצב עכשיו גבוה מלפני חצי שנה. ' if rising else f'"יורדת" כי הקצב עכשיו נמוך מלפני חצי שנה. ')
+                        + ('"מעל 3%" = רחוק מהיעד. ' if above else '"מתחת ל-3%" = קרוב יותר ליעד. ')
+                        + f'(נכון ל-{mdate(cpi)}, '
+                        'לפי FRED, המדד שאינו מנוכה עונתיות, כמו בהודעה הרשמית של BLS).',
                     eff=eff, spark=_spark(last5(yoy), last5(yoy).mean(), 2.0)))
 
     sp = fred["T10Y2Y"].dropna()
@@ -472,17 +487,17 @@ def economy(fred: pd.DataFrame) -> list[dict]:
     u = m["UNRATE"].dropna()
     r3 = u.rolling(3).mean()
     sahm = r3.iloc[-1] - r3.rolling(12).min().iloc[-1]
-    state = "deteriorating" if sahm >= 0.5 else ("improving" if u.iloc[-1] < u.iloc[-7] else "stable")
+    state = "deteriorating" if sahm >= 0.5 else ("improving" if u.iloc[-1] < ago6(u) else "stable")
     out.append(dict(name="שוק העבודה (אבטלה)", word={"deteriorating": "מחמיר", "improving": "משתפר", "stable": "יציב"}[state],
                     tone="warn" if state == "deteriorating" else "good",
-                    val=f'אבטלה <b>{_n(u.iloc[-1], "%")}</b> · לפני חצי שנה {_n(u.iloc[-7], "%")} · ממוצע 5 שנים {_n(last5(u).mean(), "%")}',
+                    val=f'אבטלה <b>{_n(u.iloc[-1], "%")}</b> · לפני חצי שנה {_n(ago6(u), "%")} · ממוצע 5 שנים {_n(last5(u).mean(), "%")}',
                     why=f'כלל Sahm: עלייה של 0.5 נקודה ומעלה בממוצע 3 חודשים = אזהרת מיתון. עכשיו {_n(sahm)}. (נכון ל-{mdate(u)})',
                     eff=("אין סימן למיתון בשוק העבודה. אנשים עובדים וצורכים." if state != "deteriorating"
                          else "שוק עבודה שנחלש מקדים בדרך כלל ירידה בצריכה וברווחים."),
                     spark=_spark(last5(u), last5(u).mean())))
 
     ip = m["INDPRO"].dropna()
-    ch = (ip.iloc[-1] / ip.iloc[-7] - 1) * 100
+    ch = (ip.iloc[-1] / ago6(ip) - 1) * 100
     out.append(dict(name="ייצור תעשייתי", word="צומח" if ch > 0 else "מתכווץ", tone="good" if ch > 0 else "warn",
                     val=f'שינוי בחצי שנה <b>{_n(ch, "%")}</b> · מדד {_n(ip.iloc[-1])} · ממוצע 5 שנים {_n(last5(ip).mean())}',
                     why=f'צומח = המדד גבוה מלפני חצי שנה. (נכון ל-{mdate(ip)})',
