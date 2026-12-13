@@ -530,7 +530,9 @@ this list in the same session whenever such a choice is made.
     plan; semiannual reporters (RIO, BUD, IHG, GFI) are doubled in EODHD's
     4-"quarter" sum; YPF in ARS at EODHD; Amer Sports' debt really fell to
     $75M (notes repaid with an equity offering).
-    OPEN (method, user to decide): US GAAP capitalized software / intangible
+    APPROVED 2026-12-13 -> v4.4 (`capex_intangibles` + PaymentsToDevelopSoftware /
+    PaymentsForSoftware / PaymentsToAcquireSoftware, pick largest; other
+    intangible purchases NOT included: judgment). Was: US GAAP capitalized software / intangible
     purchases (PaymentsToDevelopSoftware...) are not collected, while IFRS
     intangible purchases are in capex -> capex too low for software /
     service companies (Western Union $44M vs ~$159M); 238 US GAAP companies
@@ -540,6 +542,12 @@ this list in the same session whenever such a choice is made.
     with small values; the others from the DCF's starting growth = Yahoo
     analysts' NEXT-year revenue growth ("+1y") alone (PAAS 25% -> 4.9%,
     IDCC +13% -> -5%, TRMD +9% -> -5%, ASR 16% -> 23%): one year of a few
-    analysts' numbers moves the value by 40-50%. OPEN (method, user to
-    decide): start from the two-year consensus growth (this year + next
-    year, as a yearly rate) to damp the jumps.
+    analysts' numbers moves the value by 40-50%. APPROVED 2026-12-13 ->
+    v4.4: starting growth = (next year's estimate / last completed year's
+    revenue) ^ 0.5 - 1 (`analysis.add_consensus`); PAAS 4.9% -> 11.4%,
+    IDCC -5% -> -7.7%. Judgment: equal weight to the two years.
+    BACKTEST after the control fixes (before v4.4; run kept as
+    bt_valuations_v43b; previous v4.3 run as bt_valuations_v43a): cheap
+    57.7% / 59.8% (12 / 24 m; was 57.0 / 58.8), cheap A 60.3% / 62.7%
+    (59.8 / 62.5), banks cheap 70.6% (69), insurers 73.1% / 81.2%, fair
+    53.5%, expensive 51.6%, too_hard 48.4%.
