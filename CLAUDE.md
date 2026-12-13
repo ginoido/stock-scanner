@@ -87,7 +87,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (111 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (118 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -234,10 +234,10 @@ python -m pytest -q
    until occupancy / refinancing data exist.
 3. **Backtest + probabilities — done** (`backtest.py`; monthly 2010-2026
    with the same code as `analyze`, point in time; EODHD prices incl.
-   delisted; 5,073 companies). Latest control (v4.3, 2012-2024, beat the
-   month's median stock 12 / 24 m): cheap 57.0% / 58.8%, cheap grade A
-   59.8% / 62.5%, banks cheap 69%, insurers 73%, expensive 51.1% (no edge,
-   so no short calls), too_hard 48.1%; issuance + asset-growth warning
+   delisted; 5,073 companies). Latest control (v4.4, 2026-12-13, 2012-2024,
+   beat the month's median stock 12 / 24 m): cheap 57.8% / 60.1%, cheap
+   grade A 60.4% / 63.2%, banks cheap 70.5%, insurers 73.2%, expensive
+   51.7% (no edge, so no short calls), too_hard 48.5%; (v4.3:) issuance + asset-growth warning
    45.8% / 43.7%. Probabilities in valuation_latest (`p_beat_median_*`,
    `p_call_right_*`). Old runs `bt_valuations_v*` in the R2 archive.
    **Valuation score BUILT 2026-12-13** (`python -m scanner backtest reach`;
