@@ -485,3 +485,61 @@ this list in the same session whenever such a choice is made.
     same sign in both halves; reaction window per announcement type.
 - 5b (2026-12-08): news weights (regular 1 / senior prefilter 2 / official 5), 1/sqrt(n) split, 13-week base, theme thresholds (2x, 8 stocks, 2 sites) and the Federal Register keyword map (news FR_MAP) are judgment calls; backtest found no edge, info only.
 - 5b contracts (2026-12-08): ALIASES list and one-word-exact name rule in news_contracts.py, size buckets (0.5 / 2 / 5% of revenue), award day = start date; FR_NOISE phrases.
+
+39. CONTROL PASS 2026-12-13 (user: "make sure everything behind the scenes
+    and every rule is accurate"). Our inputs vs EODHD's independent
+    figures for 2,692 companies (TTM at our period end; script kept in the
+    session scratchpad, rerun idea: make it a command). FIXED:
+    (a) SEC tagging errors won over the annual report because the newest
+    filing wins: 10-Q values for a full year (Comfort Systems: Q1 2025
+    revenue tagged as all of 2025 -> Q4 -$4.6B, TTM $5.3B vs $12.5B) and
+    for periods that are not the 10-Q's own or its year-ago comparative
+    (H&R Block: the Jul-Sep 2026 loss also tagged as Jan-Mar 2026 -> TTM
+    net income -$325M vs +$711M); a "quarter" equal to its full year
+    (NiSource 10-K: Oct-Dec = the year's $6.52B -> TTM revenue x1.7).
+    `fundamentals.drop_tagging_errors`; 261 full-year cases / 101
+    companies before; also NSIT, STRA, MRK, GM, OMC net income now match.
+    (b) XBRL instances: a lone LegalEntityAxis member was taken as the
+    registrant even when the undimensioned contexts hold the statements
+    (BXP: "unconsolidated joint ventures" revenue $105M instead of $911M);
+    now only when the member has more facts than the undimensioned ones.
+    (c) Claude interim 6-K readings: UK-style brackets gave NEGATIVE debt /
+    liabilities (GSK -$23.7B, WPP, IHG, Pearson, Polestar) -> negative
+    debt raised the value; liabilities, debt, assets, cash now always
+    positive (equity may stay negative: IHG). Interim debt is WITHOUT
+    leases (the prompt says so): Shell's annual report puts leases inside
+    debt, so its $34B of leases were dropped in Q3 2026 -> for periods
+    whose debt comes from a 6-K, leases are added by the bridge
+    (`analysis.interim_debt_without_leases`).
+    (d) `daily.mark_done("claude")` replaced the whole Claude state (month
+    spending for the budget guard, runs, reports already read) after every
+    daily run; mark_done now keeps the stored keys. State restored from
+    the R2 snapshot of 2026-12-08 + the 2026-12-13 runs (December spend
+    estimate $0.464, x2 safety included). `interim build` (CLI) now
+    builds with every run.
+    (e) Honda / Stellantis: the funding split IS printed (Honda 20-F Item
+    5.B: finance subsidiaries JPY 12,252.7B, other businesses JPY 1,238.8B;
+    Stellantis "Industrial net financial position" table) ->
+    `config/captive_manual.csv` (hand-checked, each number with its
+    source; wins over the Claude reading). Honda's arm equity is an
+    estimate (earning assets 16,327.2B - debt; flagged).
+    NOT a bug (definitions): D&A at about half of EODHD's for ~470
+    companies = depreciation without acquired-intangible amortization
+    (method step 3 handles that amortization apart); debt gaps = operating
+    leases (not debt by design under US GAAP), finance arms, dealers' floor
+    plan; semiannual reporters (RIO, BUD, IHG, GFI) are doubled in EODHD's
+    4-"quarter" sum; YPF in ARS at EODHD; Amer Sports' debt really fell to
+    $75M (notes repaid with an equity offering).
+    OPEN (method, user to decide): US GAAP capitalized software / intangible
+    purchases (PaymentsToDevelopSoftware...) are not collected, while IFRS
+    intangible purchases are in capex -> capex too low for software /
+    service companies (Western Union $44M vs ~$159M); 238 US GAAP companies
+    have capex > 25% below EODHD's (only 4 of them "cheap").
+    Consistency (method part 8.3), values saved 2026-12-08 vs 2026-12-13,
+    same report period: 31 of 3,017 values moved > 30%, most "too_hard"
+    with small values; the others from the DCF's starting growth = Yahoo
+    analysts' NEXT-year revenue growth ("+1y") alone (PAAS 25% -> 4.9%,
+    IDCC +13% -> -5%, TRMD +9% -> -5%, ASR 16% -> 23%): one year of a few
+    analysts' numbers moves the value by 40-50%. OPEN (method, user to
+    decide): start from the two-year consensus growth (this year + next
+    year, as a yearly rate) to damp the jumps.
