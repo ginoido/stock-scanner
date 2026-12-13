@@ -156,7 +156,11 @@ lease_liabilities:
 capex_intangibles:
   kind: flow
   unit: money
-  concepts: [ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities, ifrs-full:PurchaseOfIntangibleAssets]
+  # v4.4 (2026-12-13): US GAAP capitalized software too (Western Union);
+  # not other intangible purchases (licences, spectrum, research assets)
+  pick: largest
+  concepts: [ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities, ifrs-full:PurchaseOfIntangibleAssets,
+             us-gaap:PaymentsToDevelopSoftware, us-gaap:PaymentsForSoftware, us-gaap:PaymentsToAcquireSoftware]
 depreciation_amortization:
   kind: flow
   unit: money

@@ -253,3 +253,16 @@ def test_prices_daily_split_by_year(tmp_path, monkeypatch):
     got = store.load_table("prices_daily")
     assert got[["ticker", "close"]].values.tolist() == [["A", 3.0], ["A", 2.0], ["B", 1.0], ["B", 4.0]]
     assert store.load_table("prices_daily", columns=["ticker", "close"]).shape == (4, 2)
+
+
+def test_consensus_growth_over_two_years(monkeypatch):
+    import pandas as pd
+    from scanner import analysis, store
+    est = pd.DataFrame({"ticker": ["A", "A", "B"], "period": ["0y", "+1y", "+1y"],
+                        "avg": [110.0, 121.0, 50.0], "yearAgoRevenue": [100.0, 110.0, 40.0],
+                        "growth": [0.10, 0.10, 0.25], "numberOfAnalysts": [5, 5, 4]})
+    monkeypatch.setattr(store, "has_table", lambda t: True)
+    monkeypatch.setattr(store, "load_table", lambda t, columns=None: est[columns] if columns else est)
+    s = analysis.add_consensus(pd.DataFrame({"ticker": ["A", "B"]}))
+    assert abs(s.loc[0, "consensus_revenue_growth"] - 0.10) < 1e-9   # (121 / 100) ** 0.5 - 1
+    assert s.loc[1, "consensus_revenue_growth"] == 0.25               # no '0y': next year alone

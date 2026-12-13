@@ -377,16 +377,27 @@ def add_kpis(snap: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_consensus(snap: pd.DataFrame) -> pd.DataFrame:
-    """Analysts' revenue growth for the next fiscal year (Yahoo '+1y') and
-    the number of analysts, used as the DCF's starting growth."""
+    """Analysts' revenue growth, used as the DCF's starting growth: the
+    yearly rate from the last completed fiscal year (Yahoo '0y'
+    yearAgoRevenue) to next year's estimate ('+1y' avg), i.e. this year and
+    next year together; '+1y' growth alone when '0y' is missing. Number of
+    analysts of '+1y'."""
     snap["consensus_revenue_growth"] = np.nan
     snap["consensus_analysts"] = 0.0
     if not store.has_table("yahoo_revenue_estimate"):
         return snap
-    r = store.load_table("yahoo_revenue_estimate", columns=["ticker", "period", "growth", "numberOfAnalysts"])
-    r = r[r["period"] == "+1y"].drop_duplicates("ticker", keep="last").set_index("ticker")
-    g = pd.to_numeric(r["growth"].replace("nan", np.nan), errors="coerce")
-    n = pd.to_numeric(r["numberOfAnalysts"].replace("nan", np.nan), errors="coerce")
+    r = store.load_table("yahoo_revenue_estimate",
+                         columns=["ticker", "period", "avg", "yearAgoRevenue", "growth", "numberOfAnalysts"])
+    num = lambda x: pd.to_numeric(x.replace("nan", np.nan), errors="coerce")
+    nxt = r[r["period"] == "+1y"].drop_duplicates("ticker", keep="last").set_index("ticker")
+    cur = r[r["period"] == "0y"].drop_duplicates("ticker", keep="last").set_index("ticker")
+    # v4.4 (2026-12-13): yearly growth over two years, from the last
+    # completed year's revenue to next year's estimate, not next year alone
+    # (one year of a few analysts moved values 40-50% in days: PAAS, IDCC)
+    base = num(cur["yearAgoRevenue"]).reindex(nxt.index)
+    two = (num(nxt["avg"]) / base.where(base > 0)) ** 0.5 - 1
+    g = two.where(two.notna() & num(nxt["avg"]).gt(0), num(nxt["growth"]))
+    n = num(nxt["numberOfAnalysts"])
     snap["consensus_revenue_growth"] = snap["ticker"].map(g)
     snap["consensus_analysts"] = snap["ticker"].map(n).fillna(0)
     log.info("Consensus revenue growth for %d companies (>= 3 analysts: %d)",
