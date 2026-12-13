@@ -195,23 +195,29 @@ def drop_tagging_errors(fl: pd.DataFrame) -> pd.DataFrame:
         log.info("Full-year values from 10-Qs dropped (annual report has the period): %d", int(drop.sum()))
     fl = fl[~drop]
     # More generally, a 10-Q holds its own period and the same period a year
-    # earlier. A value it gives for any other period (H&R Block's Jul-Sep
-    # 2026 10-Q: the quarter's loss -$188M also tagged as Jan-Mar 2026,
-    # where the 10-Q of that quarter said +$848M) does not replace what
-    # another report gives for that period.
+    # earlier. A value it gives for another period that is a COPY of one of
+    # its own-period values (H&R Block's Jul-Sep 2026 10-Q: the quarter's
+    # loss -$188M also tagged as Jan-Mar 2026, where the 10-Q of that
+    # quarter said +$848M) is a tagging error and does not replace what
+    # another report gives. Other values for other periods are kept: they
+    # are mostly restated earlier quarters (6,977 such values differed from
+    # the original report; a first, wider rule dropped them all).
     qf = form.reindex(fl.index).isin(QUARTERLY_FORMS)
     if qf.any():
         filing = ["cik", "form", "filed"]
-        rep_end = fl[qf].groupby(filing, observed=True)["end"].transform("max")
-        e = fl.loc[qf, "end"]
+        q = fl[qf]
+        rep_end = q.groupby(filing, observed=True)["end"].transform("max")
         tol = pd.Timedelta(days=20)
-        own = ((e - rep_end).abs() <= tol) | ((e - (rep_end - pd.DateOffset(years=1))).abs() <= tol)
-        odd = pd.Series(False, index=fl.index)
-        odd.loc[own.index] = ~own
+        own = ((q["end"] - rep_end).abs() <= tol) | \
+            ((q["end"] - (rep_end - pd.DateOffset(years=1))).abs() <= tol)
+        fc = filing + ["concept"]
+        own_vals = q[own][fc + ["val"]].drop_duplicates().assign(_copy=True)
+        odd = q[~own].reset_index().merge(own_vals, on=fc + ["val"], how="inner")["index"]
+        odd = pd.Series(fl.index.isin(odd), index=fl.index)
         n_ok = (~odd).groupby([fl[k] for k in key], observed=True).transform("sum")
         bad = odd & (n_ok > 0)
         if bad.any():
-            log.info("10-Q values for periods not their own dropped (another report has them): %d",
+            log.info("10-Q copies of own-period values tagged to another period dropped: %d",
                      int(bad.sum()))
             fl = fl[~bad]
     # A "quarter" equal to the full year ending the same day, when the same
