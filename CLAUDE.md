@@ -12,6 +12,8 @@ commit whenever a rule changes in the code.
 word for word in `docs/archive/claude_md_full_2026-12-07.md` (stages 1-3)
 and `docs/archive/claude_md_full_2026-12-13.md` (adds the stage 5 build
 log) — read them when you need the background of a module or a past decision.
+**Valuation walkthrough in progress** (example companies, open questions,
+the loosening proposal): `docs/valuation_walkthrough_he.md`.
 **Control checklist** (every judgment call to verify in the control step):
 `docs/control_checklist.md` — add to it whenever such a choice is made.
 
@@ -33,7 +35,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
-| 6 | **הצעד הבא (המשתמש, 14 בדצמבר):** בדיקה מקיפה של כל הלוגיקה של השווי, ודיון אם להקל קצת את החוקים של באפט. הבקרה הקבועה מול EODHD (`check-eodhd`) נבנתה ב-14 בדצמבר | עכשיו | לפתוח בזה |
+| 6 | **הצעד הבא (המשתמש, 14 בדצמבר):** בדיקה מקיפה של כל הלוגיקה של השווי, ודיון אם להקל קצת את החוקים של באפט. התחלנו: `docs/valuation_walkthrough_he.md` (8 חברות, 5 נקודות לבדיקה, והצעה להפריד בין שווי למרווח ביטחון, עוד לא אושרה). הבקרה הקבועה מול EODHD (`check-eodhd`) נבנתה ב-14 בדצמבר | בשיחה הבאה | לפתוח בזה |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
 | 8 | **שלבים 6-9:** 6 שקלול ועמוד "מניות חמות"; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
 | 9 | **מגבלות ידועות (לא תקלות):** המודל קשוח בכוונה (שווי חציוני כ-30% מתחת למחיר); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT; שלוש חברות בלי סך מאזן (WPP, RTO, CNK; ראו Open issues) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
