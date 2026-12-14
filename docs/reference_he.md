@@ -43,6 +43,7 @@
 **בדיקה על העבר ומחקרים** (בקרה בלבד):
 `backtest <prices|map|sec|sec-missing|fundamentals|splits|panel|run|calibrate|eodhd-ciks|manual-ciks|selection-tables>`,
 `threshold-check`, `overpriced-study`, `equity-income`.
+`check-eodhd [rebuild]` = **בקרה קבועה:** משווה את הדוחות שלנו לנתונים של EODHD (אותה חברה, אותה תקופה, אותו מטבע, מ-2019). רצה בכל `daily` ובכל `all`, בערך חצי דקה. מתריעה כשהדיוק יורד, או כשמניה "זולה" רחוקה מ-EODHD בהכנסות, ברווח או בתזרים. הדוח נשמר ב-`data/raw/checks/eodhd_compare.json`, והפערים בטבלה `check_eodhd`. פער שנבדק ונמצא תקין נרשם ב-`config/eodhd_check_accepted.csv`, ולא מתריעים עליו שוב.
 `backtest reach` = ציון השווי (הסיכוי להגיע לשווי): חישוב מחדש של היעדים, המודלים, והסיכויים של היום.
 
 **בתשלום (Claude), רק באישור:**

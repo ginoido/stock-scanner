@@ -569,3 +569,38 @@ this list in the same session whenever such a choice is made.
     51.7% / 51.4%, too_hard 48.5% / 48.0%. Today vs before v4.4: 84 values
     up > 20%, 47 down; cheap 105 (new ATAT, CEPU, EVR, FMS, OMC, PBR; out
     APTV, CENTA, CNM, NOMD, REZI, YALA).
+40. STANDING EODHD CHECK (2026-12-14, user: make the comparison permanent):
+    `scanner/eodhd_check.py`, `python -m scanner check-eodhd`, in `daily`
+    after analyze and at the end of `all`. EODHD quarters are parsed once
+    into `eodhd_quarters` (521,680 quarters, 7,529 companies); every run
+    compares `fundamentals_pit` with EODHD for the same CIK, period end and
+    currency since 2019 (TTM = 4 consecutive quarters within 250-380 days).
+    First run: revenue within 5% in 90.3% of 52,742 periods, operating
+    income 83.0%, net income 93.9%, operating cash flow 94.5%, capex 70.7%
+    (definitions, item 39), equity 94.5%, cash 91.2%. Alerts: an item's
+    share within 5% falls > 1 point vs the last report; a "cheap" stock off
+    > 25% in revenue / net income / operating cash flow (banks / BDCs left
+    out: not comparable, not used). Reviewed gaps go into
+    `config/eodhd_check_accepted.csv` (EODHD errors: EEFT, AIG, SOLV, JAZZ,
+    ICLR; definitions: OMC, ESRT, ASR). Judgment: thresholds 5% / 25% and
+    "material" = gap > 2% of revenue. After the EODHD subscription ends no
+    new quarters arrive: the check keeps guarding the history.
+    FOUND AND FIXED on the first run:
+    (a) Hamilton (HG, "cheap"): profit = ProfitLoss including the
+    REDEEMABLE minority (Two Sigma fund investors, $147M of $228M in Q3
+    2026); the company's own share is tagged
+    NetIncomeLossIncludingPortionAttributableToNonredeemableNoncontrollingInterest
+    -> added to net_income before ProfitLoss.
+    (b) Camden (CPT) and other lessors without a "Revenues" total: revenue
+    = contract revenue only ($15M vs lease income $1.5B) -> us-gaap:
+    OperatingLeaseLeaseIncome added last to revenue (counts only when the
+    first concept is partial, `first_unless_partial`).
+    (c) Facts for a period ending after their own filing (future
+    amortization schedules) made phantom "latest" periods in 2027-2034:
+    CleanSpark, Legacy Housing, BayCom got no value -> dropped in
+    `build_fundamentals`.
+    NOT fixed, written down: Cinemark (CNK) tags its balance sheet only
+    with the LegalEntityAxis (two filers in one report), so companyfacts has
+    no assets / equity after 2022; WPP / RTO (IFRS) give no total assets.
+    Fix: read them from the XBRL instance with the parent's member.
+

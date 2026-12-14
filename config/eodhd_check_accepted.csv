@@ -1,0 +1,10 @@
+ticker,item,reason
+EEFT,ttm_operating_cash_flow,"EODHD error: its Q2 2026 is the half-year total (26M); ours derives Q2 = H1 - Q1 = 148M"
+ASR,ttm_operating_cash_flow,"EODHD mixes MXN and USD quarters; ours is from the 20-F / 6-K in MXN"
+AIG,ttm_net_income,"EODHD wrong (735M); ours = NetIncomeLossAvailableToCommonStockholdersBasic, 3.29B TTM"
+OMC,ttm_operating_income,"EODHD leaves out the Interpublic merger charges; ours is GAAP and the charges are added back as special charges"
+SOLV,ttm_operating_income,"EODHD moved the gain on the purification business sale to another quarter"
+JAZZ,ttm_operating_income,"EODHD Q4 2025 = 909M (derived from another full year); ours 255M from the 10-K"
+ICLR,ttm_operating_income,"EODHD leaves out restructuring; ours GAAP with special charges added back"
+ICLR,ttm_net_income,"EODHD Q4 2025 -110M vs 10-K-derived 149M"
+ESRT,ttm_operating_income,"Impairment in Q2 2026: ours GAAP, added back as special charges; EODHD excludes it"

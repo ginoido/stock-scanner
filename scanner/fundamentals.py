@@ -461,6 +461,15 @@ def build_fundamentals(facts: pd.DataFrame | None = None, save: bool = True):
     f["currency"] = f["cik"].map(currency)
     f = convert_switched_currency(f, currency)
     f = _select_units(f.dropna(subset=["val", "end", "filed"]))
+    # A period cannot end after the report that gives it (2026-12-14, EODHD
+    # check): future amortization schedules tagged as periods made phantom
+    # "latest" periods in 2027-2034 (CleanSpark, Legacy Housing, BayCom),
+    # and those companies got no value
+    future = pd.to_datetime(f["end"]) > pd.to_datetime(f["filed"]) + pd.Timedelta(days=31)
+    if future.any():
+        log.info("Facts for a period ending after their filing dropped: %d (%d companies)",
+                 int(future.sum()), f.loc[future, "cik"].nunique())
+        f = f[~future]
     log.info("Facts used: %d rows, %d companies", len(f), f["cik"].nunique())
 
     foreign = set(f.loc[f["form"].astype(str).isin(["6-K", "6-K/A", "20-F", "40-F"]), "cik"].unique())

@@ -372,6 +372,15 @@ def cmd_archive(args):
         print("\n".join(cloud.archive_list()))
 
 
+def cmd_check_eodhd(args):
+    """Standing control: our statements vs EODHD's (same company, period,
+    currency); `check-eodhd rebuild` re-parses the raw EODHD files."""
+    from . import eodhd_check
+    if args.action == "rebuild":
+        eodhd_check.quarters(rebuild=True)
+    eodhd_check.run()
+
+
 def cmd_status(args):
     from .settings import CLEAN_DIR
     for path in sorted(CLEAN_DIR.glob("*.parquet")):
@@ -381,14 +390,14 @@ def cmd_status(args):
 
 
 STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-da", "prices", "macro", "fdic", "short-interest",
-         "insider", "13f", "trials", "yahoo", "eodhd-interim", "fundamentals", "analyze"]
+         "insider", "13f", "trials", "yahoo", "eodhd-interim", "fundamentals", "analyze", "check-eodhd"]
 COMMANDS = {
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,
     "insider": cmd_insider, "13f": cmd_13f, "short-interest": cmd_short_interest,
     "macro": cmd_macro, "fdic": cmd_fdic, "trials": cmd_trials, "status": cmd_status,
-    "fundamentals": cmd_fundamentals, "analyze": cmd_analyze,
+    "fundamentals": cmd_fundamentals, "analyze": cmd_analyze, "check-eodhd": cmd_check_eodhd,
     "extract-test": cmd_extract_test, "extract-debt": cmd_extract_debt,
     "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim, "eodhd-interim": cmd_eodhd_interim, "threshold-check": cmd_threshold_check, "overpriced-study": cmd_overpriced_study, "macro-study": cmd_macro_study, "macro-board": cmd_macro_board, "news": cmd_news, "news-claude": cmd_news_claude, "news-themes": cmd_news_themes, "news-contracts": cmd_news_contracts, "news-gdelt": cmd_news_gdelt,
     "snapshot": cmd_snapshot, "restore": cmd_restore,

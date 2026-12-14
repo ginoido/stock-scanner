@@ -337,6 +337,7 @@ def run(push: bool = True) -> None:
     step("yahoo", lambda: update_yahoo(changed))
     step("fundamentals", lambda: cli.COMMANDS["fundamentals"](Args()))
     step("analyze", lambda: cli.COMMANDS["analyze"](Args()))
+    step("check-eodhd", lambda: cli.COMMANDS["check-eodhd"](Args()))   # standing control
     # stage 5a macro: calendar of the last 40 days + next 45, study, board / page / score
     step("macro-econ", lambda: __import__("scanner.eodhd_extra", fromlist=["econ"]).econ(
         start=(pd.Timestamp.today().normalize() - pd.Timedelta(days=40)).strftime("%Y-%m-%d"), merge=True))
