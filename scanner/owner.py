@@ -571,14 +571,15 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
     r_hist = col(s, "ronic_5y").fillna(col(s, "roic_3y"))
     r_long = col(s, "ronic_long")
     gap = col(s, "maint_gap_ratio").fillna(0).clip(lower=0)
-    gap_total = pd.concat([gap, col(s, "capex_gap_ratio").fillna(gap)], axis=1).max(axis=1)
     q25 = col(s, "op_margin_q25_10y").fillna(m_norm * 0.8)
     q75 = col(s, "op_margin_q75_10y").fillna(m_norm * 1.15)
     cases = {
-        # step 8: bad = half the growth, bottom-quartile margins, all capex
-        # as maintenance, WACC + 1%, new capital earns only its cost
+        # step 8: bad = half the growth, bottom-quartile margins, WACC + 1%,
+        # new capital earns only its cost. Maintenance as in the base (v4.5):
+        # counting all capex as maintenance AND paying for growth again
+        # (growth / RONIC) charged the same money twice (MSFT bad 93% below base)
         "low": dict(g0=g0.where(g0 <= 0, g0 / 2), m=pd.concat([q25, m_norm], axis=1).min(axis=1),
-                    gap=gap_total, dw=0.01, ronic="wacc"),
+                    gap=gap, dw=0.01, ronic="wacc"),
         "base": dict(g0=g0, m=m_norm, gap=gap, dw=0.0, ronic="base"),
         # good = +2% growth, top-quartile margins, WACC - 0.5%
         "high": dict(g0=g0 + 0.02, m=pd.concat([q75, m_norm], axis=1).max(axis=1),
