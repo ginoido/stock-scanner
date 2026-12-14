@@ -35,6 +35,10 @@ FACT_COLUMNS = ["cik", "taxonomy", "concept", "unit", "val", "start", "end", "fp
 # report is not treated as known on the report date (strict point-in-time).
 PIT_GRACE_DAYS = 10
 PARTIAL_SHARE = 0.70   # `pick: first_unless_partial`: first < 70% of another = partial
+# concepts that count only next to another concept of the same item and
+# period (2026-12-14: lessors' lease income replaces partial contract
+# revenue - Camden - but alone it made bank / utility "revenue" a sliver)
+SECONDARY_ONLY = {"OperatingLeaseLeaseIncome"}
 # current debt lines: when a report gives one of them, the other is not
 # taken from an older report (long-term debt is carried: T-Mobile and Con
 # Edison tag it only in the annual report)
@@ -132,6 +136,15 @@ def _versions(df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
         # rank concepts by their (first published) value, largest first
         first_val = df.sort_values("filed").groupby(by + ["concept"])["val"].transform("first")
         df = df.assign(priority=df["priority"].where(~largest, -first_val.abs()))
+    if "concept" in df and df["concept"].astype(str).isin(SECONDARY_ONLY).any():
+        # a part of revenue that may only replace a smaller first concept,
+        # never stand alone (banks' and utilities' lease income is a sliver)
+        sec_ = df["concept"].astype(str).isin(SECONDARY_ONLY)
+        others = df.assign(_o=~sec_).groupby(by)["_o"].transform("any")
+        # and never a value 10x the company's usual one for that concept
+        # (Investar: lease income "$85B" for one quarter, ~$0.1M otherwise)
+        med = df["val"].abs().where(sec_).groupby([df["cik"], df["concept"].astype(str)]).transform("median")
+        df = df[~sec_ | (others & (df["val"].abs() <= 10 * med))]
     if "pick" in df and (df["pick"] == "first_unless_partial").any():
         # 2026-12-07 (revenue): the first concept, unless another concept of
         # the same period is much larger - then the first one holds only a

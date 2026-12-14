@@ -33,10 +33,10 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
-| 6 | **השוואה ל-EODHD כפקודה קבועה** (היום סקריפט חד-פעמי מהבקרה) | כשנוח | - |
+| 6 | **הצעד הבא (המשתמש, 14 בדצמבר):** בדיקה מקיפה של כל הלוגיקה של השווי, ודיון אם להקל קצת את החוקים של באפט. הבקרה הקבועה מול EODHD (`check-eodhd`) נבנתה ב-14 בדצמבר | עכשיו | לפתוח בזה |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
 | 8 | **שלבים 6-9:** 6 שקלול ועמוד "מניות חמות"; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
-| 9 | **מגבלות ידועות (לא תקלות):** המודל קשוח בכוונה (שווי חציוני כ-30% מתחת למחיר); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT; ארבע חברות בלי סך התחייבויות (WPP, CLSK, RTO, CNK) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
+| 9 | **מגבלות ידועות (לא תקלות):** המודל קשוח בכוונה (שווי חציוני כ-30% מתחת למחיר); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT; שלוש חברות בלי סך מאזן (WPP, RTO, CNK; ראו Open issues) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
 
 ## Working with the user (rules — do not break them)
 - Reply in **Hebrew only** — every message, including short progress notes
@@ -87,7 +87,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (118 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (121 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -196,7 +196,8 @@ python -m pytest -q
   EDGAR daily index since the last run; XBRL instances only for new
   filings; Yahoo 1/5 of the list per weekday + earnings window + new
   names; paid Claude steps on new filings (`claude_daily.py`, guard: day
-  $0.50 / month $4.00 estimated x2); then fundamentals, analyze, macro
+  $0.50 / month $4.00 estimated x2); then fundamentals, analyze,
+  check-eodhd (standing control), macro
   (econ calendar, macro-study, macro-board), news (news, news-claude if on,
   fedreg, contracts weekly, gdelt, contract news, news-themes), push. The
   full `all` should still run about monthly.
@@ -228,8 +229,15 @@ python -m pytest -q
    own numbers) -> next year's estimate, over 2 - f years
    (`analysis.add_consensus`; measuring from the last completed year
    counted this year twice: fixed the same day).
-   Today (2026-12-13, v4.4): valued 2,489 of 3,078; cheap 105,
-   fair 956, expensive 706, too_hard 722, no_value 589. "expensive" = information only
+   STANDING EODHD CHECK 2026-12-14 (`eodhd_check.py`, `check-eodhd`, in
+   `daily` and `all`; item 40): same CIK / period / currency since 2019;
+   alerts when an item's share within 5% falls > 1 point or a "cheap"
+   stock is off; reviewed gaps in `config/eodhd_check_accepted.csv`. Its
+   first run fixed: redeemable-minority profit (HG), lessors' revenue
+   (CPT; `fundamentals.SECONDARY_ONLY`), facts for periods ending after
+   their filing (CLSK, LEGH, BCML).
+   Today (2026-12-14, v4.4): valued 2,491 of 3,078; cheap 104,
+   fair 960, expensive 705, too_hard 722, no_value 587. "expensive" = information only
    (`decision.actionable` = cheap only). Equity REITs get no "cheap" call
    until occupancy / refinancing data exist.
 3. **Backtest + probabilities — done** (`backtest.py`; monthly 2010-2026
@@ -330,6 +338,10 @@ python -m pytest -q
 ## Open issues / known limitations (each: what it is -> what would fix it)
 - 11 stale foreign filers -> see table row 5.
 - 12 non-financial companies without D&A -> table row 7 (paid read).
+- No total assets: Cinemark (balance sheet tagged only with the
+  LegalEntityAxis, two filers in one report), WPP, RTO (IFRS) -> read
+  them from the XBRL instance with the parent's member. None is "cheap".
+  CleanSpark's revenue reads 0 (no value anyway: losses).
 - Honda / Stellantis: SOLVED 2026-12-13, the split is printed in the 20-F
   (`config/captive_manual.csv`, hand-checked with sources); Honda now valued,
   Stellantis still no value (2025 losses).

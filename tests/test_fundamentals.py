@@ -116,3 +116,28 @@ def test_10q_value_for_a_period_not_its_own_is_ignored():
     pit, latest = build_fundamentals(pd.DataFrame(rows), save=False)
     q = latest.set_index("period_end")
     assert q.loc["2026-03-31", "q_net_income"] == 848
+
+
+def test_lease_income_only_beside_another_revenue_concept():
+    import pandas as pd
+    from scanner import fundamentals as F
+    def rows(cik, concept, val, pri, end="2026-09-30"):
+        return {"cik": cik, "item": "revenue", "concept": concept, "start": pd.Timestamp("2026-07-01"),
+                "end": pd.Timestamp(end), "val": val, "priority": pri, "pick": "first_unless_partial",
+                "filed": pd.Timestamp("2026-11-01"), "form": "10-Q", "fp": "Q3"}
+    df = pd.DataFrame([
+        rows(1, "RevenueFromContractWithCustomerExcludingAssessedTax", 4e6, 1),   # lessor: lease income wins
+        rows(1, "OperatingLeaseLeaseIncome", 380e6, 9),
+        rows(2, "OperatingLeaseLeaseIncome", 1e5, 9),                            # bank: lease income alone
+        rows(3, "RevenueFromContractWithCustomerExcludingAssessedTax", 2e6, 1),  # typo: $85B one quarter
+        rows(3, "OperatingLeaseLeaseIncome", 85e9, 9),
+        rows(3, "OperatingLeaseLeaseIncome", 1e5, 9, end="2026-06-30"),
+        rows(3, "OperatingLeaseLeaseIncome", 1e5, 9, end="2026-03-31"),
+    ])
+    df["pick"] = df["pick"].astype("category")
+    out = F._versions(df, ["cik", "item", "start", "end"])
+    got = out.set_index(["cik", "end"])
+    vcol = "val"
+    assert got.loc[(1, pd.Timestamp("2026-09-30")), vcol] == 380e6
+    assert 2 not in out["cik"].values
+    assert got.loc[(3, pd.Timestamp("2026-09-30")), vcol] == 2e6

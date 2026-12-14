@@ -599,6 +599,14 @@ this list in the same session whenever such a choice is made.
     amortization schedules) made phantom "latest" periods in 2027-2034:
     CleanSpark, Legacy Housing, BayCom got no value -> dropped in
     `build_fundamentals`.
+    (b2) Lease income alone made banks' / utilities' "revenue" a sliver
+    (revenue within 5% fell 90.3% -> 89.8%), and Investar's one-quarter typo
+    ($85B) won as "largest" -> `fundamentals.SECONDARY_ONLY`: the concept
+    counts only beside another revenue concept of the same period, and
+    never above 10x the company's median for it. After: 90.3%, off 2,496.
+    Result 2026-12-14: HG cheap -> fair (TTM profit $915M -> $531M), CPT
+    revenue $15M -> $1.55B, LEGH valued (fair), BCML valued (expensive),
+    CLSK no value (losses; its revenue reads 0, open). Cheap 104.
     NOT fixed, written down: Cinemark (CNK) tags its balance sheet only
     with the LegalEntityAxis (two filers in one report), so companyfacts has
     no assets / equity after 2022; WPP / RTO (IFRS) give no total assets.
