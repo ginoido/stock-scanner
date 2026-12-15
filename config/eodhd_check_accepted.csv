@@ -8,3 +8,5 @@ JAZZ,ttm_operating_income,"EODHD Q4 2025 = 909M (derived from another full year)
 ICLR,ttm_operating_income,"EODHD leaves out restructuring; ours GAAP with special charges added back"
 ICLR,ttm_net_income,"EODHD Q4 2025 -110M vs 10-K-derived 149M"
 ESRT,ttm_operating_income,"Impairment in Q2 2026: ours GAAP, added back as special charges; EODHD excludes it"
+GLP,ttm_revenue,"Yahoo (2026-12-15): no TotalRevenue, its OperatingRevenue is one line (~2.2-3.1B a quarter); ours 23.4B matches the 10-Q"
+ABEV,ttm_revenue,"Yahoo (2026-12-15): OperatingRevenue is gross revenue before sales taxes; ours is the net revenue of the 20-F / 6-K"

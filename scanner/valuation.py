@@ -516,6 +516,8 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         "special_charges_added_back": col(s, "special_added_back").fillna(False).astype(bool),
         # Latest statements from EODHD, not SEC (stale foreign filer, v3.4)
         "statements_from_eodhd": col(s, "statements_from_eodhd").fillna(False).astype(bool),
+        # Latest statements from Yahoo (stale foreign filer, after EODHD; 2026-12-15)
+        "statements_from_yahoo": col(s, "statements_from_yahoo").fillna(False).astype(bool),
         # Acquired in-process R&D above the usual level added back (v3.4)
         "acquired_rd_added_back": col(s, "ipr_added_back").fillna(0) > 0,
         # Interest expense fell > 80% with stable debt: last year's used

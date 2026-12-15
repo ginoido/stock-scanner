@@ -571,6 +571,9 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     if store.has_table("sec_facts_eodhd"):   # eodhd_interim.py: newest period from EODHD
         e = store.load_table("sec_facts_eodhd", columns=["cik", "end"]).groupby("cik")["end"].max()
         snap["statements_from_eodhd"] = snap["period_end"].eq(snap["cik"].map(e))
+    if store.has_table("sec_facts_yahoo"):   # yahoo_statements.py: newest period from Yahoo
+        y = store.load_table("sec_facts_yahoo", columns=["cik", "end"]).groupby("cik")["end"].max()
+        snap["statements_from_yahoo"] = snap["period_end"].eq(snap["cik"].map(y))
     snap = add_back_special_charges(snap)
     snap = add_oil_reserves(snap, as_of)
     snap = captive.adjust_snapshot(snap)   # finance arms valued apart
@@ -640,6 +643,8 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     # stage 3: calibrated chance that the cheap / expensive call is right
     from . import backtest
     snap = backtest.probabilities(snap, save=False)
+    from . import analogs   # similar past situations: chance, time and why (2026-12-15)
+    snap = analogs.apply(snap, save=False)
     log.info("Valued %d of %d companies (rf %.2f%%, ERP %.2f%%)",
              snap["fair_value_base"].notna().sum(), len(snap), rf * 100, erp * 100)
     if save:

@@ -133,20 +133,41 @@ def _stale() -> pd.DataFrame:
     return d[(as_of - d["period_end"]).dt.days > STALE_DAYS].reset_index(drop=True)
 
 
-def build() -> pd.DataFrame:
+SOURCES = {   # source -> (facts table, checks table, form)
+    "eodhd": ("sec_facts_eodhd", "eodhd_interim_checks", "EODHD"),
+    "yahoo": ("sec_facts_yahoo", "yahoo_interim_checks", "YAHOO"),
+}
+
+
+def build(source: str = "eodhd") -> pd.DataFrame:
+    """source "eodhd": the frozen download (2026-12-02); source "yahoo":
+    yahoo_statements.py (free, refreshed by `daily`), only for periods newer
+    than both the SEC and the EODHD facts (2026-12-15)."""
     from . import eodhd_extra, fx
     from .interim import _concepts, sanity, CURRENCY_ALIASES
+    table, check_table, form = SOURCES[source]
     stale = _stale()
     if not len(stale):
         log.info("No stale foreign filers")
         return pd.DataFrame()
-    gen = store.load_table("eodhd_general", columns=["code", "cik", "exchange", "fiscalyearend"])
-    gen = gen[gen["cik"].isin(stale["cik"])]
-    # one EODHD code per CIK: prefer the US listing
-    gen = gen.assign(_us=gen["exchange"].isin(["NYSE", "NASDAQ", "NYSE MKT", "NYSE ARCA", "BATS", "US"])) \
-        .sort_values("_us").groupby("cik").tail(1)
-    code_cik = dict(zip(gen["code"].astype(str), gen["cik"].astype(int)))
-    raw = {c: d for c, d in eodhd_extra.iter_raw() if c in code_cik}
+    if source == "eodhd":
+        gen = store.load_table("eodhd_general", columns=["code", "cik", "exchange", "fiscalyearend"])
+        gen = gen[gen["cik"].isin(stale["cik"])]
+        # one EODHD code per CIK: prefer the US listing
+        gen = gen.assign(_us=gen["exchange"].isin(["NYSE", "NASDAQ", "NYSE MKT", "NYSE ARCA", "BATS", "US"])) \
+            .sort_values("_us").groupby("cik").tail(1)
+        code_cik = dict(zip(gen["code"].astype(str), gen["cik"].astype(int)))
+        raw = {c: d for c, d in eodhd_extra.iter_raw() if c in code_cik}
+    else:
+        from . import yahoo_statements as ys
+        code_cik = dict(zip(stale["ticker"].astype(str), stale["cik"].astype(int)))
+        y = store.load_table(ys.TABLE) if store.has_table(ys.TABLE) else pd.DataFrame(columns=["ticker"])
+        cur = ys.currencies()
+        raw = {tk: {"Financials": ys.as_eodhd(g, cur.get(tk))} for tk, g in y[y["ticker"].isin(code_cik)].groupby("ticker")}
+        if store.has_table("sec_facts_eodhd"):   # newer than the EODHD facts too
+            e_end = store.load_table("sec_facts_eodhd", columns=["cik", "end"]).groupby("cik")["end"].max()
+            stale = stale.assign(period_end=pd.concat(
+                [pd.to_datetime(stale["period_end"]), pd.to_datetime(stale["cik"].map(e_end))], axis=1).max(axis=1))
     concepts = _concepts()
     facts = store.load_table("sec_facts", columns=["cik", "taxonomy"])
     tax_of = facts[facts["taxonomy"].isin(["us-gaap", "ifrs-full"])].groupby("cik")["taxonomy"].agg(
@@ -162,11 +183,13 @@ def build() -> pd.DataFrame:
         data = raw.get(code) if code else None
         stmts = (data or {}).get("Financials") or {}
         if not stmts:
-            checks.append({"cik": r.cik, "ticker": r.ticker, "problem": "no EODHD statements"})
+            checks.append({"cik": r.cik, "ticker": r.ticker, "problem": f"no {form} statements"})
             continue
         cur_e = ((stmts.get("Income_Statement") or {}).get("currency_symbol") or "").upper()
         cur_e = CURRENCY_ALIASES.get(cur_e, cur_e)
         stmt = str(r.currency).upper()
+        if not cur_e and source == "yahoo":   # Yahoo without a financial currency: the statements' own
+            cur_e = stmt
         tax = tax_of.get(r.cik, "ifrs-full")
         ours = pd.Timestamp(r.period_end)
 
@@ -179,7 +202,7 @@ def build() -> pd.DataFrame:
             if k != k:
                 return
             rows.append((r.cik, t, concept, stmt, float(val) * k, start if kind == "flow" else pd.NaT, end,
-                         end.year, fp, "EODHD", filed, f"eodhd:{code}:{end.date()}", None))
+                         end.year, fp, form, filed, f"{source}:{code}:{end.date()}", None))
 
         # 1) full fiscal years newer than ours
         years = [d for d in _periods(stmts, "yearly") if pd.Timestamp(d) > ours]
@@ -229,16 +252,16 @@ def build() -> pd.DataFrame:
                 checks.append({"cik": r.cik, "ticker": r.ticker, "period_end": end,
                                "problem": "interim periods do not cover the year to date"})
         elif len(rows) == n_before:
-            checks.append({"cik": r.cik, "ticker": r.ticker, "problem": "EODHD not newer"})
+            checks.append({"cik": r.cik, "ticker": r.ticker, "problem": f"{form} not newer"})
     out = pd.DataFrame(rows, columns=["cik", "taxonomy", "concept", "unit", "val", "start", "end",
                                       "fy", "fp", "form", "filed", "accn", "frame"])
     for c in ("start", "end", "filed"):
         out[c] = pd.to_datetime(out[c]).astype("datetime64[us]")
-    store.save_table(out, "sec_facts_eodhd")
+    store.save_table(out, table)
     ch = pd.DataFrame(checks)
-    store.save_table(ch, "eodhd_interim_checks")
+    store.save_table(ch, check_table)
     bad = ch[ch["problem"].astype(bool)] if len(ch) else ch
-    log.info("sec_facts_eodhd: %d facts for %d of %d stale foreign filers; not used: %s",
-             len(out), out["cik"].nunique(), len(stale),
+    log.info("%s: %d facts for %d of %d stale foreign filers; not used: %s",
+             table, len(out), out["cik"].nunique(), len(stale),
              bad["problem"].str.split(":").str[0].value_counts().to_dict() if len(bad) else {})
     return out

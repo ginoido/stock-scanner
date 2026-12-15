@@ -38,7 +38,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 ## פתוח לעתיד הקרוב (עודכן 13 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
 | # | מה | מתי לטפל | תזכורת |
 |---|---|---|---|
-| 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו). שימו לב: לוח האירועים הכלכליים (קונצנזוס לעמוד המאקרו) נמצא רק בתוכנית הזאת (נבדק באתר EODHD ב-15 בדצמבר); אחרי הביטול הוא מפסיק להתעדכן. החלטת המשתמש (15 בדצמבר): לא מוותרים על הלוח; מקור חלופי נמצא כשנעבוד על עמוד המאקרו. עוד דברים שמפסיקים להתעדכן: דוחות EODHD ל-35 חברות זרות ישנות, והבקרה מול EODHD (נשארת מול הנתונים השמורים) | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
+| 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו). שימו לב: לוח האירועים הכלכליים (קונצנזוס לעמוד המאקרו) נמצא רק בתוכנית הזאת (נבדק באתר EODHD ב-15 בדצמבר); אחרי הביטול הוא מפסיק להתעדכן. החלטת המשתמש (15 בדצמבר): לא מוותרים על הלוח; מקור חלופי נמצא כשנעבוד על עמוד המאקרו. הדוחות לחברות זרות והבקרה עברו ל-Yahoo (15 בדצמבר), כך שאחרי הביטול רק הלוח הכלכלי חסר | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
 | 2 | **סדר + כל הפתוחים החינמיים (בוצע 13 בדצמבר):** מסמכים, גיבוי R2 (8.2 GB), ריצה יומית מלאה, ענף אחד, אינפלציה נפתרה, ציון "הסיכוי להגיע לשווי" נבנה, נושאים נוקו. לבדוק את גודל R2 שוב | 20 בדצמבר 2026 | `python -m scanner pull usage`; אם מעל 10 GB: לשמור 5 ימים |
 | 3 | **עמוד טכני (שלב 4).** המשתמש יגדיר אותו בדיוק כשנגיע אליו. רעיונות ב-`docs/stage4_plan_he.md` | אחרי עמוד השווי | לשאול את המשתמש |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
@@ -46,7 +46,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 | 6 | **הצעד הבא (15 בדצמבר):** המסמכים סודרו (סיכום חדש, מפה חדשה, ישנים בארכיון). המשתמש יגיד איך ממשיכים. ברירת המחדל: עמוד השווי, השכבה של הסיכוי והזמן להגיע לשווי. העבר נכנס לשקלול הסיכויים לפי חמשת כללי הזהירות (`docs/valuation_method.md` חלק ח), אבל לא מכוון את נוסחת השווי | בשיחה הזאת | לשאול את המשתמש |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
 | 8 | **שלבים 6-9:** 6 עמוד ראשי ושקלול; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
-| 9 | **מגבלות ידועות (לא תקלות):** מאז גרסה 5.0 השווי ניטרלי (חציון שווי / מחיר 70%, השוק במדד באפט 255%); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT; שלוש חברות בלי סך מאזן (WPP, RTO, CNK; ראו Open issues) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
+| 9 | **מגבלות ידועות (לא תקלות):** מאז גרסה 5.0 השווי ניטרלי (חציון שווי / מחיר 70%, השוק במדד באפט 255%); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
 
 ## Working with the user (rules — do not break them)
 - Reply in **Hebrew only** — every message, including short progress notes
@@ -97,7 +97,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (124 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (126 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -128,7 +128,7 @@ is NEUTRAL since v5.0 (best estimate); strictness only in the cheap call.
   preferreds (~3,100 companies). A micro-cap page may come later.
 - Valuation per sector (banks, insurers, REITs, BDCs, utilities, oil,
   cyclicals, pre-revenue biotech each have their own model).
-- Data: SEC (free), Yahoo (free, unofficial), FRED, FINRA, Damodaran, FDIC,
+- Data: SEC (free), Yahoo (free, unofficial; prices, estimates, earnings dates, statements), FRED, FINRA, Damodaran, FDIC,
   ClinicalTrials.gov, EIA (optional key), EODHD (paid).
 - Paid services:
   | Service | Status | Cost |
@@ -239,6 +239,12 @@ python -m pytest -q
    own numbers) -> next year's estimate, over 2 - f years
    (`analysis.add_consensus`; measuring from the last completed year
    counted this year twice: fixed the same day).
+   YAHOO STATEMENTS 2026-12-15 (`yahoo_statements.py`; replaces EODHD
+   Fundamentals after the cancel): `yahoo-statements` (table
+   `yahoo_statements`, ~5 quarters + 4 years, in `daily` for the Yahoo-due
+   tickers + every stale foreign filer), `yahoo-interim` (newest periods of
+   stale foreign filers -> `sec_facts_yahoo`, warning
+   `statements_from_yahoo`), `check-yahoo` (the standing check vs Yahoo).
    STANDING EODHD CHECK 2026-12-14 (`eodhd_check.py`, `check-eodhd`, in
    `daily` and `all`; item 40): same CIK / period / currency since 2019;
    alerts when an item's share within 5% falls > 1 point or a "cheap"
@@ -259,6 +265,17 @@ python -m pytest -q
    51.7% (no edge, so no short calls), too_hard 48.5%; (v4.3:) issuance + asset-growth warning
    45.8% / 43.7%. Probabilities in valuation_latest (`p_beat_median_*`,
    `p_call_right_*`). Old runs `bt_valuations_v*` in the R2 archive.
+   **ANALOGS BUILT 2026-12-15** (`analogs.py`, user: similar past
+   situations, what happened and why; checklist item 43): 150 nearest past
+   cases (gap x2, certainty, valuation, financial state, growth, moat,
+   size, beta; same sector; <= 2 per company) -> `analog_p_reach_6/12/24m`,
+   `analog_months_median`, `analog_why_*` (market, earnings, raise,
+   buyback, contract, acquired, rerating), `analog_main_reason`,
+   `analog_examples`; final chance `p_reach_final_12m / 24m` = average of
+   the reach model and the analogs (best out of sample 2019-2024, most for
+   big gaps). Cases table `bt_analog_cases` (rebuild after every backtest:
+   `analogs build`). Reasons among all cases that reached the value:
+   market / sector 47%, re-rating only 39%, earnings 21%, buyback 8%.
    **Valuation score BUILT 2026-12-13** (`python -m scanner backtest reach`;
    `backtest.reach_targets` + `calibrate_reach`): for stocks below our value,
    `p_reach_value_12m / 24m` = chance the price reaches the fair value,
@@ -358,9 +375,8 @@ python -m pytest -q
   spin-offs (scope-change guard, needs the user's OK as a rule).
 - Data sources and timing: `docs/data_schedule_he.md` (user 2026-12-15:
   the system must know when and where every important data item comes
-  out). Missing: freshness control (expected report date vs arrived),
-  Yahoo statements as the source for foreign filers without interim
-  reports and as the second-source check after the EODHD cancel.
+  out). Missing: freshness control (expected report date vs arrived) ->
+  propose and build on the user's OK.
 - Honda / Stellantis: SOLVED 2026-12-13, the split is printed in the 20-F
   (`config/captive_manual.csv`, hand-checked with sources); Honda now valued,
   Stellantis still no value (2025 losses).

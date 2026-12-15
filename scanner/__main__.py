@@ -231,6 +231,38 @@ def cmd_oil(args):
         oil.build(["oil_test", "oil_all"])
 
 
+def cmd_analogs(args):
+    """Similar past situations: build | test | apply | all (free)."""
+    from . import analogs
+    analogs.run(args.action or "all")
+
+
+def cmd_yahoo_statements(args):
+    """Yahoo financial statements (free): all | stale | TICKER ... (default all)."""
+    from . import store, yahoo_statements as ys
+    a = ([args.action] if getattr(args, "action", None) else []) + list(getattr(args, "rest", None) or [])
+    if not a or a == ["all"]:
+        st = ys.stale_tickers()
+        u = store.load_table("universe", columns=["ticker"])["ticker"].dropna().astype(str).tolist()
+        ys.collect(st + [t for t in u if t not in st])
+    elif a == ["stale"]:
+        ys.collect(ys.stale_tickers())
+    else:
+        ys.collect(a)
+
+
+def cmd_yahoo_interim(args):
+    """Stale foreign filers' newer statements from Yahoo (free; replaces EODHD)."""
+    from . import eodhd_interim
+    eodhd_interim.build(source="yahoo")
+
+
+def cmd_check_yahoo(args):
+    """Standing control of our numbers against Yahoo's recent quarters."""
+    from . import eodhd_check
+    eodhd_check.run(source="yahoo")
+
+
 def cmd_eodhd_interim(args):
     """Stale foreign filers' newer statements from EODHD (free, method v3.4)."""
     from . import eodhd_interim
@@ -396,8 +428,10 @@ def cmd_status(args):
 
 
 STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-da", "prices", "macro", "fdic", "short-interest",
-         "insider", "13f", "trials", "yahoo", "eodhd-interim", "fundamentals", "listed-investments", "analyze", "check-eodhd"]
+         "insider", "13f", "trials", "yahoo", "eodhd-interim", "yahoo-statements", "yahoo-interim", "fundamentals", "listed-investments", "analyze",
+         "check-eodhd", "check-yahoo"]
 COMMANDS = {
+    "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,

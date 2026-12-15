@@ -658,3 +658,26 @@ this list in the same session whenever such a choice is made.
       Threshold 0.75 set by judgment, not fitted. No history in the
       backtest (no past estimates).
     Result: cheap 127 -> 122.
+
+43. ANALOGS + YAHOO STATEMENTS (2026-12-15, user: "check similar past
+    situations ... what made them rise"; "build Yahoo as a source").
+    Judgment calls (set by principle, NOT fitted):
+    - similarity features and weights (`analogs.FEATURES`: gap x2, moat and
+      beta x0.5, others x1), robust z-scores, same sector when >= 3,000
+      past cases, K = 150, at most 2 cases per company.
+    - drivers: market = sector return >= half the stock's; earnings = E or
+      FCF +20%; raise = shares +10%; buyback = shares -5%; contract = DoD
+      awards >= 5% of revenue in the window; window 12 m (24 m when the
+      value was reached after month 12). Drivers are measured from our own
+      backtest rows at the window end (96% of reached cases have one).
+    - final chance = simple average of the reach model and the analogs
+      (no fitted weight). Out of sample 2019-2024 (pool known before 2019):
+      12 m AUC model 0.835 / analogs 0.820 / average 0.835 (best Brier);
+      24 m 0.805 / 0.795 / 0.811; big gaps (>= 50%) 12 m 0.693 / 0.697 /
+      0.713, 24 m 0.648 / 0.696 / 0.700. Analogs overstate big gaps a bit
+      (0.12 vs 0.10 at 12 m), the model understates (0.05): the average is
+      close (0.09). Time to reach: predicted median 4.2 vs actual 4.9 months,
+      Spearman 0.57. Earnings as the reason is under-predicted (13% vs 24%).
+    - Yahoo statements: no filing dates (period end + 60 days, as EODHD);
+      only periods newer than SEC and EODHD; same sanity checks as the
+      Claude 6-K numbers; warning `statements_from_yahoo` (-5 certainty).

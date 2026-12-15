@@ -45,12 +45,16 @@
 `threshold-check`, `overpriced-study`, `equity-income`.
 `check-eodhd [rebuild]` = **בקרה קבועה:** משווה את הדוחות שלנו לנתונים של EODHD (אותה חברה, אותה תקופה, אותו מטבע, מ-2019). רצה בכל `daily` ובכל `all`, בערך חצי דקה. מתריעה כשהדיוק יורד, או כשמניה "זולה" רחוקה מ-EODHD בהכנסות, ברווח או בתזרים. הדוח נשמר ב-`data/raw/checks/eodhd_compare.json`, והפערים בטבלה `check_eodhd`. פער שנבדק ונמצא תקין נרשם ב-`config/eodhd_check_accepted.csv`, ולא מתריעים עליו שוב.
 `backtest reach` = ציון השווי (הסיכוי להגיע לשווי): חישוב מחדש של היעדים, המודלים, והסיכויים של היום.
+`analogs build|test|apply` = **מצבים דומים מהעבר** (`scanner/analogs.py`, חינם): `build` מחשב לכל מקרה בעבר מתחת לשווי (77,626 מקרים) אם וכמה מהר הגיע לשווי, ולמה (טבלה `bt_analog_cases`, דקה). להריץ שוב אחרי כל `backtest`. `test` = בדיקה על 2019-2024 (`data/raw/backtest/report_analogs.json`). `apply` רץ בתוך `analyze`, ומוסיף לכל מניה מתחת לשווי עמודות `analog_*` ו-`p_reach_final_12m / 24m`.
+`yahoo-statements [all|stale|TICKER...]` = דוחות כספיים מ-Yahoo (חינם, בערך 5 רבעונים ו-4 שנים לכל חברה; טבלה `yahoo_statements`). ב-`daily`: אותן מניות של פרטי Yahoo (חמישית מהרשימה ביום, וסביב תאריכי דוחות), ועוד כל החברות הזרות עם דוחות ישנים.
+`yahoo-interim` = דוחות חדשים לחברות זרות בלי דוח ביניים ב-SEC, מ-Yahoo (טבלה `sec_facts_yahoo`, אזהרה `statements_from_yahoo`). מחליף את EODHD אחרי הביטול.
+`check-yahoo` = הבקרה הקבועה מול Yahoo, מקור שני במקום EODHD (`data/raw/checks/yahoo_compare.json`, טבלה `check_yahoo`). רצה ב-`daily`.
 
 **בתשלום (Claude), רק באישור:**
 `extract-debt`, `captive`, `oil`, `interim`, `kpi`, `contingent`, `claude-daily [dry]`, `news-claude`.
 אחרי כל ריצה בתשלום: `snapshot`, ואז commit ל-`snapshots/`.
 
-**בדיקות קוד:** `python -m pytest -q` (124 בדיקות).
+**בדיקות קוד:** `python -m pytest -q` (126 בדיקות).
 
 ## טבלאות עיקריות (`data/clean/`)
 | נושא | טבלאות |

@@ -39,6 +39,7 @@ log = logging.getLogger(__name__)
 
 RAW_GLOB = str(RAW_DIR / "eodhd" / "fundamentals" / "part_*.jsonl.gz")
 REPORT = RAW_DIR / "checks" / "eodhd_compare.json"
+REPORT_YAHOO = RAW_DIR / "checks" / "yahoo_compare.json"
 SINCE = "2019-01-01"
 # ours -> EODHD (flows are trailing 12 months, summed from 4 quarters)
 FLOWS = {"ttm_revenue": ("Income_Statement", "totalRevenue"),
@@ -151,10 +152,17 @@ def compare(ours: pd.DataFrame, theirs: pd.DataFrame) -> tuple[pd.DataFrame, pd.
     return pd.DataFrame(stats), off
 
 
-def run() -> dict:
-    q = quarters()
+def run(source: str = "eodhd") -> dict:
+    """source "yahoo" (2026-12-15): the same check against Yahoo's recent
+    quarters (yahoo_statements.py), the second source after EODHD ends.
+    Yahoo has ~5 quarters, so it guards the newest periods; EODHD the history."""
+    if source == "yahoo":
+        from . import yahoo_statements
+        q, label, report_path, table = yahoo_statements.quarters(), "Yahoo", REPORT_YAHOO, "check_yahoo"
+    else:
+        q, label, report_path, table = quarters(), "EODHD", REPORT, "check_eodhd"
     if q.empty:
-        log.warning("EODHD check: no EODHD fundamentals on disk (data/raw/eodhd/fundamentals)")
+        log.warning("%s check: no statements on disk", label)
         return {}
     cols = ["cik", "period_end", "currency"] + list(FLOWS) + list(STOCKS)
     f = store.load_table("fundamentals_pit", columns=cols)
@@ -167,7 +175,7 @@ def run() -> dict:
     latest = off.merge(v, on=["cik", "period_end"]) if not off.empty else off
     if not off.empty:
         store.save_table(off.merge(v[["cik", "ticker", "decision", "sector_model"]], on="cik", how="left"),
-                         "check_eodhd")
+                         table)
     if len(latest):
         acc = pd.read_csv(ACCEPTED) if ACCEPTED.exists() else pd.DataFrame(columns=["ticker", "item"])
         done = set(zip(acc["ticker"], acc["item"]))
@@ -178,23 +186,23 @@ def run() -> dict:
     else:
         cheap = latest
 
-    prev = json.loads(REPORT.read_text()) if REPORT.exists() else {}
+    prev = json.loads(report_path.read_text()) if report_path.exists() else {}
     report = {"at": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "since": SINCE,
               "items": stats.to_dict("records"),
               "latest_period_off": int(len(latest)),
               "cheap_off": cheap[["ticker", "item", "ours", "eodhd", "rel"]].round(3).to_dict("records")
               if len(cheap) else []}
     for s in report["items"]:
-        log.info("EODHD check %-24s compared %6d  within 5%% %5.1f%%  off >25%% %d",
+        log.info(label + " check %-24s compared %6d  within 5%% %5.1f%%  off >25%% %d",
                  s["item"], s["compared"], 100 * s["within_5pct"], s["off_25pct"])
     before = {s["item"]: s["within_5pct"] for s in prev.get("items", [])}
     for s in report["items"]:
         if s["item"] in before and s["within_5pct"] < before[s["item"]] - 0.01:
-            log.warning("EODHD check: %s within 5%% fell %.1f%% -> %.1f%% since the last report: "
+            log.warning(label + " check: %s within 5%% fell %.1f%% -> %.1f%% since the last report: "
                         "a change in our pipeline?", s["item"], 100 * before[s["item"]], 100 * s["within_5pct"])
     for r in report["cheap_off"]:
-        log.warning("EODHD check: cheap stock %s, %s ours %.4g vs EODHD %.4g", r["ticker"], r["item"],
+        log.warning(label + " check: cheap stock %s, %s ours %.4g vs theirs %.4g", r["ticker"], r["item"],
                     r["ours"], r["eodhd"])
-    REPORT.parent.mkdir(parents=True, exist_ok=True)
-    REPORT.write_text(json.dumps(report, indent=1, default=str))
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report, indent=1, default=str))
     return report

@@ -297,6 +297,11 @@ def update_yahoo(new_filer_ciks: set[int]) -> None:
     due = yahoo_due(u["ticker"].tolist(), filers, today)
     log.info("Yahoo details: %d of %d tickers due today", len(due), len(u))
     yahoo.collect_details(due, merge=True)
+    # financial statements (2026-12-15, replaces EODHD Fundamentals): the
+    # same tickers (earnings window, new filings, 1/5 of the list) plus
+    # every stale foreign filer, whose newest numbers come only from here
+    from . import yahoo_statements
+    yahoo_statements.collect(list(dict.fromkeys(yahoo_statements.stale_tickers() + list(due))), merge=True)
 
 
 # ---------------------------------------------------------------- run
@@ -335,9 +340,11 @@ def run(push: bool = True) -> None:
     # Paid Claude steps, only on new filings, within a spending budget
     step("claude", lambda: __import__("scanner.claude_daily", fromlist=["run"]).run())
     step("yahoo", lambda: update_yahoo(changed))
+    step("yahoo-interim", lambda: cli.COMMANDS["yahoo-interim"](Args()))
     step("fundamentals", lambda: cli.COMMANDS["fundamentals"](Args()))
     step("analyze", lambda: cli.COMMANDS["analyze"](Args()))
     step("check-eodhd", lambda: cli.COMMANDS["check-eodhd"](Args()))   # standing control
+    step("check-yahoo", lambda: cli.COMMANDS["check-yahoo"](Args()))   # second source after EODHD
     # stage 5a macro: calendar of the last 40 days + next 45, study, board / page / score
     step("macro-econ", lambda: __import__("scanner.eodhd_extra", fromlist=["econ"]).econ(
         start=(pd.Timestamp.today().normalize() - pd.Timedelta(days=40)).strftime("%Y-%m-%d"), merge=True))
