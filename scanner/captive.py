@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 
 from . import store
+from .owner import G_TERM_CAP
 from .settings import CONFIG_DIR
 from .extract import (SCALES, _anthropic, filing_text, r_pages_text, statements_part)
 
@@ -424,7 +425,7 @@ def adjust_snapshot(snap: pd.DataFrame) -> pd.DataFrame:
 
 def finance_arm_value(s: pd.DataFrame, rf: float) -> pd.Series:
     """Finance arm valued like a bank: book equity x (ROE - g) / (ke - g)."""
-    g = min(0.03, rf)
+    g = min(G_TERM_CAP, rf)
     roe = (s["finance_net_income"] / s["finance_equity"]).clip(0, 0.25)
     ke = s["cost_of_equity"].clip(lower=g + 0.02)
     pb = ((roe - g) / (ke - g)).clip(0.5, 2.0)

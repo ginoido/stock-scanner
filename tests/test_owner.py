@@ -67,7 +67,8 @@ def test_structural_margin_only_for_non_cyclicals_with_history():
     up = V.dcf(pd.DataFrame([row]), 0.03)
     assert abs(up["dcf_margin_norm"].iloc[0] - 0.30) < 1e-12
     young = V.dcf(pd.DataFrame([{**row, "history_years": 3.0}]), 0.03)
-    assert abs(young["dcf_margin_norm"].iloc[0] - 0.15) < 1e-12
+    # v5.0: no structural rule, but a margin above normal moves halfway back
+    assert abs(young["dcf_margin_norm"].iloc[0] - 0.225) < 1e-12
     cyc = V.dcf(pd.DataFrame([{**row, "sub_industry": "metals_mining"}]), 0.03)
     assert abs(cyc["dcf_margin_norm"].iloc[0] - 0.15) < 1e-12
 
@@ -214,3 +215,20 @@ def test_moat_backlog_from_rpo_needs_three_lasting_years():
     m = owner.moat(snap, full, pd.Timestamp("2026-06-30"))
     # 1: all of the last 3 years > 1; 2: one of the last 3 below 1; 3: only one year tagged
     assert list(m["moat_points"].str.contains("recurring")) == [True, False, True]
+
+
+def test_v5_long_growth_cap_and_listed_gain():
+    import scanner.valuation as V
+    row = dict(sub_industry="software", sector="Information Technology", ttm_revenue=1000.0,
+               ebit=300.0, op_margin_3y=0.30, op_margin_10y=0.30, tax_norm=0.21,
+               maint_gap_ratio=0.0, capex_gap_ratio=0.0, revenue_cagr_3y=0.10,
+               revenue_growth=0.10, wacc=0.09, total_debt=0.0, cash_and_investments=0.0, minority=0.0)
+    assert abs(V.dcf(pd.DataFrame([row]), 0.05)["dcf_growth_long"].iloc[0] - 0.04) < 1e-12
+    assert abs(V.dcf(pd.DataFrame([row]), 0.035)["dcf_growth_long"].iloc[0] - 0.035) < 1e-12
+    s = pd.DataFrame([{"equity_method_investments_c": 20.0, "listed_investments_quoted": 34.0,
+                       "ttm_operating_income": 80.0, "ttm_revenue": 1000.0, "market_cap": 400.0,
+                       "price": 20.0, "shares_outstanding_bs": 20.0, "total_debt": 0.0, "cash_and_investments": 0.0,
+                       "minority": 0.0, "equity": 100.0, "statement_currency": "USD"}])
+    b = owner.bridge(s).iloc[0]
+    assert abs(b["bridge_listed_gain"] - 14.0 * 0.79) < 1e-9
+    assert abs(b["bridge_investments"] - (20.0 + 14.0 * 0.79)) < 1e-9

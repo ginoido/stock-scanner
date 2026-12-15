@@ -333,6 +333,12 @@ def cmd_equity_income(args):
     equity_income.collect()
 
 
+def cmd_listed_investments(args):
+    """Free: quoted market value of listed equity-method investees (SEC)."""
+    from . import listed_investments
+    listed_investments.collect()
+
+
 def cmd_contingent(args):
     """Claude API: contingent liabilities from the filing notes."""
     from . import contingent
@@ -390,7 +396,7 @@ def cmd_status(args):
 
 
 STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-da", "prices", "macro", "fdic", "short-interest",
-         "insider", "13f", "trials", "yahoo", "eodhd-interim", "fundamentals", "analyze", "check-eodhd"]
+         "insider", "13f", "trials", "yahoo", "eodhd-interim", "fundamentals", "listed-investments", "analyze", "check-eodhd"]
 COMMANDS = {
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
@@ -402,7 +408,7 @@ COMMANDS = {
     "captive": cmd_captive, "oil": cmd_oil, "interim": cmd_interim, "eodhd-interim": cmd_eodhd_interim, "threshold-check": cmd_threshold_check, "overpriced-study": cmd_overpriced_study, "macro-study": cmd_macro_study, "macro-board": cmd_macro_board, "news": cmd_news, "news-claude": cmd_news_claude, "news-themes": cmd_news_themes, "news-contracts": cmd_news_contracts, "news-gdelt": cmd_news_gdelt,
     "snapshot": cmd_snapshot, "restore": cmd_restore,
     "push": cmd_push, "pull": cmd_pull, "archive": cmd_archive, "daily": cmd_daily, "kpi": cmd_kpi, "claude-daily": cmd_claude_daily,
-    "backtest": cmd_backtest, "eodhd": cmd_eodhd, "contingent": cmd_contingent, "equity-income": cmd_equity_income,
+    "backtest": cmd_backtest, "eodhd": cmd_eodhd, "contingent": cmd_contingent, "equity-income": cmd_equity_income, "listed-investments": cmd_listed_investments,
 }
 
 

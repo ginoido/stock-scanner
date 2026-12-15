@@ -122,3 +122,22 @@ def test_history_windows_are_by_date_not_rows():
     assert abs(h.loc[1, "revenue_cagr_3y"].iloc[-1] - 0.10) < 0.002     # was ~ +26%/yr over 12 rows
     assert abs(h.loc[2, "revenue_cagr_3y"].iloc[-1] - 0.10) < 0.002
     assert abs(h.loc[1, "fcff_margin_3y"].iloc[-1] - 0.10) < 1e-9
+
+
+def test_v5_blend_weights_by_type():
+    import numpy as np
+    s = pd.DataFrame([
+        {"sub_industry": "software", "life_stage": 4, "dcf_growth_start": 0.05, "dcf_base": 100.0,
+         "dcf_low": 60.0, "dcf_high": 130.0, "rel_low": 80.0, "rel_base": 120.0, "rel_high": 150.0,
+         "ttm_revenue": 100.0, "tax_norm": 0.2, "dcf_margin_norm": 0.25, "wacc": 0.10,
+         "bridge_net_claims": 0.0, "dilution_ratio": 0.0},
+        {"sub_industry": "software", "life_stage": 2, "dcf_growth_start": 0.20, "dcf_base": 100.0,
+         "dcf_low": 60.0, "dcf_high": 130.0, "rel_low": np.nan, "rel_base": np.nan, "rel_high": np.nan,
+         "ttm_revenue": 100.0, "tax_norm": 0.2, "dcf_margin_norm": 0.25, "wacc": 0.10,
+         "bridge_net_claims": 0.0, "dilution_ratio": 0.0}])
+    b = V.blend(s, pd.Series(True, index=s.index))
+    assert b["value_type"].tolist() == ["stable", "growth"]
+    # stable: 50% DCF 100 + 25% EPV (100 x 25% x 80% / 10% = 200) + 25% peers 120
+    assert abs(b.loc[0, "value_dcf"] - 100) < 1e-9 and abs(b.loc[0, "value_epv"] - 200) < 1e-9
+    # growth without peers: all weight on the DCF (EPV weight is 0)
+    assert abs(b.loc[1, "w_dcf"] - 1.0) < 1e-9

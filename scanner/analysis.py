@@ -570,6 +570,8 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap = add_consensus(snap)
     snap = add_kpis(snap)
     snap = add_contingent(snap, as_of)
+    from . import listed_investments   # v5.0: listed investees at market value
+    snap = listed_investments.add(snap, as_of)
     snap["debt_includes_finance_leases"] = debt_includes_finance_leases(snap)
     snap["pension_tag_combined"] = pension_tag_combined(snap, as_of)
     if store.has_table("equity_income_position"):   # equity_income.py (XBRL calculation tree)

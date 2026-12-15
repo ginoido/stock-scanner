@@ -35,6 +35,7 @@ import pandas as pd
 
 from . import store
 from .metrics import col, safe_div
+from .owner import G_TERM_CAP
 
 # ---- thresholds (judgment calls: CLAUDE.md control checklist item 34)
 REGULATED_MIN = 0.03          # regulatory assets + liabilities / total assets, or ...
@@ -227,7 +228,7 @@ def utility(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     earned = _by_cik(s, roe5)
     allowed = earned.clip(*ALLOWED_ROE)
     g1 = _by_cik(s, ppe_g).clip(*RATE_BASE_GROWTH).fillna(0.0)
-    g_long = min(0.03, rf)
+    g_long = min(G_TERM_CAP, rf)
     b0 = (_common_equity(s) - col(s, "goodwill").fillna(0))
     ke = s["cost_of_equity"] if ke is None else ke
     ok = (b0 > 0) & allowed.notna()
@@ -482,7 +483,7 @@ def lender(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     roe_bad = safe_div(ni_norm - (LOSS_BAD - 1) * (loss_rate * loans).fillna(0) * (1 - TAX)
                        - excess * rf * (1 - TAX), req).clip(*ROE_CLIP)
     roe_bad = roe_bad.where(loss_rate.notna(), roe * 0.85)
-    g_long = min(0.03, rf)
+    g_long = min(G_TERM_CAP, rf)
     ke = s["cost_of_equity"] if ke is None else ke
 
     moat = bank_moat(s, y, ke, loss_rate)
@@ -551,7 +552,7 @@ def insurer(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     eq = _common_equity(s)
     roe = safe_div(ni_norm, eq.where(eq > 0))
     roe = roe.where(pc & (adj != 0), col(s, "roe_3y").fillna(col(s, "roe"))).clip(*ROE_CLIP)
-    g_long = min(0.03, rf)
+    g_long = min(G_TERM_CAP, rf)
     ke = s["cost_of_equity"] if ke is None else ke
 
     moat = col(s, "moat_score").fillna(0)

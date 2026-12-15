@@ -612,3 +612,17 @@ this list in the same session whenever such a choice is made.
     no assets / equity after 2022; WPP / RTO (IFRS) give no total assets.
     Fix: read them from the XBRL instance with the parent's member.
 
+41. METHOD v5.0 NEUTRAL VALUE (2026-12-15, user approved the 7 principles).
+    Judgment calls to verify in the control step:
+    - blend weights by type (stable 50/25/25, cyclical 40/30/30, growth
+      70/0/30, decline 40/40/20; DCF / EPV / peers) are set from principles,
+      not fitted; the peers part pulls the value toward market prices.
+    - long growth min(rf, 4%) in every model; margin halfway rule for
+      non-cyclicals; value >= 2x price -> certainty -10.
+    - listed investees: gain over ALL investees' book, tax 21% (book of the
+      listed part is not tagged; conservative). Only 15 companies report it.
+    - v4.5 fix (bad case maintenance as base) checked on MSFT (229 -> 1,292).
+    Comparison of our method with simple ones (2012-2024, same number of
+    stocks a month, beat the median 12 / 24 m): ours 57.8 / 60.1, FCF yield
+    59.0 / 63.0, low P/B 59.6 / 62.5, earnings yield 55.5 / 57.7, our gap
+    alone 54.1 / 55.3 -> the filters add value, the formula alone does not.

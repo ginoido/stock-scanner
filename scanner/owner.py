@@ -65,6 +65,9 @@ TAX_MIN, TAX_MAX, TAX_DEFAULT = 0.15, 0.30, 0.21
 # method v3.1 (approved by the user 2026-12-02), steps 3 and 6
 BUILD_AHEAD_RULE = True
 STRUCTURAL_MARGIN_RULE = True
+G_TERM_CAP = 0.04           # v5.0: long-run growth cap (min with the risk-free rate)
+LISTED_GAIN_TAX = 0.21      # v5.0: tax on the gain of listed investees over book
+MARGIN_MIDPOINT = True      # v5.0: non-cyclical margin above normal -> halfway
 BUILD_AHEAD_CAPEX = 1.5      # capex / depreciation above this ...
 BUILD_AHEAD_PPE_RISE = 1.10  # ... and PP&E / sales up > 10% over 3 years
 STRUCTURAL_MIN_YEARS = 5     # history needed before a 10-year median means anything
@@ -419,6 +422,12 @@ def bridge(s: pd.DataFrame) -> pd.DataFrame:
     emi = emi.where(~inside, 0)
     lti = lti.where(~inside, (lti - col(s, "equity_method_investments_c").clip(lower=0).fillna(0)).clip(lower=0))
     inv = pd.concat([emi, lti], axis=1).max(axis=1).fillna(0)
+    # v5.0: listed investees at market value: the gain over book (all
+    # investees' book, conservative), after tax (listed_investments.py)
+    quoted = col(s, "listed_investments_quoted")
+    gain = (quoted - emi.fillna(0)).clip(lower=0).where(emi.fillna(0) > 0).fillna(0)
+    b["bridge_listed_gain"] = gain * (1 - LISTED_GAIN_TAX)
+    inv = inv + b["bridge_listed_gain"]
     # no operating-income line: EBIT = pre-tax income + interest, which
     # already holds the investees' and the securities' income
     b["bridge_investments"] = inv.where(col(s, "ttm_operating_income").notna(), 0)
@@ -544,7 +553,10 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
     hist = col(s, "revenue_cagr_3y").fillna(col(s, "revenue_growth"))
     cons = col(s, "consensus_revenue_growth").where(col(s, "consensus_analysts") >= 3)
     g0 = cons.fillna(hist).clip(-0.05, 0.25).fillna(0.03)
-    g_term = (hist.fillna(0.03) + 0.02).clip(lower=0.0, upper=min(0.03, rf))
+    # v5.0: long-run growth up to the risk-free rate, at most 4% (was 3%):
+    # Damodaran's implied ERP assumes earnings grow with the risk-free rate,
+    # so a lower g with his ERP undervalued every company from the start
+    g_term = (hist.fillna(G_TERM_CAP) + 0.02).clip(lower=0.0, upper=min(G_TERM_CAP, rf))
     # margins
     m_now = safe_div(col(s, "ebit") + col(s, "ttm_amortization_intangibles").abs().fillna(0),
                      rev0.where(rev0 > 0))
@@ -560,6 +572,12 @@ def dcf(s: pd.DataFrame, rf: float, years: int = 10, cyclical: set | None = None
     # assumed)
     stage3 = col(s, "life_stage").eq(3) & (m_now > 0) & ~cyc
     m_norm = m_norm.where(~(stage3 & (m_norm < m_now)), m_now)
+    # v5.0 (neutral value): a non-cyclical company whose margin today is
+    # above its normalized level moves halfway back, not all the way (a
+    # changed business, e.g. KO after refranchising, keeps part of the gain)
+    if MARGIN_MIDPOINT:
+        above = ~cyc & (m_now > m_norm) & m_norm.notna()
+        m_norm = m_norm.where(~above, (m_norm + m_now) / 2)
     m_norm = m_norm.fillna(m_now)
     m_now = m_now.fillna(m_norm)
     if g0_override is not None:

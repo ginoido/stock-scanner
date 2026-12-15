@@ -35,6 +35,7 @@ DATA_WARNINGS = ["statements_from_eodhd", "capex_estimated", "cash_flow_estimate
                  "debt_stale", "lease_payments_estimated", "interest_replaced", "dilution_suspect", "ttm_annualized"]
 CYCLICAL_OR_COMMODITY = None   # filled from valuation.CYCLICAL at call time
 STAGE_DEDUCTION = {1: 30, 2: 20, 3: 10, 5: 10}
+FAR_FROM_MARKET = 2.0   # v5.0: value / price at or above this lowers certainty
 CHEAP = {"A": 0.75, "B": 0.65, "C": 0.50}
 DEAR = {"A": 1.5, "B": 1.75, "C": 2.0}
 
@@ -84,6 +85,10 @@ def certainty(s: pd.DataFrame, cyclical: set) -> pd.DataFrame:
     d["fast_changing_industry"] = np.where(col(s, "fast_changing_industry").fillna(False).astype(bool), 10, 0)
     d["earnings_inconsistent"] = np.where(col(s, "earnings_inconsistent").fillna(False).astype(bool), 10, 0)
     d["growth_above_base_rate"] = np.where(col(s, "growth_above_base_rate").fillna(False).astype(bool), 10, 0)
+    # v5.0 principle 6: a value at least twice the price is far more often
+    # our error than the market's (until a deep read explains it)
+    far = safe_div(col(s, "fair_value_weighted"), s["market_cap"]) >= FAR_FROM_MARKET
+    d["far_from_market"] = np.where(far.fillna(False).astype(bool), 10, 0)
     from .sector_models import certainty_deductions   # v4.1: insurers' underwriting, BDC NAV
     d = pd.concat([d, certainty_deductions(s)], axis=1)
     score = (100 - d.sum(axis=1)).clip(lower=0)
@@ -131,10 +136,73 @@ def decide(s: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+TYPE_HE = {"stable": "יציבה", "cyclical": "מחזורית", "growth": "צומחת", "decline": "בירידה"}
+DEDUCTION_HE = {"width": "טווח רחב בין התרחישים", "business_type": "איכות העסק לא מוכחת", "cyclical": "ענף מחזורי",
+                "data_warnings": "אזהרות נתונים", "red_flags": "סימני אזהרה בדוחות", "short_history": "היסטוריה קצרה",
+                "stress_test": "נכשלה במבחן החוב", "operating_loss": "הפסד תפעולי", "life_stage": "שלב מוקדם או ירידה",
+                "dcf_far_above_epv": "השווי נשען על צמיחה", "fast_changing_industry": "ענף שמשתנה מהר",
+                "earnings_inconsistent": "רווח לא עקבי", "growth_above_base_rate": "צמיחה צפויה חריגה",
+                "far_from_market": "רחוק מאוד ממחיר השוק"}
+
+
+def explain(s: pd.DataFrame) -> pd.DataFrame:
+    """v5.0 principle 7: per-share values and short reasons, in Hebrew, for
+    the value page: why it is worth this, and why it could be wrong."""
+    out = pd.DataFrame(index=s.index)
+    shares = safe_div(s["market_cap"], col(s, "price"))
+    for k, c in (("low", "fair_value_low"), ("base", "fair_value_base"), ("high", "fair_value_high"),
+                 ("weighted", "fair_value_weighted")):
+        out[f"value_per_share_{k}"] = safe_div(col(s, c), shares)
+    out["value_gap"] = safe_div(col(s, "fair_value_weighted"), s["market_cap"]) - 1
+
+    def pct(x):
+        return f"{x * 100:.1f}%" if pd.notna(x) else "?"
+
+    def why(r):
+        if pd.isna(r.get("fair_value_weighted")):
+            return ""
+        parts = []
+        vt = r.get("value_type")
+        if isinstance(vt, str):
+            ws = [(n, r.get(w)) for n, w in (("DCF", "w_dcf"), ("כוח רווח", "w_epv"), ("מכפילים", "w_peers"))]
+            parts.append(f"חברה {TYPE_HE.get(vt, vt)}; שילוב: " + ", ".join(f"{n} {w * 100:.0f}%" for n, w in ws if w and w > 0))
+            parts.append(f"צמיחה בשנתיים הראשונות {pct(r.get('dcf_growth_start'))}, לטווח ארוך {pct(r.get('dcf_growth_long'))}")
+            parts.append(f"שולי רווח: היום {pct(r.get('dcf_margin_now'))}, בהנחה {pct(r.get('dcf_margin_norm'))}")
+        else:
+            parts.append(f"מודל ענפי: {r.get('model')}")
+        parts.append(f"חפיר {int(r.get('moat_score')) if pd.notna(r.get('moat_score')) else '?'} מתוך 5; ודאות {r.get('certainty_grade')}")
+        return " | ".join(parts)
+
+    def risks(r):
+        if pd.isna(r.get("fair_value_weighted")):
+            return ""
+        parts = []
+        bad, price = r.get("fair_value_low"), r.get("market_cap")
+        if pd.notna(bad) and price:
+            parts.append(f"בתרחיש הרע השווי {(bad / price - 1) * 100:+.0f}% מהמחיר")
+        ded = str(r.get("certainty_deductions") or "")
+        names = [DEDUCTION_HE.get(x.rsplit("-", 1)[0]) for x in ded.split(",") if x]
+        names = [n for n in names if n]
+        if names:
+            parts.append("מורידים ודאות: " + ", ".join(names[:4]))
+        if str(r.get("red_flags") or "").strip():
+            parts.append("סימני אזהרה: " + str(r.get("red_flags")))
+        note = r.get("implied_growth_note")
+        if isinstance(note, str) and note:
+            parts.append("מה המחיר מניח: " + note)
+        return " | ".join(parts)
+
+    out["value_reasons"] = s.apply(why, axis=1)
+    out["value_risks"] = s.apply(risks, axis=1)
+    return out
+
+
 def run(s: pd.DataFrame, cyclical: set) -> pd.DataFrame:
     s = s.copy()
     sc = scenarios(s)
     s = pd.concat([s, sc], axis=1)
     ce = certainty(s, cyclical)
     s = pd.concat([s, ce], axis=1)
-    return pd.concat([sc, ce, decide(s)], axis=1)
+    dd = decide(s)
+    s = pd.concat([s, dd], axis=1)
+    return pd.concat([sc, ce, dd, explain(s)], axis=1)

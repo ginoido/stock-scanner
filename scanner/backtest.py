@@ -329,7 +329,7 @@ KEEP = ["as_of", "cik", "code", "name", "sector", "sub_industry", "foreign_filer
         "maint_gap_ratio", "check_peers_vs_value", "fair_value_weighted", "certainty_score",
         "certainty_grade", "decision", "business_type", "life_stage", "red_flag_count",
         "fast_changing_industry", "earnings_inconsistent", "growth_above_base_rate", "red_flags",
-        "margin_of_safety", "sector_model"]
+        "margin_of_safety", "sector_model", "value_type", "value_dcf", "value_epv", "value_peers"]
 STALE_DAYS = 450        # no statements for ~15 months: company stopped filing
 
 

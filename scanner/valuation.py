@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .metrics import col, safe_div
+from .owner import G_TERM_CAP
 
 # ---------------------------------------------------------------- model choice
 
@@ -234,7 +235,7 @@ def dcf(s: pd.DataFrame, rf: float, full: pd.DataFrame | None = None,
 def excess_return(s: pd.DataFrame, rf: float) -> pd.DataFrame:
     """Equity = book value x (ROE - g) / (cost of equity - g), with a
     normalized (3-year median) ROE."""
-    g = min(0.03, rf)
+    g = min(G_TERM_CAP, rf)
     roe = s["roe_3y"].fillna(s["roe"]).clip(0, 0.25)
     bv = s["equity"]
     out = {}
@@ -573,6 +574,69 @@ def review_reasons(s: pd.DataFrame) -> pd.Series:
     return text.where(s["needs_review"].fillna(False).astype(bool), "")
 
 
+# method v5.0 principle 2: several methods, weights by company type (fixed
+# from principles, never fitted on the backtest). Order: DCF, EPV, peers.
+BLEND_WEIGHTS = {
+    "stable": (0.50, 0.25, 0.25),     # life stage 4, not cyclical
+    "cyclical": (0.40, 0.30, 0.30),   # EPV on mid-cycle margins steadies the DCF
+    "growth": (0.70, 0.00, 0.30),     # life stage 2-3 or fast growth: EPV ignores growth
+    "decline": (0.40, 0.40, 0.20),    # life stage 5: no growth to pay for
+}
+FAST_GROWTH = 0.10   # starting growth above this = growth type
+
+
+def epv_values(s: pd.DataFrame) -> pd.DataFrame:
+    """Earnings power value (Greenwald): today's normalized owner earnings
+    as if they never grow, / WACC, less the claims, per existing share.
+    Bad / good move the margin to the bottom / top quartile and WACC by
+    +1 / -0.5 point, like the DCF scenarios."""
+    rev = col(s, "ttm_revenue")
+    tax = col(s, "tax_norm").fillna(0.21)
+    gap = col(s, "maint_gap_ratio").fillna(0).clip(lower=0)
+    m = col(s, "dcf_margin_norm")
+    q25 = pd.concat([col(s, "op_margin_q25_10y").fillna(m * 0.8), m], axis=1).min(axis=1)
+    q75 = pd.concat([col(s, "op_margin_q75_10y").fillna(m * 1.15), m], axis=1).max(axis=1)
+    claims = col(s, "bridge_net_claims").fillna(0)
+    dil = 1 + col(s, "dilution_ratio").fillna(0)
+    out = {}
+    for case, mm, dw in (("low", q25, 0.01), ("base", m, 0.0), ("high", q75, -0.005)):
+        oe = rev * mm * (1 - tax) - gap * rev
+        v = (safe_div(oe, (s["wacc"] + dw).clip(lower=0.04)) - claims) / dil
+        out[f"epv_{case}"] = v.where((oe > 0) & (v > 0))
+    return pd.DataFrame(out, index=s.index)
+
+
+def blend_type(s: pd.DataFrame) -> pd.Series:
+    stage = col(s, "life_stage")
+    cyc = s["sub_industry"].isin(CYCLICAL)
+    growth = stage.isin([2, 3]) | (col(s, "dcf_growth_start") > FAST_GROWTH)
+    return pd.Series(np.select([cyc, growth, stage.eq(5)], ["cyclical", "growth", "decline"], "stable"),
+                     index=s.index)
+
+
+def blend(s: pd.DataFrame, use: pd.Series) -> pd.DataFrame:
+    """Weighted DCF / EPV / peers value for each case where `use` (the DCF
+    is the anchor: no DCF, no blend). A missing method's weight goes to
+    the others in proportion."""
+    e = epv_values(s)
+    kind = blend_type(s)
+    w = pd.DataFrame([BLEND_WEIGHTS[k] for k in kind], index=s.index, columns=["dcf", "epv", "peers"])
+    have = pd.DataFrame({"dcf": col(s, "dcf_base").notna(), "epv": e["epv_base"].notna(),
+                         "peers": col(s, "rel_base").gt(0)}, index=s.index)
+    w = w.where(have, 0.0)
+    w = w.div(w.sum(axis=1).where(lambda x: x > 0), axis=0)
+    out = pd.DataFrame(index=s.index)
+    for case in ("low", "base", "high"):
+        parts = {"dcf": col(s, f"dcf_{case}"), "epv": e[f"epv_{case}"], "peers": col(s, f"rel_{case}")}
+        v = sum(w[k] * parts[k].fillna(0) for k in parts)
+        out[f"blend_{case}"] = v.where(use & have["dcf"])
+    out["value_dcf"], out["value_epv"], out["value_peers"] = (col(s, "dcf_base").where(use), e["epv_base"].where(use),
+                                                              col(s, "rel_base").where(use))
+    out["w_dcf"], out["w_epv"], out["w_peers"] = w["dcf"].where(use), w["epv"].where(use), w["peers"].where(use)
+    out["value_type"] = kind.where(use)
+    return out
+
+
 def combine(s: pd.DataFrame) -> pd.DataFrame:
     # method v4.1 part D: a sector model where the sector has one, else the
     # owner-earnings DCF; peer multiples never give the value
@@ -591,8 +655,10 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
     nav = {case: (col(s, "oil_standardized_measure") * f - net_debt).where(ep)
            for case, f in (("low", 0.8), ("base", 1.0), ("high", 1.2))}
     out["nav_base"] = nav["base"]
+    bl = blend(s, (fam == "dcf") & ~pre_revenue)
+    out = pd.concat([out, bl.drop(columns=[c for c in bl.columns if c.startswith("blend_")])], axis=1)
     for case in ("low", "base", "high"):
-        intrinsic = s[f"dcf_{case}"].where(fam == "dcf", col(s, f"sec_{case}"))
+        intrinsic = bl[f"blend_{case}"].where(fam == "dcf", col(s, f"sec_{case}"))
         intrinsic = pd.concat([intrinsic, nav[case]], axis=1).mean(axis=1, skipna=True).where(
             ep, intrinsic)
         blended = intrinsic.where(~pre_revenue, col(s, f"bio_{case}"))
@@ -620,5 +686,6 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
                                               np.where(no_sec, "not_valued_" + sec_reason,
                                                        np.where(fam == "sector", sk, fam)))))
     # check, not value: peers' multiples vs the intrinsic value
-    out["check_peers_vs_value"] = safe_div(s["rel_base"], out["fair_value_base"]) - 1
+    # v5.0: peers are part of the blend, so compare them with the DCF alone
+    out["check_peers_vs_value"] = safe_div(s["rel_base"], s["dcf_base"].where(fam == "dcf", out["fair_value_base"])) - 1
     return out

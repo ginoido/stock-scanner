@@ -50,7 +50,7 @@ YAHOO_GROUPS = 5             # Yahoo details: one group per weekday
 EARNINGS_DAYS = (-3, 1)      # refresh details from 3 days after to 1 day before earnings
 # How often the slow sources are refreshed (days)
 INTERVALS = {"universe": 7, "lease-rpages": 7, "custom-da": 7, "insider": 7, "13f": 7, "short-interest": 3, "fdic": 7,
-             "trials": 7, "macro": 1}
+             "trials": 7, "listed-investments": 7, "macro": 1}
 
 
 # ---------------------------------------------------------------- state

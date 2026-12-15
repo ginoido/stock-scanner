@@ -12,22 +12,22 @@ commit whenever a rule changes in the code.
 word for word in `docs/archive/claude_md_full_2026-12-07.md` (stages 1-3)
 and `docs/archive/claude_md_full_2026-12-13.md` (adds the stage 5 build
 log) — read them when you need the background of a module or a past decision.
-**Build plan (Claude leads, user 2026-12-14; proposal awaiting approval):** `docs/roadmap_he.md` (layered filters: quant screen -> Claude deep read -> timing -> combined score per horizon -> site -> paper trading).
-**Pages (user 2026-12-15):** value / technical / macro / news (recent only, short-term effect) / main page (combined: price, name, sector, expected price per horizon, e.g. 1 month and 1 year). Rewrite page by page; now: value page logic, proposal `docs/page_value_logic_he.md` (awaiting approval).
+**Build plan (Claude leads, user 2026-12-14):** `docs/roadmap_he.md` (layered filters: quant screen -> Claude deep read -> timing -> combined score per horizon -> site -> paper trading).
+**Pages (user 2026-12-15):** value / technical / macro / news (recent only, short-term effect) / main page (combined: price, name, sector, expected price per horizon, e.g. 1 month and 1 year). Rewrite page by page. Value page: 7 principles APPROVED and built 2026-12-15 (method v5.0, `docs/page_value_logic_he.md`); next on it: chance / time to reach the value (catalysts, growth pace, hot sector). Ideas for the final weighting (research-backed signals): `docs/main_page_ideas_he.md`.
 **Valuation walkthrough in progress** (example companies, open questions,
 the loosening proposal): `docs/valuation_walkthrough_he.md`.
 **Control checklist** (every judgment call to verify in the control step):
 `docs/control_checklist.md` — add to it whenever such a choice is made.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v4.5, 2026-12-14) is the system's valuation
+`docs/valuation_method.md` (v5.0, 2026-12-15) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
 material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
-2026-12-13: capitalized software in capex, consensus growth from the TTM to next year; v4.5 2026-12-14: bad scenario keeps base maintenance, no double count).
+2026-12-13: capitalized software in capex, consensus growth from the TTM to next year; v4.5 2026-12-14: bad scenario keeps base maintenance, no double count; v5.0 2026-12-15: NEUTRAL value (margin of safety only in the cheap call), long growth up to min(rf, 4%) in all models, non-cyclical margin above normal -> halfway, blend DCF / EPV / peers by company type (`valuation.blend`, `BLEND_WEIGHTS`), listed investees at quoted market value after tax (`listed_investments.py`), value >= 2x price -> certainty -10, per-share values + Hebrew reasons / risks (`decision.explain`)).
 
 ## פתוח לעתיד הקרוב (עודכן 13 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
 | # | מה | מתי לטפל | תזכורת |
@@ -37,10 +37,10 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
-| 6 | **הצעד הבא (14 בדצמבר):** (א) גרסה 4.5 בוצעה; בדיקה על העבר שלה רצה (נעצרה פעמיים כשהמכונה התחלפה; resumable, `bt45c.log`; הקודמת נשמרה כ-`bt_valuations_v44`, להעביר לארכיון R2) -> לעדכן תוצאות, push; (ב) החלטה על ההקלה א+ב (`docs/valuation_walkthrough_he.md` שלב 3); (ג) אישור התוכנית `docs/roadmap_he.md`. ממצא: השיטה שלנו לא טובה משיטה פשוטה (תזרים / מחיר) | בשיחה הזאת / הבאה | לפתוח בזה |
+| 6 | **הצעד הבא (15 בדצמבר):** (א) בדיקה על העבר של גרסה 5.0 רצה (`bt50.log`, resumable; v4.4 נשמרה כ-`bt_valuations_v44`, להעביר לארכיון R2) -> לעדכן תוצאות, push; (ב) סיכום מסודר ומעבר על המסמכים עם המשתמש (ביקש, 15 בדצמבר); (ג) בעמוד השווי: סיכוי וזמן להגיע לשווי | בשיחה הזאת | לפתוח בזה |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
 | 8 | **שלבים 6-9:** 6 שקלול ועמוד "מניות חמות"; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
-| 9 | **מגבלות ידועות (לא תקלות):** המודל קשוח בכוונה (שווי חציוני כ-30% מתחת למחיר); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT; שלוש חברות בלי סך מאזן (WPP, RTO, CNK; ראו Open issues) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
+| 9 | **מגבלות ידועות (לא תקלות):** מאז גרסה 5.0 השווי ניטרלי (חציון שווי / מחיר 70%, השוק במדד באפט 255%); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT; שלוש חברות בלי סך מאזן (WPP, RTO, CNK; ראו Open issues) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
 
 ## Working with the user (rules — do not break them)
 - Reply in **Hebrew only** — every message, including short progress notes
@@ -91,7 +91,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (121 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (123 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -114,7 +114,7 @@ macro: expected effect of upcoming announcements — then ONE combined score
 (weights learned from history where data exists) on a "hot stocks" page,
 hottest first (hot sector + technicals up + price below fair value).
 "נסחרת בחסר" = price BELOW our fair value (not short interest). Valuation
-stays strict (Buffett) for now; maybe loosen a little in the control step.
+is NEUTRAL since v5.0 (best estimate); strictness only in the cheap call.
 
 ## Agreed decisions
 - Universe: US common stocks on Nasdaq / NYSE / CBOE, market cap > $300M,
@@ -192,7 +192,7 @@ python -m scanner extract-debt|captive|oil|interim|kpi|contingent|claude-daily|n
 python -m pytest -q
 ```
 - `daily` (`scanner/daily.py`): slow sources when due (`INTERVALS`:
-  universe / insider / 13F / FDIC / trials / custom-da / lease-rpages
+  universe / insider / 13F / FDIC / trials / custom-da / lease-rpages / listed-investments
   weekly, short interest 3 days, macro daily; times in `data/state.json`);
   prices = last month merged (`merge_prices`: split -> full re-download,
   dividend -> rescale, new ticker -> full history); universe prices
@@ -214,7 +214,7 @@ python -m pytest -q
 1. **Data collection — done.** SEC companyfacts + XBRL instances (latest
    filings, foreign filers), Yahoo, FRED, FINRA short interest, Damodaran,
    FDIC, trials, insider / 13F, FX (FRED + Yahoo for 25 more currencies).
-2. **Fundamentals and valuation v4.4 — done.** Point-in-time statements
+2. **Fundamentals and valuation v5.0 — done** (deep read by Claude, principle 5, not built: paid, January). Point-in-time statements
    (`fundamentals.py`), metrics (`metrics.py`), owner earnings / DCF /
    bridge (`owner.py`, `valuation.py`, `analysis.py`), quality
    (`quality.py`), decision + certainty grade (`decision.py`), checks
@@ -240,8 +240,9 @@ python -m pytest -q
    first run fixed: redeemable-minority profit (HG), lessors' revenue
    (CPT; `fundamentals.SECONDARY_ONLY`), facts for periods ending after
    their filing (CLSK, LEGH, BCML).
-   Today (2026-12-14, v4.4): valued 2,491 of 3,078; cheap 104,
-   fair 960, expensive 705, too_hard 722, no_value 587. "expensive" = information only
+   Today (2026-12-15, v5.0): valued 2,500 of 3,078; cheap 133,
+   fair 1,123, expensive 571, too_hard 673, no_value 578 (v4.5: 116 / 964 / 704;
+   median value / price 0.60 -> 0.70). "expensive" = information only
    (`decision.actionable` = cheap only). Equity REITs get no "cheap" call
    until occupancy / refinancing data exist.
 3. **Backtest + probabilities — done** (`backtest.py`; monthly 2010-2026
@@ -341,6 +342,9 @@ python -m pytest -q
 
 ## Open issues / known limitations (each: what it is -> what would fix it)
 - 11 stale foreign filers -> see table row 5.
+- Listed investees at market value: only 15 companies report the quoted
+  value tag (KO the big one) -> the rest needs a Claude read (principle 5).
+  `valuation.justified_pb` still uses g = 3% (peer P/B only; minor).
 - 12 non-financial companies without D&A -> table row 7 (paid read).
 - No total assets: Cinemark (balance sheet tagged only with the
   LegalEntityAxis, two filers in one report), WPP, RTO (IFRS) -> read
