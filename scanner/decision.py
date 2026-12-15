@@ -35,6 +35,7 @@ DATA_WARNINGS = ["statements_from_eodhd", "capex_estimated", "cash_flow_estimate
                  "debt_stale", "lease_payments_estimated", "interest_replaced", "dilution_suspect", "ttm_annualized"]
 CYCLICAL_OR_COMMODITY = None   # filled from valuation.CYCLICAL at call time
 STAGE_DEDUCTION = {1: 30, 2: 20, 3: 10, 5: 10}
+DECLINE_CHEAP = 0.65    # v5.1: declining business: cheap only with grade A at <= 65% of value
 FAR_FROM_MARKET = 2.0   # v5.0: value / price at or above this lowers certainty
 CHEAP = {"A": 0.75, "B": 0.65, "C": 0.50}
 DEAR = {"A": 1.5, "B": 1.75, "C": 2.0}
@@ -112,6 +113,12 @@ def decide(s: pd.DataFrame) -> pd.DataFrame:
     big_loss = bad < 0.6 * price
     cheap_blocked = cheap & big_loss & (grade != "A")
     cheap = cheap & ~cheap_blocked
+    # v5.1 (user 2026-12-15, Buffett 1979 "turnarounds seldom turn"): a
+    # declining business (revenue down two years in a row, life stage 5) is
+    # cheap only with grade A and a wider margin (price <= 65% of value)
+    decline = col(s, "life_stage").eq(5)
+    decline_held = cheap & decline & ((grade != "A") | (price > wv * DECLINE_CHEAP))
+    cheap = cheap & ~decline_held
     # v4.2 (user 2026-12-06): equity REITs get no "cheap" call until
     # occupancy / refinancing data exist (backtest: cheap REITs beat the
     # median only 44%: malls / offices in decline look cheap on AFFO)
@@ -123,10 +130,11 @@ def decide(s: pd.DataFrame) -> pd.DataFrame:
     out["decision"] = np.select([wv.isna(), grade.eq("D"), cheap, dear], ["no_value", "too_hard", "cheap", "expensive"],
                                 "fair")
     out["decision_reason"] = np.select(
-        [wv.isna(), grade.eq("D"), cheap, dear, cheap_blocked, reit_held],
+        [wv.isna(), grade.eq("D"), cheap, dear, cheap_blocked, reit_held, decline_held],
         ["no fair value", "certainty grade D", "price below the required margin of safety",
          "price far above value and above the good case (information only, not a short signal: v3.4)", "cheap but the bad case loses > 40% (needs grade A)",
-         "below value, but no cheap call for REITs until occupancy / refinancing data (v4.2)"],
+         "below value, but no cheap call for REITs until occupancy / refinancing data (v4.2)",
+         "declining business: cheap only with grade A at <= 65% of value (v5.1)"],
         "inside the margin of safety band")
     out["margin_of_safety"] = 1 - safe_div(price, wv)
     # method v3.4 (user 2026-12-03): only "cheap" is a call to act on;

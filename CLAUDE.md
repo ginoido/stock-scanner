@@ -20,14 +20,14 @@ the loosening proposal): `docs/valuation_walkthrough_he.md`.
 `docs/control_checklist.md` — add to it whenever such a choice is made.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v5.0, 2026-12-15) is the system's valuation
+`docs/valuation_method.md` (v5.1, 2026-12-15) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
 material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
-2026-12-13: capitalized software in capex, consensus growth from the TTM to next year; v4.5 2026-12-14: bad scenario keeps base maintenance, no double count; v5.0 2026-12-15: NEUTRAL value (margin of safety only in the cheap call), long growth up to min(rf, 4%) in all models, non-cyclical margin above normal -> halfway, blend DCF / EPV / peers by company type (`valuation.blend`, `BLEND_WEIGHTS`), listed investees at quoted market value after tax (`listed_investments.py`), value >= 2x price -> certainty -10, per-share values + Hebrew reasons / risks (`decision.explain`)).
+2026-12-13: capitalized software in capex, consensus growth from the TTM to next year; v4.5 2026-12-14: bad scenario keeps base maintenance, no double count; v5.0 2026-12-15: NEUTRAL value (margin of safety only in the cheap call), long growth up to min(rf, 4%) in all models, non-cyclical margin above normal -> halfway, blend DCF / EPV / peers by company type (`valuation.blend`, `BLEND_WEIGHTS`), listed investees at quoted market value after tax (`listed_investments.py`), value >= 2x price -> certainty -10, per-share values + Hebrew reasons / risks (`decision.explain`); v5.1 2026-12-15: declining business (life stage 5) cheap only with grade A at <= 65% of value, `DECLINE_CHEAP`).
 
 ## פתוח לעתיד הקרוב (עודכן 13 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
 | # | מה | מתי לטפל | תזכורת |
@@ -37,7 +37,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
-| 6 | **הצעד הבא (15 בדצמבר):** (א) בקרת גרסה 5.0 הסתיימה: השווי מדויק יותר, "זולה" חלשה מעט (56.6% / 58.1% מול 57.8% / 60.1%), "בירידה" 48% -> החלטת המשתמש; (ב) סיכום מסודר ומעבר על המסמכים עם המשתמש (ביקש); (ג) בעמוד השווי: סיכוי וזמן להגיע לשווי | בשיחה הזאת | לפתוח בזה |
+| 6 | **הצעד הבא (15 בדצמבר):** (א) גרסה 5.1 (החמרה לחברות בירידה) בוצעה; (ב) סיכום מסודר ומעבר על המסמכים עם המשתמש (ביקש); (ג) בעמוד השווי: סיכוי וזמן להגיע לשווי. עיקרון (המשתמש, 15 בדצמבר): הבדיקה על העבר נכנסת לשקלול הסיכויים (מכויל, נבדק על תקופה שלא שימשה ללמידה), אבל לא מכוונת את נוסחת השווי | בשיחה הזאת | לפתוח בזה |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
 | 8 | **שלבים 6-9:** 6 שקלול ועמוד "מניות חמות"; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
 | 9 | **מגבלות ידועות (לא תקלות):** מאז גרסה 5.0 השווי ניטרלי (חציון שווי / מחיר 70%, השוק במדד באפט 255%); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT; שלוש חברות בלי סך מאזן (WPP, RTO, CNK; ראו Open issues) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
@@ -134,7 +134,7 @@ is NEUTRAL since v5.0 (best estimate); strictness only in the cheap call.
 - Claude extraction rule: test on ~50 filings and check accuracy before a
   full run; every paid run needs the user's OK.
 - Alerts via Telegram (stage 8). TradingView (user has it) may send alerts.
-- The backtest is CONTROL only: it never tunes the method (user).
+- The backtest is CONTROL only: it never tunes the valuation formula (user). It DOES feed the probabilities / combined score (calibrated, tested out of sample; user 2026-12-15).
 
 ## Environment and accounts
 - Cloud environment `stock-scanner`; network allows the data hosts (SEC,
@@ -240,8 +240,8 @@ python -m pytest -q
    first run fixed: redeemable-minority profit (HG), lessors' revenue
    (CPT; `fundamentals.SECONDARY_ONLY`), facts for periods ending after
    their filing (CLSK, LEGH, BCML).
-   Today (2026-12-15, v5.0): valued 2,500 of 3,078; cheap 133,
-   fair 1,123, expensive 571, too_hard 673, no_value 578 (v4.5: 116 / 964 / 704;
+   Today (2026-12-15, v5.1): valued 2,500 of 3,078; cheap 127,
+   fair 1,129, expensive 571, too_hard 673, no_value 578 (v4.5: 116 / 964 / 704;
    median value / price 0.60 -> 0.70). "expensive" = information only
    (`decision.actionable` = cheap only). Equity REITs get no "cheap" call
    until occupancy / refinancing data exist.
