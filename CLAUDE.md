@@ -37,7 +37,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 | 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
-| 6 | **הצעד הבא (15 בדצמבר):** (א) בדיקה על העבר של גרסה 5.0 רצה (`bt50.log`, resumable; v4.4 נשמרה כ-`bt_valuations_v44`, להעביר לארכיון R2) -> לעדכן תוצאות, push; (ב) סיכום מסודר ומעבר על המסמכים עם המשתמש (ביקש, 15 בדצמבר); (ג) בעמוד השווי: סיכוי וזמן להגיע לשווי | בשיחה הזאת | לפתוח בזה |
+| 6 | **הצעד הבא (15 בדצמבר):** (א) בקרת גרסה 5.0 הסתיימה: השווי מדויק יותר, "זולה" חלשה מעט (56.6% / 58.1% מול 57.8% / 60.1%), "בירידה" 48% -> החלטת המשתמש; (ב) סיכום מסודר ומעבר על המסמכים עם המשתמש (ביקש); (ג) בעמוד השווי: סיכוי וזמן להגיע לשווי | בשיחה הזאת | לפתוח בזה |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
 | 8 | **שלבים 6-9:** 6 שקלול ועמוד "מניות חמות"; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
 | 9 | **מגבלות ידועות (לא תקלות):** מאז גרסה 5.0 השווי ניטרלי (חציון שווי / מחיר 70%, השוק במדד באפט 255%); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT; שלוש חברות בלי סך מאזן (WPP, RTO, CNK; ראו Open issues) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
@@ -162,7 +162,7 @@ is NEUTRAL since v5.0 (best estimate); strictness only in the cheap call.
     `history/valuation/<date>.parquet` per day forever; `archive/<path>` =
     files taken out of data/ for good, never pruned (`python -m scanner
     archive put|list|get`; holds the old backtest runs `bt_valuations_v1,
-    prev, v34d, v40a/b, v41a/b, v42a/b`). `pull` / `pull list` / `pull usage` / `pull <manifest>`.
+    prev, v34d, v40a/b, v41a/b, v42a/b, v44`). `pull` / `pull list` / `pull usage` / `pull <manifest>`.
   - Token `stock-scanner-admin` (Admin Read & Write, R2) is a network
     secret for api.cloudflare.com on the environment (proxy adds it; this
     is what cloud.py uses; for GitHub Actions set it as repository secret
@@ -247,7 +247,7 @@ python -m pytest -q
    until occupancy / refinancing data exist.
 3. **Backtest + probabilities — done** (`backtest.py`; monthly 2010-2026
    with the same code as `analyze`, point in time; EODHD prices incl.
-   delisted; 5,073 companies). Latest control (v4.4, 2026-12-13, 2012-2024,
+   delisted; 5,073 companies). Control v5.0 (2026-12-15): cheap 56.6% / 58.1%, A 59.0% / 61.6%, value more accurate (see method doc v5.0). Previous control (v4.4, 2026-12-13, 2012-2024,
    beat the month's median stock 12 / 24 m): cheap 57.8% / 60.1%, cheap
    grade A 60.4% / 63.2%, banks cheap 70.5%, insurers 73.2%, expensive
    51.7% (no edge, so no short calls), too_hard 48.5%; (v4.3:) issuance + asset-growth warning

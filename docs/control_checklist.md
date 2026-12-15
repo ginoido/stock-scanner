@@ -626,3 +626,9 @@ this list in the same session whenever such a choice is made.
     stocks a month, beat the median 12 / 24 m): ours 57.8 / 60.1, FCF yield
     59.0 / 63.0, low P/B 59.6 / 62.5, earnings yield 55.5 / 57.7, our gap
     alone 54.1 / 55.3 -> the filters add value, the formula alone does not.
+    BACKTEST v5.0 (2026-12-15, 2012-2024): value more accurate (price in 2 y /
+    value median 1.83 -> 1.67; reach value 35.0 -> 36.8% 12 m, 47.1 -> 48.7%
+    24 m; rank IC 0.054 -> 0.056) but cheap slightly weaker: 56.6 / 58.1 vs
+    57.8 / 60.1 (92 vs 67 picks a month; same count 55.6 / 57.0); grade A
+    59.0 / 61.6; by type cyclical 58.4, growth 54.2, stable 53.5, decline
+    48.1 (below the median). Not tuned (control only): user decides.
