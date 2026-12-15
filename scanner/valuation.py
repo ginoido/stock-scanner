@@ -344,7 +344,7 @@ def justified_pb(s: pd.DataFrame, stats: pd.DataFrame) -> pd.DataFrame:
     (ROE - g) / (cost of equity - g), ROE normalized (3-year), kept within
     the peers' 10th-90th percentile; low / high cases move ROE by -/+15%.
     Peer statistics stay where ROE or cost of equity is missing."""
-    g = 0.03
+    g = col(s, "risk_free").clip(upper=G_TERM_CAP).fillna(G_TERM_CAP)   # v5.0 long growth rule
     roe = s["roe_3y"].fillna(s["roe"]).clip(-0.1, 0.40)
     ke = col(s, "cost_of_equity").clip(lower=g + 0.02)
     out = {}

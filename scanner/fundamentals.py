@@ -252,7 +252,22 @@ def drop_tagging_errors(fl: pd.DataFrame) -> pd.DataFrame:
         if bad:
             log.info("Quarters equal to their full year dropped (tagging error): %d", len(bad))
             fl = fl.drop(index=list(bad))
+    # Revenue of exactly 0 next to a positive cost of revenue for the same
+    # period is a tagging error (CleanSpark's FY2026 10-K: "Revenues" 0,
+    # cost of revenue $342M; the real revenue sits in its own custom tags):
+    # revenue is then missing, not 0 (2026-12-15).
+    rev = line_items().query("item == 'revenue'")["concept"]
+    cost = fl[fl["concept"].astype(str).isin(COST_OF_REVENUE) & (fl["val"] > 0)][
+        ["cik", "start", "end"]].drop_duplicates().assign(_cost=True)
+    z = fl[fl["concept"].astype(str).isin(set(rev)) & (fl["val"] == 0)].reset_index()
+    z = z.merge(cost, on=["cik", "start", "end"])["index"]
+    if len(z):
+        log.info("Revenue 0 next to a positive cost of revenue dropped (tagging error): %d", len(z))
+        fl = fl.drop(index=list(z))
     return fl
+
+
+COST_OF_REVENUE = {"CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold", "CostOfServices"}
 
 
 def derive_quarters(per: pd.DataFrame) -> pd.DataFrame:
@@ -425,6 +440,11 @@ def assemble(quarters: pd.DataFrame, ttm: pd.DataFrame, stocks: pd.DataFrame,
         group = [c for c in DEBT_GROUP if c in w.columns]
         fresh = w[group].notna().any(axis=1) if group else None
         before = w[group].copy() if group else None
+        # total assets = current + non-current where a report gives only the
+        # two parts (WPP, Rentokil IFRS 20-Fs; 2026-12-15), before carrying
+        if {"current_assets", "noncurrent_assets"} <= set(w.columns):
+            parts = w["current_assets"] + w["noncurrent_assets"]
+            w["total_assets"] = w["total_assets"].fillna(parts) if "total_assets" in w else parts
         w = w.groupby(level=0).ffill(limit=3)
         if group:
             w.loc[fresh, group] = before.loc[fresh]

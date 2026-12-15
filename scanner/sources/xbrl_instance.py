@@ -89,12 +89,28 @@ def parse_instance(xml: bytes | str, cik: int, accn: str, form: str, filed) -> p
                 n_cand += c in cand_ctx
             if n_cand > n_plain:
                 own_member = cand
-    contexts = {}
+    # 2026-12-15 (Cinemark): the cover is undimensioned, but the balance
+    # sheet is tagged only with the registrant's own entity member, named
+    # after its own prefix (cnk:CnkMember). Its values FILL what the
+    # undimensioned contexts lack; they never replace them.
+    fill_member = None
+    if own_member is None:
+        for d in ctx_dims.values():
+            if len(d) == 1 and d[0][0].endswith("LegalEntityAxis") and d[0][1]:
+                pre, _, local = d[0][1].partition(":")
+                if local.lower() == f"{pre.lower()}member":
+                    fill_member = d[0][1]
+                    break
+    contexts, fill_ctx = {}, set()
     for c in root.iter(f"{XBRLI}context"):
         dims = ctx_dims[c.get("id")]
         own = own_member is not None and len(dims) == 1 and dims[0][0].endswith("LegalEntityAxis") \
             and dims[0][1] == own_member
-        if dims and not own:
+        fill = fill_member is not None and len(dims) == 1 and dims[0][0].endswith("LegalEntityAxis") \
+            and dims[0][1] == fill_member
+        if fill:
+            fill_ctx.add(c.get("id"))
+        if dims and not own and not fill:
             continue  # dimensional (segment / member) values
         p = c.find(f"{XBRLI}period")
         inst = p.find(f"{XBRLI}instant")
@@ -133,8 +149,14 @@ def parse_instance(xml: bytes | str, cik: int, accn: str, form: str, filed) -> p
             continue
         start, end = contexts[ctx]
         rows.append((cik, tax, name, units.get(el.get("unitRef"), ""), el.text.strip(),
-                     start, end, None, None, form, filed, accn, None))
+                     start, end, None, None, form, filed, accn, ctx in fill_ctx))
     df = pd.DataFrame(rows, columns=COLUMNS)
+    if fill_ctx:
+        key = ["concept", "start", "end"]
+        plain = df[df["frame"] != True][key].drop_duplicates().assign(_p=True)  # noqa: E712
+        df = df.merge(plain, on=key, how="left")
+        df = df[(df["frame"] != True) | df["_p"].isna()].drop(columns="_p")  # noqa: E712
+    df["frame"] = None
     df["fy"] = pd.to_numeric(fy, errors="coerce")
     df["fp"] = fp or ("FY" if form.startswith(("10-K", "20-F", "40-F")) else None)
     for c in ("start", "end", "filed"):
@@ -175,7 +197,14 @@ def missing_filings(since: str = "2025-01-01", min_facts: int = 25) -> pd.DataFr
     # handful of a filing's numbers (Tanger's 10-K: 14, no revenue)
     counts = facts.loc[facts["taxonomy"] != "dei", "accn"].value_counts()
     have = set(counts[counts >= min_facts].index)
-    return f[~f["accessionNumber"].isin(have)].reset_index(drop=True)
+    # ... and so does a report without total assets (2026-12-15): Cinemark
+    # tags its balance sheet only with the LegalEntityAxis (read here with
+    # the registrant's member); WPP's and RentoKil's IFRS 20-Fs reach
+    # companyfacts without it. Amendments are skipped (often no numbers).
+    assets = set(store.load_table("sec_facts", columns=["concept", "accn"]).query(
+        "concept in ['Assets', 'LiabilitiesAndStockholdersEquity', 'EquityAndLiabilities']")["accn"])
+    no_assets = ~f["accessionNumber"].isin(assets) & ~f["form"].str.endswith("/A")
+    return f[~f["accessionNumber"].isin(have) | no_assets].reset_index(drop=True)
 
 
 def collect_missing_instances(workers: int = 4, todo: pd.DataFrame | None = None,

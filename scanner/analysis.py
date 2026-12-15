@@ -388,6 +388,9 @@ def elapsed_share(period_end: pd.Series, fye: pd.Series) -> pd.Series:
     return q.where(q < 1, 0.0).clip(0, 0.75)
 
 
+SCOPE_CHANGE = 0.75   # analysts' this year / last year below this = spin-off, sale or collapse
+
+
 def add_consensus(snap: pd.DataFrame) -> pd.DataFrame:
     """Analysts' revenue growth, used as the DCF's starting growth: the
     yearly rate from the trailing 12 months to next year's estimate ('+1y'
@@ -398,6 +401,7 @@ def add_consensus(snap: pd.DataFrame) -> pd.DataFrame:
     analysts of '+1y'."""
     snap["consensus_revenue_growth"] = np.nan
     snap["consensus_analysts"] = 0.0
+    snap["scope_change"] = False
     if not store.has_table("yahoo_revenue_estimate"):
         return snap
     r = store.load_table("yahoo_revenue_estimate",
@@ -421,6 +425,14 @@ def add_consensus(snap: pd.DataFrame) -> pd.DataFrame:
     n = num(nxt["numberOfAnalysts"])
     snap["consensus_revenue_growth"] = snap["ticker"].map(g)
     snap["consensus_analysts"] = snap["ticker"].map(n).fillna(0)
+    # 2026-12-15: analysts' estimate for this year below 75% of their own
+    # last-year revenue (>= 3 analysts) = the company changed scope (a
+    # spin-off or sale: Honeywell 0.54, Resideo 0.39, Aptiv 0.62) or
+    # expects a collapse. Our statements still hold the old company, so the
+    # value is not comparable with today's price -> review, like a split.
+    shrink = (num(cur["avg"]) / num(cur["yearAgoRevenue"]).where(num(cur["yearAgoRevenue"]) > 0)) \
+        .lt(SCOPE_CHANGE) & num(cur["numberOfAnalysts"]).ge(3)
+    snap["scope_change"] = snap["ticker"].map(shrink).fillna(False).astype(bool)
     log.info("Consensus revenue growth for %d companies (>= 3 analysts: %d)",
              snap["consensus_revenue_growth"].notna().sum(), int((snap["consensus_analysts"] >= 3).sum()))
     return snap
@@ -584,6 +596,13 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     from . import sector_models as SM   # method v4.1 part D: a model per sector
     snap["sub_industry"] = SM.refine_sub_industry(snap)
     snap["sector_kind"] = SM.kind(snap)
+    # financials' "revenue" in the estimates is defined differently: not used
+    fin = snap["sub_industry"].isin(V.FINANCIAL_EXCESS_RETURN | {"bdc", "consumer_finance", "asset_management",
+                                                                   "mortgage_reit", "insurance_broker"})
+    snap["scope_change"] = col(snap, "scope_change").fillna(False).astype(bool) & ~fin
+    snap["corporate_action"] = snap["corporate_action"] | snap["scope_change"]
+    log.info("Scope change (analysts' year < %.0f%% of last year): %d companies (%s)", SCOPE_CHANGE * 100,
+             int(snap["scope_change"].sum()), ", ".join(snap.loc[snap["scope_change"], "ticker"].head(20)))
     snap = V.cost_of_capital(snap, rf, erp)
     dcf = V.dcf(snap, rf, full, as_of)
     fin_value = captive.finance_arm_value(snap, rf)

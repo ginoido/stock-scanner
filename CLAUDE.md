@@ -97,7 +97,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (123 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (124 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -246,8 +246,8 @@ python -m pytest -q
    first run fixed: redeemable-minority profit (HG), lessors' revenue
    (CPT; `fundamentals.SECONDARY_ONLY`), facts for periods ending after
    their filing (CLSK, LEGH, BCML).
-   Today (2026-12-15, v5.1): valued 2,500 of 3,078; cheap 127,
-   fair 1,129, expensive 571, too_hard 673, no_value 578 (v4.5: 116 / 964 / 704;
+   Today (2026-12-15, v5.1 + free fixes): valued 2,500 of 3,078; cheap 122,
+   fair 1,130, expensive 569, too_hard 680, no_value 577 (v4.5: 116 / 964 / 704;
    median value / price 0.60 -> 0.70). "expensive" = information only
    (`decision.actionable` = cheap only). Equity REITs get no "cheap" call
    until occupancy / refinancing data exist.
@@ -352,12 +352,15 @@ python -m pytest -q
 - 11 stale foreign filers -> see table row 5.
 - Listed investees at market value: only 15 companies report the quoted
   value tag (KO the big one) -> the rest needs a Claude read (principle 5).
-  `valuation.justified_pb` still uses g = 3% (peer P/B only; minor).
 - 12 non-financial companies without D&A -> table row 7 (paid read).
-- No total assets: Cinemark (balance sheet tagged only with the
-  LegalEntityAxis, two filers in one report), WPP, RTO (IFRS) -> read
-  them from the XBRL instance with the parent's member. None is "cheap".
-  CleanSpark's revenue reads 0 (no value anyway: losses).
+- SOLVED 2026-12-15 (checklist item 42): Cinemark / WPP / RTO total
+  assets, CleanSpark revenue 0, interim interest signs, justified_pb g,
+  spin-offs (scope-change guard, needs the user's OK as a rule).
+- Data sources and timing: `docs/data_schedule_he.md` (user 2026-12-15:
+  the system must know when and where every important data item comes
+  out). Missing: freshness control (expected report date vs arrived),
+  Yahoo statements as the source for foreign filers without interim
+  reports and as the second-source check after the EODHD cancel.
 - Honda / Stellantis: SOLVED 2026-12-13, the split is printed in the 20-F
   (`config/captive_manual.csv`, hand-checked with sources); Honda now valued,
   Stellantis still no value (2025 losses).

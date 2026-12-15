@@ -632,3 +632,29 @@ this list in the same session whenever such a choice is made.
     57.8 / 60.1 (92 vs 67 picks a month; same count 55.6 / 57.0); grade A
     59.0 / 61.6; by type cyclical 58.4, growth 54.2, stable 53.5, decline
     48.1 (below the median). Not tuned (control only): user decides.
+
+42. FREE FIXES 2026-12-15 (user: "handle the whole free list"):
+    - Revenue 0 next to positive cost of revenue (same period) dropped as a
+      tagging error (`fundamentals.drop_tagging_errors`, 653 facts; CLSK).
+    - XBRL instances: a report without total assets is read from the
+      filing (`xbrl_instance.missing_filings`); the registrant's own
+      entity member named after its prefix (cnk:CnkMember) FILLS gaps of
+      the undimensioned contexts (Cinemark: assets, equity, debt, cash
+      flow now present). IFRS total assets = current + non-current when
+      only the parts are tagged (`noncurrent_assets`, ifrs-full only:
+      us-gaap NoncurrentAssets means long-lived assets by area) (WPP, RTO).
+    - Interim (Claude 6-K) interest expense always positive
+      (`interim.POSITIVE_FLOWS`): Nomad TTM 4.3M -> 206M, Adecoagro
+      -116M -> 212M (AGRO cheap -> fair).
+    - `valuation.justified_pb` g = min(rf, 4%) like every model (was 3%):
+      EQNR peers 153 -> 128B, cheap -> fair (bad case > 40%).
+    - SCOPE CHANGE (judgment call): Yahoo's this-year revenue estimate
+      < 75% of its own last-year revenue, >= 3 analysts, non-financial
+      -> `scope_change` -> `corporate_action` -> review (too_hard). 46
+      companies, mostly biotechs already without value; removed cheap
+      HON (0.54, aerospace spin), REZI (0.39), GOLD (0.64); APTV, SWX
+      fair -> too_hard. It also catches expected collapses, not only
+      spin-offs (accepted: the trailing year is not a safe base then).
+      Threshold 0.75 set by judgment, not fitted. No history in the
+      backtest (no past estimates).
+    Result: cheap 127 -> 122.

@@ -37,7 +37,7 @@ STOCKS = ["cash", "equity", "total_assets", "total_liabilities", "current_assets
 STALE_DAYS = 200
 # always positive in the annual XBRL; a minus copied from a cash-flow table
 # would break TTM = FY + YTD - prior YTD (2026-12-07)
-POSITIVE_FLOWS = {"depreciation_amortization", "capex"}
+POSITIVE_FLOWS = {"depreciation_amortization", "capex", "interest_expense"}   # interest: 2026-12-15 (Nomad, Adecoagro read as minus)
 # balance-sheet amounts that are never negative: UK-style reports print
 # liabilities in brackets (GSK, WPP, IHG, Pearson, Polestar: debt read as
 # -$23.7B etc. -> negative debt raised the value; 2026-12-13 control)

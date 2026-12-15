@@ -243,6 +243,10 @@ total_assets:
   kind: stock
   unit: money
   concepts: [us-gaap:Assets, ifrs-full:Assets]
+noncurrent_assets:    # only to rebuild total assets = current + non-current (WPP, RTO)
+  kind: stock
+  unit: money
+  concepts: [ifrs-full:NoncurrentAssets]   # us-gaap NoncurrentAssets = long-lived assets by area, not this
 current_assets:
   kind: stock
   unit: money

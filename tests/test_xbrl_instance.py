@@ -35,3 +35,15 @@ def test_member_only_registrant_still_read():
            + rev("c2", 500) + rev("c3", 500) + "</xbrli:xbrl>")
     d = parse_instance(xml, 1, "a", "10-Q", "2026-11-06")
     assert d.loc[d["concept"] == "Revenues", "val"].tolist() == [500]
+
+
+def test_own_prefix_member_fills_gaps_only():
+    # Cinemark: cover undimensioned, balance sheet only with cnk:CnkMember;
+    # the member fills what the plain contexts lack, never replaces them
+    assets = '<us-gaap:Assets contextRef="c2" unitRef="usd" decimals="-3">4500</us-gaap:Assets>'
+    xml = (HEAD + ctx("c1") + ctx("c2", "cnk:CnkMember") + ctx("c3", "cnk:CinemarkUsaMember")
+           + '<dei:EntityCentralIndexKey contextRef="c1">0000000001</dei:EntityCentralIndexKey>'
+           + rev("c1", 800) + rev("c2", 790) + assets + rev("c3", 700) + "</xbrli:xbrl>")
+    d = parse_instance(xml, 1, "a", "10-Q", "2026-11-06")
+    assert d.loc[d["concept"] == "Revenues", "val"].tolist() == [800]
+    assert d.loc[d["concept"] == "Assets", "val"].tolist() == [4500]
