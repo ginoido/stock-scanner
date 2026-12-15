@@ -1,4 +1,4 @@
-# מדריך: עמודים, פקודות, טבלאות ומסמכים (מצב ב-13 בדצמבר 2026)
+# מדריך: עמודים, פקודות, טבלאות ומסמכים (מצב ב-15 בדצמבר 2026)
 
 כל הנתונים נשמרים ב-`data/`, שלא נשמר ב-git. הבית הקבוע שלהם הוא R2:
 `python -m scanner pull` מוריד אותם, ו-`push` מעלה.
@@ -9,7 +9,7 @@
 | `macro_he.html` | מאקרו: הודעות קרובות, תרחישים לפי סקטור, השבוע האחרון, מצב הכלכלה | `macro-board` (בתוך `daily`) |
 | `news_he.html` | סקטורים חמים ולמה: נושאים, מסמכים רשמיים, חוזים, מניות עם חדשות חריגות | `news-themes build` (בתוך `daily`) |
 
-עמוד שווי עוד אין. הוא מתוכנן לשלב 7 (אתר).
+עמוד שווי עוד אין: הלוגיקה נבנתה (גרסה 5.1), והעמוד עצמו בשלב 7 (אתר). מבנה 5 העמודים: `docs/system_map_he.md`.
 
 ## פקודות (`python -m scanner <פקודה>`)
 **ריצות ראשיות:**
@@ -25,7 +25,7 @@
 
 **איסוף לפי מקור** (רובם רצים לבד בתוך `daily`):
 `universe`, `sec`, `sec-instances`, `prices`, `benchmarks`, `yahoo`, `insider`, `13f`,
-`short-interest`, `macro`, `fdic`, `trials`, `custom-da`, `lease-rpages`, `fundamentals`,
+`short-interest`, `macro`, `fdic`, `trials`, `custom-da`, `lease-rpages`, `listed-investments` (שווי השוק של השקעות סחירות, שבועי), `fundamentals`,
 `eodhd econ|fundamentals|parse|all`, `eodhd-interim`.
 
 **מאקרו וחדשות:**
@@ -50,14 +50,15 @@
 `extract-debt`, `captive`, `oil`, `interim`, `kpi`, `contingent`, `claude-daily [dry]`, `news-claude`.
 אחרי כל ריצה בתשלום: `snapshot`, ואז commit ל-`snapshots/`.
 
-**בדיקות קוד:** `python -m pytest -q` (105 בדיקות).
+**בדיקות קוד:** `python -m pytest -q` (123 בדיקות).
 
 ## טבלאות עיקריות (`data/clean/`)
 | נושא | טבלאות |
 |---|---|
 | יקום ומחירים | `universe`, `prices_daily` (קובץ לכל שנה, בתיקייה `prices_daily/`), `prices_recent`, `prices_benchmarks` |
 | דוחות | `fundamentals_latest`, `fundamentals_pit`, `sec_facts_*`, `eodhd_*` |
-| **שווי (התוצאה)** | **`valuation_latest`**: שווי, תרחישים, ודאות, החלטה, הסתברויות, ציון השווי (`p_reach_value_*`, `p_half_gap_*`) |
+| **שווי (התוצאה)** | **`valuation_latest`**: שווי, תרחישים, ודאות, החלטה, הסתברויות, ציון השווי (`p_reach_value_*`, `p_half_gap_*`); מגרסה 5.0: השיטות (`value_dcf`, `value_epv`, `value_peers`, משקלים `w_*`, סוג `value_type`), שווי למניה (`value_per_share_*`), סיבות וסיכונים (`value_reasons`, `value_risks`) |
+| השקעות סחירות | `listed_investments` |
 | תוצאות Claude | `debt_extracted`, `captive_*`, `oil_reserves`, `interim_checks`, `kpi_latest`, `contingent_*` |
 | בדיקה על העבר | `bt_*` (ריצות ישנות `bt_valuations_v*` / `_prev` בארכיון של R2), `fundamentals_pit_bt`, `industry_mortality`, `growth_base_rates` |
 | מאקרו | `eodhd_econ_events`, `macro_event_*`, `macro_regime_study`, `macro_effects`, `macro_board`, `macro_scores` |
@@ -68,15 +69,15 @@
 ## מסמכים (`docs/`)
 | מסמך | מה |
 |---|---|
-| `open_items_he.md` | **הסיכום היחיד: איפה אנחנו ומה פתוח** |
-| `system_map_he.md` (+ `.html`) | החזון: 4 ציונים לכל מניה + עמוד "מניות חמות" |
-| `valuation_method.md` | "התורה": שיטת השווי המלאה (הרשמית) |
+| `open_items_he.md` | **הסיכום היחיד: איפה אנחנו, מה הוחלט ומה פתוח** |
+| `system_map_he.md` | **החזון והמבנה:** 5 עמודים, מסננים בשכבות, ההחלטות, השלבים |
+| `valuation_method.md` | "התורה": שיטת השווי המלאה (הרשמית, גרסה 5.1) |
 | `rules_valuation_he.md` | חוקי השווי בעמוד אחד |
 | `rules_macro_he.md` | חוקי המאקרו בעמוד אחד |
 | `rules_news_he.md` | חוקי החדשות בעמוד אחד |
+| `main_page_ideas_he.md` | רעיונות לעמוד הראשי: מה מחקרים מראים, תוך כמה זמן מגיעים לשווי |
 | `macro_study_he.md` | תוצאות מחקר המאקרו |
-| `stage4_plan_he.md` | תוכנית לשלב 4, ניתוח טכני |
+| `stage4_plan_he.md` | רעיונות לעמוד הטכני |
 | `control_checklist.md` | כל ההחלטות לבדוק בשלב הבקרה |
-| `valuation_walkthrough_he.md` | המעבר צעד-צעד על השווי עם חברות לדוגמה, ושאלות פתוחות (מ-14 בדצמבר) |
 | `research_notes.md` | חומר המחקר שעליו נבנתה התורה |
-| `archive/` | היסטוריה: גרסאות מלאות של CLAUDE.md, הצעת גרסה 4.0 |
+| `archive/` | היסטוריה: גרסאות מלאות של CLAUDE.md, הצעת גרסה 4.0, המעבר צעד-צעד על השווי (14 בדצמבר), תוכנית הבנייה (14 בדצמבר), לוגיקת עמוד השווי (15 בדצמבר), המפה הישנה (7 בדצמבר, כולל הגרסה הוויזואלית), הסיכום הקודם |

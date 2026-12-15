@@ -1,8 +1,9 @@
 # Stock Scanner: project memory (current state only)
 
 Read this first in every new session, then `docs/open_items_he.md` (THE
-one summary: where we stand, what is open), then `docs/system_map_he.md`
-(the user's vision). This file holds what is TRUE TODAY: rules, decisions,
+one summary: where we stand, what was decided, what is open), then
+`docs/system_map_he.md` (the vision and structure: 5 pages, layered
+filters, decisions, stages). This file holds what is TRUE TODAY: rules, decisions,
 where the work stands, what comes next.
 **Map of every page, command, table and document:** `docs/reference_he.md`.
 **The rules in plain Hebrew, one page per score:** `docs/rules_valuation_he.md`,
@@ -12,10 +13,15 @@ commit whenever a rule changes in the code.
 word for word in `docs/archive/claude_md_full_2026-12-07.md` (stages 1-3)
 and `docs/archive/claude_md_full_2026-12-13.md` (adds the stage 5 build
 log) — read them when you need the background of a module or a past decision.
-**Build plan (Claude leads, user 2026-12-14):** `docs/roadmap_he.md` (layered filters: quant screen -> Claude deep read -> timing -> combined score per horizon -> site -> paper trading).
-**Pages (user 2026-12-15):** value / technical / macro / news (recent only, short-term effect) / main page (combined: price, name, sector, expected price per horizon, e.g. 1 month and 1 year). Rewrite page by page. Value page: 7 principles APPROVED and built 2026-12-15 (method v5.0, `docs/page_value_logic_he.md`); next on it: chance / time to reach the value (catalysts, growth pace, hot sector). Ideas for the final weighting (research-backed signals): `docs/main_page_ideas_he.md`.
-**Valuation walkthrough in progress** (example companies, open questions,
-the loosening proposal): `docs/valuation_walkthrough_he.md`.
+**Structure (user 2026-12-14/15; Claude leads the build, every stage on the
+user's OK):** 5 pages — value / technical / macro / news (recent only,
+short-term effect) / main page (combined: price, name, sector, expected
+price per horizon, e.g. 1 month and 1 year; click opens the full analysis).
+Layered filters: quant screen -> Claude deep read -> timing -> combined
+score per horizon -> live tracking. Rewrite page by page; NOW: value page,
+next layer = chance / time to reach the value (catalysts, growth pace, hot
+sector). Ideas for the final weighting: `docs/main_page_ideas_he.md`. Old
+plan / walkthrough / page logic / map: `docs/archive/` (2026-12-07..15).
 **Control checklist** (every judgment call to verify in the control step):
 `docs/control_checklist.md` — add to it whenever such a choice is made.
 
@@ -34,12 +40,12 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 |---|---|---|---|
 | 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו) | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
 | 2 | **סדר + כל הפתוחים החינמיים (בוצע 13 בדצמבר):** מסמכים, גיבוי R2 (8.2 GB), ריצה יומית מלאה, ענף אחד, אינפלציה נפתרה, ציון "הסיכוי להגיע לשווי" נבנה, נושאים נוקו. לבדוק את גודל R2 שוב | 20 בדצמבר 2026 | `python -m scanner pull usage`; אם מעל 10 GB: לשמור 5 ימים |
-| 3 | **שלב 4: ניתוח טכני.** למשתמש יש רעיונות, והוא עוד חושב. התוכנית ב-`docs/stage4_plan_he.md` | אחרי שלב 5 | לשאול את המשתמש בסוף שלב 5 |
+| 3 | **עמוד טכני (שלב 4).** המשתמש יגדיר אותו בדיוק כשנגיע אליו. רעיונות ב-`docs/stage4_plan_he.md` | אחרי עמוד השווי | לשאול את המשתמש |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
-| 6 | **הצעד הבא (15 בדצמבר):** (א) גרסה 5.1 (החמרה לחברות בירידה) בוצעה; (ב) סיכום מסודר ומעבר על המסמכים עם המשתמש (ביקש); (ג) בעמוד השווי: סיכוי וזמן להגיע לשווי. עיקרון (המשתמש, 15 בדצמבר): הבדיקה על העבר נכנסת לשקלול הסיכויים (מכויל, נבדק על תקופה שלא שימשה ללמידה), אבל לא מכוונת את נוסחת השווי | בשיחה הזאת | לפתוח בזה |
+| 6 | **הצעד הבא (15 בדצמבר):** המסמכים סודרו (סיכום חדש, מפה חדשה, ישנים בארכיון). המשתמש יגיד איך ממשיכים. ברירת המחדל: עמוד השווי, השכבה של הסיכוי והזמן להגיע לשווי. העבר נכנס לשקלול הסיכויים לפי חמשת כללי הזהירות (`docs/valuation_method.md` חלק ח), אבל לא מכוון את נוסחת השווי | בשיחה הזאת | לשאול את המשתמש |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
-| 8 | **שלבים 6-9:** 6 שקלול ועמוד "מניות חמות"; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
+| 8 | **שלבים 6-9:** 6 עמוד ראשי ושקלול; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
 | 9 | **מגבלות ידועות (לא תקלות):** מאז גרסה 5.0 השווי ניטרלי (חציון שווי / מחיר 70%, השוק במדד באפט 255%); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT; שלוש חברות בלי סך מאזן (WPP, RTO, CNK; ראו Open issues) | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
 
 ## Working with the user (rules — do not break them)
@@ -99,20 +105,20 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 
 ## Goal
 A system that, for every US stock, gives an indication — as accurate as
-possible — of the chance that an investment succeeds, and spots
-opportunities (hot sectors). Not investment advice. It must run
+possible — of whether to invest and what price it is expected to reach,
+and spots opportunities (hot sectors). Not investment advice. It must run
 continuously (new prices daily, new filings as they come, Claude only on
 new filings).
-Final output (user, 2026-12-07; map `docs/system_map_he.md`, visual
-`docs/system_map_he.html`): FOUR scores per stock, each on its OWN page
-showing only that score — (1) valuation: probability the price reaches our
-fair value; (2) technical: probability of a rise; (3) news / hot sectors:
-rank within the sector by the weight of the news (official US government /
-Department of Defense directive = very strong, an unofficial remark by an
-official = weak; a theme = unusual rise in coverage across sources); (4)
-macro: expected effect of upcoming announcements — then ONE combined score
-(weights learned from history where data exists) on a "hot stocks" page,
-hottest first (hot sector + technicals up + price below fair value).
+Final output (user 2026-12-15; `docs/system_map_he.md`): FIVE pages —
+(1) value: true value of company and share from the valuation only, with
+the chance (and, next, the time) to reach it; (2) technical: defined by the
+user later; (3) macro: upcoming releases, consensus, strength of the
+effect, per sector; (4) news: recent news / announcements only, short-term
+effect (official US government / DoD directive = very strong, an
+unofficial remark = weak; a theme = unusual rise in coverage); (5) main
+page: everything combined — price, name, sector, expected price per
+horizon (short: 1-2 weeks, 1 month; long: 1, 2, 5 years) with the chance
+the analysis is right; a click opens the full analysis.
 "נסחרת בחסר" = price BELOW our fair value (not short interest). Valuation
 is NEUTRAL since v5.0 (best estimate); strictness only in the cheap call.
 
@@ -266,7 +272,7 @@ python -m pytest -q
    stocks rise by the same % (gap 30-50%: 27% vs 21% in 12 m; 45% vs 38% in
    24 m) -> the value pulls a little. Today's cheap stocks: median 9% (12 m)
    / 20% (24 m) to reach, 29% / 48% half the gap. NaN when price >= value.
-4. **Technical** — after stage 5; user still thinking
+4. **Technical** (page 2) — the user will define the page exactly
    (`docs/stage4_plan_he.md`): horizons today .. 2 years, direction, range,
    probability, if-then scenarios; macro / earnings days widen the range;
    also indices and sector ETFs.
@@ -321,8 +327,10 @@ python -m pytest -q
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).
-6. **Combined score + "hot stocks" page** (new 2026-12-07).
-7. **Website**: pages per criterion + combined page; value page (filters,
+6. **Main page + combined score** (page 5): expected price per horizon
+   and the chance it is right, from all pages; weights from history under
+   the five caution rules.
+7. **Website**: the 5 pages + an analysis window per stock; value page (filters,
    "show analysis" with reasoning and "why this could be wrong"), macro
    and earnings calendars, sector ETF / index page (SPY, QQQ, DIA, IWM,
    XLK..., SMH, XBI, KRE), fundamental / technical match flag, risk
