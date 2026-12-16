@@ -308,8 +308,10 @@ python -m pytest -q
    flows (capex, charges) as absolute values + negative derived quarter /
    TTM dropped (SAH, MIDD, 13 negative capex), insurers under SIC 6411
    (`INS_CARRIER_SHARE`: EQH, ACT), freshness via Yahoo's newer period
-   (> 60 days -> missing_ours: WSE). Cheap 126 -> 122. Backtest not yet
-   rebuilt with these fixes (next monthly `all`, then reach + analogs).
+   (> 60 days -> missing_ours: WSE). Cheap 126 -> 122. Backtest rebuilt
+   with the fixes (same day): cheap 56.3 / 57.3, A 59.1 / 61.7 (before
+   56.4 / 57.2, 59.0 / 61.5), 77 picks a month (83); reach AUC 0.821 /
+   0.789; today's cheap 16% / 30%, ~10 months.
    USER 2026-12-16: this chance is only a FIRST estimate from the value
    page; the more exact chance comes in the main page, weighted with the
    technical analysis and the recent news.

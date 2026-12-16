@@ -761,7 +761,14 @@ this list in the same session whenever such a choice is made.
     window around the filing date); managed care (CI 3.8x, HUM, CVS 2.7x)
     cheap from the method (WACC ~6.5%, margins halfway to normal), a
     deep-read item; Yahoo's 2026-12-15 close is NaN (prices end 12-14);
-    the backtest is NOT yet rebuilt with these fixes (next monthly `all`,
-    then `backtest reach` + `analogs build`).
+    BACKTEST REBUILT with the fixes the same day (`backtest fundamentals`,
+    `run`, `calibrate`, `analogs all`; old run archived as
+    `clean/bt_valuations_v52pre.parquet`). 2012-2024, beat the month's
+    median 12 / 24 m: cheap 56.3 / 57.3 (before 56.4 / 57.2), cheap A
+    59.1 / 61.7 (59.0 / 61.5), expensive 50.8 / 50.0, too_hard 47.9 / 47.5;
+    cheap picks a month 77 (83): fewer false picks, same hit rate. Reach
+    AUC 0.821 / 0.789 (0.823 / 0.792); analogs + model average 12 m AUC
+    0.827, calibrated by quintile. Today's cheap: 16% (12 m) / 30% (24 m),
+    ~10 months.
     Result: cheap 126 -> 122 (out ACT, EQH, NSIT, WSE; IHS borderline: out
     and back in as the peer multiples moved).
