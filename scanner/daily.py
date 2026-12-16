@@ -354,6 +354,7 @@ def run(push: bool = True) -> None:
     step("analyze", lambda: cli.COMMANDS["analyze"](Args()))
     step("check-eodhd", lambda: cli.COMMANDS["check-eodhd"](Args()))   # standing control
     step("check-yahoo", lambda: cli.COMMANDS["check-yahoo"](Args()))   # second source after EODHD
+    step("value-page", lambda: cli.COMMANDS["value-page"](Args()))   # page 1
     step("freshness", lambda: __import__("scanner.freshness", fromlist=["run"]).run())   # late reports / sources
     # stage 5a macro: calendar of the last 40 days + next 45, study, board / page / score
     step("macro-econ", lambda: __import__("scanner.eodhd_extra", fromlist=["econ"]).econ(

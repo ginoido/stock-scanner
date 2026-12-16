@@ -263,6 +263,12 @@ def cmd_check_yahoo(args):
     eodhd_check.run(source="yahoo")
 
 
+def cmd_value_page(args):
+    """Page 1: the value page data/site/value_he.html."""
+    from . import value_page
+    value_page.build()
+
+
 def cmd_events(args):
     """Company events from 2010 (free): SEC 8-K items + FDA approvals, each
     with the 2-day move vs the S&P 500. events [all|bt|fda|build|update]."""
@@ -449,7 +455,7 @@ STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-
          "insider", "13f", "trials", "yahoo", "eodhd-interim", "yahoo-statements", "yahoo-interim", "fundamentals", "listed-investments", "analyze",
          "check-eodhd", "check-yahoo", "freshness"]
 COMMANDS = {
-    "events": cmd_events, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
+    "value-page": cmd_value_page, "events": cmd_events, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,

@@ -31,6 +31,11 @@ import pandas as pd
 from .metrics import col, safe_div
 
 P_BAD, P_BASE, P_GOOD, P_RECESSION = 0.25, 0.50, 0.25, 0.10
+MODEL_HE = {"bank_excess_return": "בנק: תשואה עודפת על ההון (רווח מעל מחיר ההון)",
+            "insurer_excess_return": "חברת ביטוח: תשואה עודפת על ההון",
+            "reit_affo": 'קרן נדל"ן: תזרים מתואם מפעילות (AFFO)',
+            "utility_rate_base": "חברת תשתית מפוקחת: בסיס הנכסים המאושר",
+            "bdc_nav": "קרן הלוואות (BDC): השווי הנקי של הנכסים"}
 DATA_WARNINGS = ["statements_from_eodhd", "statements_from_yahoo", "capex_estimated", "cash_flow_estimated", "stale_report", "report_overdue", "debt_from_filing_text",
                  "debt_stale", "lease_payments_estimated", "interest_replaced", "dilution_suspect", "ttm_annualized"]
 CYCLICAL_OR_COMMODITY = None   # filled from valuation.CYCLICAL at call time
@@ -177,7 +182,7 @@ def explain(s: pd.DataFrame) -> pd.DataFrame:
             parts.append(f"צמיחה בשנתיים הראשונות {pct(r.get('dcf_growth_start'))}, לטווח ארוך {pct(r.get('dcf_growth_long'))}")
             parts.append(f"שולי רווח: היום {pct(r.get('dcf_margin_now'))}, בהנחה {pct(r.get('dcf_margin_norm'))}")
         else:
-            parts.append(f"מודל ענפי: {r.get('model')}")
+            parts.append(f"מודל ענפי: {MODEL_HE.get(r.get('model'), r.get('model'))}")
         parts.append(f"חפיר {int(r.get('moat_score')) if pd.notna(r.get('moat_score')) else '?'} מתוך 5; ודאות {r.get('certainty_grade')}")
         return " | ".join(parts)
 

@@ -293,6 +293,11 @@ python -m pytest -q
    improve the out-of-sample chance (2019-21 +13 points, mostly 2020;
    2022-24 0; big gaps +2-4 points) -> not in the chance, information only;
    re-test in the main page with recent news.
+   VALUE PAGE BUILT 2026-12-16 (`value_page.py`, `python -m scanner
+   value-page`, in `daily` after the checks): `data/site/value_he.html`
+   (~3 MB, data embedded as JSON): counts, filters, sortable table, a click
+   opens the full analysis; Hebrew labels for decisions, review reasons,
+   warnings, sector models (`decision.MODEL_HE`). Not yet reviewed by the user.
    USER 2026-12-16: this chance is only a FIRST estimate from the value
    page; the more exact chance comes in the main page, weighted with the
    technical analysis and the recent news.
