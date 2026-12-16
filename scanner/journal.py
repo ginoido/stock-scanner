@@ -207,82 +207,120 @@ def chance_check(f: pd.DataFrame, months: int) -> list[dict]:
 def _pct(x, sign=True):
     if x is None or pd.isna(x):
         return "-"
-    return f"{x * 100:+.1f}%" if sign else f"{x * 100:.0f}%"
+    return f'<bdi dir="ltr">{x * 100:+.1f}%</bdi>' if sign else f"{x * 100:.0f}%"
 
 
 def _cls(x):
     return "" if x is None or pd.isna(x) or abs(x) < 5e-4 else ("pos" if x > 0 else "neg")
 
 
+LIST_CSS = """
+main{max-width:900px}
+.top{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.lst details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:4px 0;padding:0}
+.lst summary{display:grid;grid-template-columns:34px 70px 1fr 90px 90px;gap:8px;align-items:center;
+ padding:6px 12px;cursor:pointer;list-style:none;margin:0}
+.lst summary::-webkit-details-marker{display:none}
+.lst .rk{color:var(--ink2);font-size:13px} .lst .tk{font-weight:700} .lst .nm{color:var(--ink2);font-size:14px}
+.lst .ch{font-weight:700;text-align:center;border-radius:8px;padding:2px 0;background:#257de022}
+.lst .pc{text-align:center}
+.lst .in{padding:4px 16px 14px;font-size:14px}
+.lst .in table{border-collapse:collapse} .lst .in td{padding:3px 10px 3px 0}
+.lst .in td:first-child{color:var(--ink2)}
+.hd{display:grid;grid-template-columns:34px 70px 1fr 90px 90px;gap:8px;padding:0 12px;font-size:12px;color:var(--ink2)}
+.pos{color:#1a7f37}.neg{color:#c62828}
+@media (max-width:600px){.lst summary,.hd{grid-template-columns:26px 58px 1fr 70px 70px}}
+"""
+
+
+def _row_details(r, now, dec) -> str:
+    from .value_page import SECTOR_HE
+    def line(k, v):
+        return f"<tr><td>{k}</td><td>{v}</td></tr>"
+    n = now if now is not None else {}
+    reached = f"כן, אחרי {int(r['days_to_reach'])} ימים" if r["reached"] else "עדיין לא"
+    rows = [
+        line("ענף", esc(SECTOR_HE.get(r.get("sector"), str(r.get("sector") or "-")))),
+        line("ודאות", esc(str(r.get("grade") or "-"))),
+        line("סומנה זולה לראשונה", f"{pd.Timestamp(r['date']):%d/%m/%Y} ({int(r['days_cheap'])} ימים ביומן כזולה)"),
+        line("מחיר", f"אז: {r['price']:,.2f}, היום: " + ("-" if pd.isna(r['price_now']) else f"{r['price_now']:,.2f}")),
+        line("שינוי מאז", f'<span class="{_cls(r["ret"])}">{_pct(r["ret"])}</span>'
+                          f' (S&amp;P 500 באותם ימים: <span class="{_cls(r["spy_ret"])}">{_pct(r["spy_ret"])}</span>)'),
+        line("שווי למניה", f"אז: {r['value_ps']:,.2f}, היום: " + (f"{n['value_ps']:,.2f}" if pd.notna(n.get('value_ps')) else "-")),
+        line("סיכוי להגיע לשווי (אז)", f"בשנה: {_pct(r['p12'], False)}, בשנתיים: {_pct(r['p24'], False)}"),
+        line("סיכוי להגיע לשווי (היום)", f"בשנה: {_pct(n.get('p12'), False)}, בשנתיים: {_pct(n.get('p24'), False)}"),
+        line("זמן צפוי (מקרים דומים)", "-" if pd.isna(r.get("months")) else f"כ-{r['months']:.0f} חודשים"),
+        line("הגיעה לשווי?", reached),
+        line("ההחלטה היום", dec.get(r["decision_now"], r["decision_now"])),
+    ]
+    return '<div class="in"><table>' + "".join(rows) + "</table></div>"
+
+
 def render(f: pd.DataFrame) -> str:
+    """A plain list: the stocks called cheap, highest chance first; a click
+    opens the details (user 2026-12-16: simple at first sight)."""
     from .macro_page import CSS
-    from .value_page import DECISION_HE, EXTRA_CSS
+    from .value_page import DECISION_HE
     dec = dict(DECISION_HE, gone="יצאה מהרשימה")
     days = sorted(f["date"].unique())
     first, last = pd.Timestamp(days[0]), pd.Timestamp(days[-1])
     lp = pd.Timestamp(f["last_price_date"].max())
+    today = f[f["date"] == last].set_index("ticker")
     ep = cheap_episodes(f)
-    ch = changes(f)
-    n_ep = len(ep)
+    ep["p12_now"] = ep["ticker"].map(today["p12"])
+    ep["sort"] = ep["p12_now"].fillna(ep["p12"])
+    still = ep[ep["decision_now"].eq("cheap")].sort_values("sort", ascending=False)
+    left = ep[~ep["decision_now"].eq("cheap")].sort_values("sort", ascending=False)
     followed = ep[ep["days_followed"] > 0]
     avg = followed["ret"].mean() if len(followed) else np.nan
     spy = followed["spy_ret"].mean() if len(followed) else np.nan
-    beat = followed["beat_spy"].mean() if len(followed) else np.nan
-    reached = int(ep["reached"].sum())
-    cards = (f'<div class="cnt"><div class="num"><b>{len(days)}</b><span>ימים ביומן</span></div>'
-             f'<div class="num"><b>{n_ep}</b><span>מניות שסומנו "זולות"</span></div>'
-             f'<div class="num"><b class="{_cls(avg)}">{_pct(avg)}</b><span>תשואה ממוצעת מאז</span></div>'
-             f'<div class="num"><b class="{_cls(spy)}">{_pct(spy)}</b><span>S&amp;P 500 באותם ימים</span></div>'
-             f'<div class="num"><b>{_pct(beat, False)}</b><span>ניצחו את S&amp;P 500</span></div>'
-             f'<div class="num"><b>{reached}</b><span>הגיעו לשווי</span></div></div>')
-    rows = []
-    for _, r in ep.iterrows():
-        rows.append(
-            f'<tr><td><bdi>{esc(r["ticker"])}</bdi></td><td><bdi>{esc(str(r["name"])[:32])}</bdi></td>'
-            f'<td>{pd.Timestamp(r["date"]):%d/%m/%Y}</td><td>{r["price"]:,.2f}</td><td>{r["value_ps"]:,.2f}</td>'
-            f'<td>{"-" if pd.isna(r["price_now"]) else f"{r["price_now"]:,.2f}"}</td>'
-            f'<td class="{_cls(r["ret"])}">{_pct(r["ret"])}</td><td class="{_cls(r["spy_ret"])}">{_pct(r["spy_ret"])}</td>'
-            f'<td>{_pct(r["p12"], False)}</td>'
-            f'<td>{"כן, אחרי " + str(int(r["days_to_reach"])) + " ימים" if r["reached"] else "עדיין לא"}</td>'
-            f'<td>{dec.get(r["decision_now"], r["decision_now"])}</td></tr>')
-    tbl = ('<div class="scroll"><table class="tbl"><thead><tr><th>סימול</th><th>חברה</th><th>סומנה זולה</th>'
-           '<th>מחיר אז</th><th>שווי אז</th><th>מחיר היום</th><th>שינוי</th><th>S&amp;P 500</th>'
-           '<th>סיכוי שנתנו (שנה)</th><th>הגיעה לשווי?</th><th>היום</th></tr></thead><tbody>'
-           + "".join(rows) + '</tbody></table></div>')
-    if len(ch):
-        chg = "<ul>" + "".join(f'<li><bdi>{esc(r["ticker"])}</bdi> ({esc(str(r["name"])[:30])}): '
-                               f'{dec.get(r["before"], r["before"])} ← {dec.get(r["after"], r["after"])}</li>'
-                               for _, r in ch.iterrows()) + "</ul>"
-    else:
-        chg = '<p class="sub">אין שינויים ביום האחרון (או שיש ביומן רק יום אחד).</p>'
+    top = (f'<div class="top"><div class="num"><b>{len(ep)}</b><span>מניות שסומנו "זולות"</span></div>'
+           f'<div class="num"><b class="{_cls(avg)}">{_pct(avg)}</b><span>שינוי ממוצע מאז</span></div>'
+           f'<div class="num"><b class="{_cls(spy)}">{_pct(spy)}</b><span>S&amp;P 500 באותם ימים</span></div>'
+           f'<div class="num"><b>{int(ep["reached"].sum())}</b><span>הגיעו לשווי</span></div></div>')
+
+    def items(df, start=1):
+        out = []
+        for n, (_, r) in enumerate(df.iterrows(), start):
+            now = today.loc[r["ticker"]].to_dict() if r["ticker"] in today.index else None
+            ch = r["p12_now"] if pd.notna(r["p12_now"]) else r["p12"]
+            out.append(f'<details><summary><span class="rk">{n}</span><span class="tk"><bdi>{esc(r["ticker"])}</bdi></span>'
+                       f'<span class="nm"><bdi>{esc(str(r["name"])[:40])}</bdi></span>'
+                       f'<span class="ch">{_pct(ch, False)}</span>'
+                       f'<span class="pc {_cls(r["ret"])}">{_pct(r["ret"])}</span></summary>'
+                       + _row_details(r, now, dec) + '</details>')
+        return "".join(out)
+
+    hd = ('<div class="hd"><span>#</span><span>סימול</span><span>חברה</span>'
+          '<span style="text-align:center">סיכוי בשנה</span><span style="text-align:center">שינוי מאז</span></div>')
+    ch = changes(f)
+    chg = ("<ul>" + "".join(f'<li><bdi>{esc(r["ticker"])}</bdi> ({esc(str(r["name"])[:30])}): '
+                            f'{dec.get(r["before"], r["before"])} ← {dec.get(r["after"], r["after"])}</li>'
+                            for _, r in ch.iterrows()) + "</ul>") if len(ch) else \
+        '<p class="sub">אין שינויים ביום האחרון.</p>'
     checks = []
     for m in CHECK_MONTHS:
         cc = chance_check(f, m)
         due = first + pd.DateOffset(months=m)
-        if not cc:
-            checks.append(f'<li><b>{m} חודשים:</b> מוקדם מדי. הבדיקה הראשונה ב-{due:%d/%m/%Y}.</li>')
-        else:
-            checks.append(f'<li><b>{m} חודשים:</b> ' + "; ".join(
-                f'נתנו {c["pred"] * 100:.0f}%, הגיעו {c["actual"] * 100:.0f}% ({c["n"]} מקרים)' for c in cc) + '</li>')
+        checks.append(f'<li><b>{m} חודשים:</b> מוקדם מדי. הבדיקה הראשונה ב-{due:%d/%m/%Y}.</li>' if not cc else
+                      f'<li><b>{m} חודשים:</b> ' + "; ".join(
+                          f'נתנו {c["pred"] * 100:.0f}%, הגיעו {c["actual"] * 100:.0f}% ({c["n"]} מקרים)' for c in cc) + '</li>')
     return "".join([
         '<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1"><title>בקרה ומעקב</title>'
-        f'<style>{CSS}{EXTRA_CSS}.pos{{color:#1a7f37}}.neg{{color:#c62828}}</style></head><body><main>',
+        f'<style>{CSS}{LIST_CSS}</style></head><body><main>',
         '<h1>בקרה ומעקב: האם המערכת צודקת?</h1>',
-        f'<p class="lead">יומן התחזיות: כל יום נרשם מה המערכת אמרה על כל מניה, ולא משנים אותו אחר כך. '
-        f'מכאן בודקים מה קרה באמת. היומן מ-{first:%d/%m/%Y} עד {last:%d/%m/%Y} (שיטה {METHOD}), '
-        f'מחירים עד {lp:%d/%m/%Y}.</p>',
-        cards,
-        '<h2>כל מניה שסומנה "זולה"</h2><p class="sub">מהיום הראשון שבו סומנה זולה, עד היום. '
-        'השינוי לפי מחירים מתואמים לדיבידנדים ולפיצולים.</p>', tbl,
-        '<h2>שינויים ביום האחרון</h2>', chg,
-        '<h2>בדיקת הסיכוי: נתנו X%, כמה באמת הגיעו?</h2><ul>', "".join(checks), '</ul>',
-        '<details open><summary>הערות כנות</summary><ul>'
-        '<li>ימים ספורים לא אומרים כלום: תנודה של כמה אחוזים היא רעש. הבדיקה מתחילה להיות משמעותית אחרי כמה חודשים, '
-        'והבדיקה של הסיכוי רק אחרי שנה.</li>'
-        '<li>הבדיקה כאן נקייה: התחזית נרשמה לפני שהמחיר זז, ואין אפשרות "להציץ" לעתיד (בבדיקה על העבר יש תמיד סכנה כזאת).</li>'
-        '<li>שינוי בשיטה יירשם ביומן (גרסת השיטה בכל שורה), כדי שנדע איזו גרסה צדקה.</li>'
-        '<li>"הגיעה לשווי": סגירה יומית אחת לפחות במחיר השווי שנתנו באותו יום.</li></ul></details>',
+        f'<p class="lead">המניות שהמערכת סימנה "זולות", מהסיכוי הגבוה לנמוך. לחיצה על מניה פותחת את הפרטים. '
+        f'יומן מ-{first:%d/%m/%Y}, מחירים עד {lp:%d/%m/%Y}.</p>',
+        top, '<h2>זולות היום</h2>', hd, f'<div class="lst">{items(still)}</div>',
+        (f'<h2>יצאו מ"זולה"</h2>{hd}<div class="lst">{items(left)}</div>' if len(left) else ""),
+        '<details><summary><b>שינויים ביום האחרון</b></summary>', chg, '</details>',
+        '<details><summary><b>בדיקת הסיכוי: נתנו X%, כמה באמת הגיעו?</b></summary><ul>', "".join(checks), '</ul></details>',
+        '<details><summary><b>הערות כנות</b></summary><ul>'
+        '<li>כל יום נרשם מה המערכת אמרה, ולא משנים את זה אחר כך: בדיקה בלי "הצצה" לעתיד.</li>'
+        '<li>ימים ספורים הם רעש. משמעות אמיתית אחרי כמה חודשים; בדיקת הסיכוי אחרי שנה.</li>'
+        '<li>"הגיעה לשווי" = סגירה יומית אחת לפחות במחיר השווי שנתנו באותו יום (מחירים מתואמים לדיבידנדים ולפיצולים).</li>'
+        f'<li>גרסת השיטה נרשמת בכל שורה (היום {METHOD}).</li></ul></details>',
         '</main></body></html>'])
 
 
