@@ -655,6 +655,7 @@ this list in the same session whenever such a choice is made.
       HON (0.54, aerospace spin), REZI (0.39), GOLD (0.64); APTV, SWX
       fair -> too_hard. It also catches expected collapses, not only
       spin-offs (accepted: the trailing year is not a safe base then).
+      APPROVED by the user as a rule 2026-12-16 (method doc).
       Threshold 0.75 set by judgment, not fitted. No history in the
       backtest (no past estimates).
     Result: cheap 127 -> 122.

@@ -35,7 +35,7 @@ system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
 material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
-2026-12-13: capitalized software in capex, consensus growth from the TTM to next year; v4.5 2026-12-14: bad scenario keeps base maintenance, no double count; v5.0 2026-12-15: NEUTRAL value (margin of safety only in the cheap call), long growth up to min(rf, 4%) in all models, non-cyclical margin above normal -> halfway, blend DCF / EPV / peers by company type (`valuation.blend`, `BLEND_WEIGHTS`), listed investees at quoted market value after tax (`listed_investments.py`), value >= 2x price -> certainty -10, per-share values + Hebrew reasons / risks (`decision.explain`); v5.1 2026-12-15: declining business (life stage 5) cheap only with grade A at <= 65% of value, `DECLINE_CHEAP`; v5.2 2026-12-16 (user: "valuing on an outdated report is an error"): no call when the next report is overdue, `freshness.py`).
+2026-12-13: capitalized software in capex, consensus growth from the TTM to next year; v4.5 2026-12-14: bad scenario keeps base maintenance, no double count; v5.0 2026-12-15: NEUTRAL value (margin of safety only in the cheap call), long growth up to min(rf, 4%) in all models, non-cyclical margin above normal -> halfway, blend DCF / EPV / peers by company type (`valuation.blend`, `BLEND_WEIGHTS`), listed investees at quoted market value after tax (`listed_investments.py`), value >= 2x price -> certainty -10, per-share values + Hebrew reasons / risks (`decision.explain`); v5.1 2026-12-15: declining business (life stage 5) cheap only with grade A at <= 65% of value, `DECLINE_CHEAP`; v5.2 2026-12-16 (user: "valuing on an outdated report is an error"): no call when the next report is overdue, `freshness.py`; the scope-change / spin-off guard approved as a rule the same day).
 
 ## פתוח לעתיד הקרוב (עודכן 16 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
 | # | מה | מתי לטפל | תזכורת |
@@ -45,7 +45,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 | 3 | **עמוד 2, טכני (שלב 4): הבא בתור.** המשתמש יגדיר אותו בדיוק. רעיונות ב-`docs/stage4_plan_he.md`. המשתמש (16 בדצמבר): לא לשאול על מעבר לעמוד הבא עד שהכול לפניו סגור | עמוד השווי נסגר ב-16 בדצמבר | לחכות להגדרה של המשתמש |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
-| 6 | **כלל השמירה מפני פיצולים** (Honeywell, Resideo, GOLD; `docs/control_checklist.md` סעיף 42) מחכה לאישור המשתמש ככלל | בשיחה הבאה | לשאול את המשתמש |
+| 6 | **מודעות למה שקורה בעולם** (המשתמש, 16 בדצמבר): מקורות נוספים לעמוד החדשות, רשימה ב-`docs/system_map_he.md` סעיף "לדעת מה קורה בעולם". כל מקור חדש = אישור רשת מהמשתמש | בשכתוב עמוד 4 | - |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
 | 8 | **שלבים 6-9:** 6 עמוד ראשי ושקלול; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
 | 9 | **מגבלות ידועות (לא תקלות):** מאז גרסה 5.0 השווי ניטרלי (חציון שווי / מחיר 70%, השוק במדד באפט 255%); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
@@ -219,6 +219,8 @@ python -m pytest -q
   used to wipe the Claude state: budget spend, runs). Re-run `equity-income` when annual reports change.
 - Do not ask about moving to the next page until everything before it is
   closed (user, 2026-12-16).
+- Talk to the user in PAGE numbers (1 value, 2 technical, 3 macro, 4 news,
+  5 main, + control), not stage numbers (user found them confusing).
 
 ## Stages and status (renumbered 2026-12-07)
 1. **Data collection — done.** SEC companyfacts + XBRL instances (latest
@@ -430,8 +432,6 @@ python -m pytest -q
 - Listed investees at market value: only 15 companies report the quoted
   value tag (KO the big one) -> the rest needs a Claude read (principle 5).
 - 12 non-financial companies without D&A -> table row 7 (paid read).
-- Spin-off / scope-change guard (checklist item 42) awaits the user's OK as
-  a rule -> table row 6.
 - Data sources and timing: `docs/data_schedule_he.md` (user 2026-12-15:
   the system must know when and where every important data item comes
   out). FRESHNESS CONTROL BUILT 2026-12-16 (`freshness.py`, `python -m
