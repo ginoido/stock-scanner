@@ -202,6 +202,36 @@ def replace_rows(name: str, ciks: set[int], new: pd.DataFrame) -> None:
     tmp.replace(path)
 
 
+def refetch_sec(ciks: set[int]) -> set[int]:
+    """Re-read SEC submissions + companyfacts for these companies and
+    replace their rows. Returns the CIKs read."""
+    profiles, filings, facts = [], [], []
+
+    def one(cik):
+        sub = sec.submissions(cik, max_age_hours=0)
+        return sec.company_profile(sub), sec.filings_table(sub), sec.company_facts(cik)
+
+    with ThreadPoolExecutor(6) as pool:
+        futs = {pool.submit(one, c): c for c in sorted(ciks)}
+        for fut in as_completed(futs):
+            try:
+                p, fl, fa = fut.result()
+            except Exception as e:  # keep the company's old rows
+                log.error("CIK %s failed: %s", futs[fut], e)
+                continue
+            profiles.append(p)
+            filings.append(fl)
+            facts.append(fa)
+    done = {p["cik"] for p in profiles}
+    if done:
+        replace_rows("sec_profiles", done, pd.DataFrame(profiles))
+        replace_rows("sec_filings", done, pd.concat(filings, ignore_index=True))
+        fa = pd.concat(facts, ignore_index=True)
+        fa = fa[fa["cik"].isin(done)].astype({"fy": "float64"})
+        replace_rows("sec_facts", done, fa)
+    return done
+
+
 def update_sec() -> set[int]:
     """Re-read companies that filed since the last run. Returns their CIKs."""
     state = load_state().get("sec-daily", {})
@@ -216,31 +246,7 @@ def update_sec() -> set[int]:
     changed |= universe - set(store.load_table("sec_profiles", columns=["cik"])["cik"])
     log.info("SEC: %d companies in the list filed from %s to %s", len(changed), since, until)
     if changed:
-        profiles, filings, facts = [], [], []
-
-        def one(cik):
-            sub = sec.submissions(cik, max_age_hours=0)
-            return sec.company_profile(sub), sec.filings_table(sub), sec.company_facts(cik)
-
-        with ThreadPoolExecutor(6) as pool:
-            futs = {pool.submit(one, c): c for c in sorted(changed)}
-            for fut in as_completed(futs):
-                try:
-                    p, fl, fa = fut.result()
-                except Exception as e:  # keep the company's old rows
-                    log.error("CIK %s failed: %s", futs[fut], e)
-                    continue
-                profiles.append(p)
-                filings.append(fl)
-                facts.append(fa)
-        done = {p["cik"] for p in profiles}
-        if done:
-            replace_rows("sec_profiles", done, pd.DataFrame(profiles))
-            replace_rows("sec_filings", done, pd.concat(filings, ignore_index=True))
-            fa = pd.concat(facts, ignore_index=True)
-            fa = fa[fa["cik"].isin(done)].astype({"fy": "float64"})
-            replace_rows("sec_facts", done, fa)
-        changed = done
+        changed = refetch_sec(changed)
     mark_done("sec-daily", through=until.isoformat(), companies=len(changed))
     return changed
 
@@ -336,6 +342,9 @@ def run(push: bool = True) -> None:
     step("macro", lambda: cli.COMMANDS["macro"](Args()))
     step("prices", update_prices)
     changed = step("sec", update_sec) or set()
+    # freshness: a newer SEC report not in our numbers -> read the company again
+    changed |= step("freshness-retry", lambda: __import__("scanner.freshness", fromlist=["retry_missing"])
+                    .retry_missing()) or set()
     step("sec-instances", update_sec_instances)
     # Paid Claude steps, only on new filings, within a spending budget
     step("claude", lambda: __import__("scanner.claude_daily", fromlist=["run"]).run())
@@ -345,6 +354,7 @@ def run(push: bool = True) -> None:
     step("analyze", lambda: cli.COMMANDS["analyze"](Args()))
     step("check-eodhd", lambda: cli.COMMANDS["check-eodhd"](Args()))   # standing control
     step("check-yahoo", lambda: cli.COMMANDS["check-yahoo"](Args()))   # second source after EODHD
+    step("freshness", lambda: __import__("scanner.freshness", fromlist=["run"]).run())   # late reports / sources
     # stage 5a macro: calendar of the last 40 days + next 45, study, board / page / score
     step("macro-econ", lambda: __import__("scanner.eodhd_extra", fromlist=["econ"]).econ(
         start=(pd.Timestamp.today().normalize() - pd.Timedelta(days=40)).strftime("%Y-%m-%d"), merge=True))

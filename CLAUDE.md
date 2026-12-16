@@ -26,14 +26,14 @@ plan / walkthrough / page logic / map: `docs/archive/` (2026-12-07..15).
 `docs/control_checklist.md` — add to it whenever such a choice is made.
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v5.1, 2026-12-15) is the system's valuation
+`docs/valuation_method.md` (v5.2, 2026-12-16) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
 material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
-2026-12-13: capitalized software in capex, consensus growth from the TTM to next year; v4.5 2026-12-14: bad scenario keeps base maintenance, no double count; v5.0 2026-12-15: NEUTRAL value (margin of safety only in the cheap call), long growth up to min(rf, 4%) in all models, non-cyclical margin above normal -> halfway, blend DCF / EPV / peers by company type (`valuation.blend`, `BLEND_WEIGHTS`), listed investees at quoted market value after tax (`listed_investments.py`), value >= 2x price -> certainty -10, per-share values + Hebrew reasons / risks (`decision.explain`); v5.1 2026-12-15: declining business (life stage 5) cheap only with grade A at <= 65% of value, `DECLINE_CHEAP`).
+2026-12-13: capitalized software in capex, consensus growth from the TTM to next year; v4.5 2026-12-14: bad scenario keeps base maintenance, no double count; v5.0 2026-12-15: NEUTRAL value (margin of safety only in the cheap call), long growth up to min(rf, 4%) in all models, non-cyclical margin above normal -> halfway, blend DCF / EPV / peers by company type (`valuation.blend`, `BLEND_WEIGHTS`), listed investees at quoted market value after tax (`listed_investments.py`), value >= 2x price -> certainty -10, per-share values + Hebrew reasons / risks (`decision.explain`); v5.1 2026-12-15: declining business (life stage 5) cheap only with grade A at <= 65% of value, `DECLINE_CHEAP`; v5.2 2026-12-16 (user: "valuing on an outdated report is an error"): no call when the next report is overdue, `freshness.py`).
 
 ## פתוח לעתיד הקרוב (עודכן 13 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
 | # | מה | מתי לטפל | תזכורת |
@@ -97,7 +97,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (126 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (128 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -378,8 +378,15 @@ python -m pytest -q
   spin-offs (scope-change guard, needs the user's OK as a rule).
 - Data sources and timing: `docs/data_schedule_he.md` (user 2026-12-15:
   the system must know when and where every important data item comes
-  out). Missing: freshness control (expected report date vs arrived) ->
-  propose and build on the user's OK.
+  out). FRESHNESS CONTROL BUILT 2026-12-16 (`freshness.py`, `python -m
+  scanner freshness [retry]`, in `daily`: `freshness-retry` after `sec`
+  re-reads companies whose newer SEC report is missing in our numbers,
+  `freshness` after the checks; tables `freshness_companies` /
+  `freshness_sources`, `data/raw/checks/freshness.json`): per company last
+  report, next period, expected date (Yahoo), legal due date; statuses ok /
+  results_out (info) / missing_ours / late_company (NT flagged) -> the last
+  two get warning `report_overdue` and too_hard (method v5.2, live only).
+  Per source: last refresh vs interval. Checklist item 44.
 - Honda / Stellantis: SOLVED 2026-12-13, the split is printed in the 20-F
   (`config/captive_manual.csv`, hand-checked with sources); Honda now valued,
   Stellantis still no value (2025 losses).

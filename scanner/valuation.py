@@ -483,6 +483,8 @@ def warnings(s: pd.DataFrame) -> pd.Series:
         "high_stock_comp": s["sbc_to_revenue"] > 0.15,
         "debt_unknown": s["debt_missing"].fillna(False).astype(bool),
         "stale_report": (pd.Timestamp.today() - s["period_end"]).dt.days > 200,
+        # v5.2: the next report is overdue (company late, or filed and not in our numbers)
+        "report_overdue": col(s, "report_overdue").fillna(False).astype(bool),
         "earnings_quality": s["accruals_ratio"] > 0.10,
         # Cash lasts under 18 months at the current burn: a share sale is likely
         "short_cash_runway": (s["fcf"] < 0) & (safe_div(s["cash_and_investments"], -s["fcf"]) < 1.5),
@@ -544,6 +546,7 @@ def warnings(s: pd.DataFrame) -> pd.Series:
 
 REVIEW_REASONS = [
     # (reason, test on the snapshot) — the first that apply are listed
+    ("report_overdue", lambda s: col(s, "report_overdue").fillna(False).astype(bool)),
     ("corporate_action", lambda s: col(s, "corporate_action").fillna(False).astype(bool)),
     ("captive_not_separated", lambda s: col(s, "captive_unadjusted").fillna(False).astype(bool)),
     ("negative_equity", lambda s: s["equity"] <= 0),

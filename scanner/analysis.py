@@ -617,8 +617,14 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     snap = pd.concat([snap, SM.run(snap, full, as_of, rf)], axis=1)
     snap = pd.concat([snap, V.combine(snap)], axis=1)
     # captive finance arm not separated: value unreliable, keep out of rankings
+    # method v5.2 (user 2026-12-16): no call on an outdated report. Live only:
+    # the backtest keeps its own point-in-time rule (backtest.STALE_DAYS)
+    if as_of >= pd.Timestamp.today().normalize() - pd.Timedelta(days=3):
+        from . import freshness
+        snap = freshness.apply(snap, as_of)
+    snap["report_overdue"] = col_or_nan(snap, "report_overdue").fillna(False).astype(bool)
     snap["needs_review"] = snap["needs_review"].fillna(False).astype(bool) | snap["captive_unadjusted"] \
-        | snap["corporate_action"]
+        | snap["corporate_action"] | snap["report_overdue"]
     snap["warnings"] = V.warnings(snap)
     snap["review_reason"] = V.review_reasons(snap)
     from . import checks, decision, selection   # method steps 8-9: checks, scenarios, certainty, decision

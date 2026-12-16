@@ -31,7 +31,7 @@ import pandas as pd
 from .metrics import col, safe_div
 
 P_BAD, P_BASE, P_GOOD, P_RECESSION = 0.25, 0.50, 0.25, 0.10
-DATA_WARNINGS = ["statements_from_eodhd", "statements_from_yahoo", "capex_estimated", "cash_flow_estimated", "stale_report", "debt_from_filing_text",
+DATA_WARNINGS = ["statements_from_eodhd", "statements_from_yahoo", "capex_estimated", "cash_flow_estimated", "stale_report", "report_overdue", "debt_from_filing_text",
                  "debt_stale", "lease_payments_estimated", "interest_replaced", "dilution_suspect", "ttm_annualized"]
 CYCLICAL_OR_COMMODITY = None   # filled from valuation.CYCLICAL at call time
 STAGE_DEDUCTION = {1: 30, 2: 20, 3: 10, 5: 10}

@@ -681,3 +681,19 @@ this list in the same session whenever such a choice is made.
     - Yahoo statements: no filing dates (period end + 60 days, as EODHD);
       only periods newer than SEC and EODHD; same sanity checks as the
       Claude 6-K numbers; warning `statements_from_yahoo` (-5 certainty).
+
+44. **Freshness control (v5.2, 2026-12-16)** — judgment calls to verify:
+    - Domestic filers always quarterly; foreign: own cadence, at most 6
+      months (exchange rule). Next period = last period + cadence.
+    - Due: quarter +45, year +100 (90 + 10), foreign max(120, own lag + 15)
+      capped at 200; "late" 5 days after due.
+    - A SEC filing counts as "newer" only if its report date is >= next
+      period - 20 days and >= 10 days before filing (SAH had report date =
+      filing date); a foreign 6-K counts the same way (UL / RIO quarterly
+      trading updates and TSM monthly sales are not reports).
+    - Year-end detection: month of the latest annual report's period.
+    - Effect: missing_ours / late_company -> too_hard (live only, not the
+      backtest). results_out = information only.
+    - First run (16 Dec, data of 13 Dec): late HUBG (NT), LKFT, DRVN (NT),
+      SPWR (NT), GSHD (NT), ABX (NT); missing ours: QVCG (10-Q), and the
+      foreign 6-K interims not read (SLGL, DRUG, HSHP, EMBJ, ELPC, QNC, CSHR).
