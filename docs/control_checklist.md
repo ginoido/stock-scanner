@@ -697,3 +697,16 @@ this list in the same session whenever such a choice is made.
     - First run (16 Dec, data of 13 Dec): late HUBG (NT), LKFT, DRVN (NT),
       SPWR (NT), GSHD (NT), ABX (NT); missing ours: QVCG (10-Q), and the
       foreign 6-K interims not read (SLGL, DRUG, HSHP, EMBJ, ELPC, QNC, CSHR).
+
+45. **Company events (2026-12-16)** — judgment calls to verify:
+    - 8-K kind = first of: 2.01 acquisition, 1.01 deal, 3.02 raise,
+      8.01 / 7.01 other_event, 5.02 management, 2.03 debt, 2.02 results;
+      9.01 / 5.07 alone = no event. 8-K/A ignored.
+    - 2-day move = close of the day after / close of the day before, minus
+      SPY; main listing = the code with the highest dollar volume.
+    - Strong = +5% and >= 3x the stock's median absolute 2-day return
+      (whole history, not point in time: used only to explain the past).
+    - Analog reason only when the jump >= 1/3 of the needed rise.
+    - FDA: NDA / BLA only (no generics), ORIG + EFFICACY supplements;
+      sponsor matched by exact name core or `FDA_ALIASES`; must be listed
+      on the date. Roche (Genentech), Boehringer, Bayer, etc. not SEC-listed.

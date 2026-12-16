@@ -270,12 +270,25 @@ python -m pytest -q
    cases (gap x2, certainty, valuation, financial state, growth, moat,
    size, beta; same sector; <= 2 per company) -> `analog_p_reach_6/12/24m`,
    `analog_months_median`, `analog_why_*` (market, earnings, raise,
-   buyback, contract, acquired, rerating), `analog_main_reason`,
+   buyback, contract, acquired, deal, fda, company_news, rerating), `analog_main_reason`,
    `analog_examples`; final chance `p_reach_final_12m / 24m` = average of
    the reach model and the analogs (best out of sample 2019-2024, most for
    big gaps). Cases table `bt_analog_cases` (rebuild after every backtest:
    `analogs build`). Reasons among all cases that reached the value:
-   market / sector 47%, re-rating only 39%, earnings 21%, buyback 8%.
+   market / sector 47%, re-rating only 29% (39% before the events),
+   earnings 21%, important 8-K news 20%, buyback 8%, deal 7%.
+   COMPANY EVENTS 2026-12-16 (`events.py`, `python -m scanner events
+   [all|bt|fda|build|update]`, weekly in `daily`; user: the missing news is
+   missing data, fill it): SEC 8-K items 2009-06+ (`sec_filings` + the
+   backtest's delisted companies in `sec_8k_bt`, 590k filings / 4,220
+   companies, free; SEC returns 429 above ~6 parallel requests: 2 workers)
+   + FDA approvals (api.fda.gov, host added with the user's OK; NDA / BLA
+   original + efficacy supplements, matched by sponsor name + `FDA_ALIASES`;
+   2,761 of 6,088 matched to 136 companies). Table `company_events`
+   (774k events): kind, `abn_2d` (2-day move vs SPY), `usual_2d`, `strong`
+   (+5% and >= 3x usual). An event is a REASON in the analogs only when its
+   jump covers >= 1/3 of the needed rise (`EVENT_SHARE`; any strong jump was
+   close to noise: 32% of reached vs 25% of not reached). Text never read.
    USER 2026-12-16: this chance is only a FIRST estimate from the value
    page; the more exact chance comes in the main page, weighted with the
    technical analysis and the recent news.

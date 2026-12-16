@@ -372,6 +372,8 @@ def run(push: bool = True) -> None:
     step("news-gdelt", lambda: __import__("scanner.news_gdelt", fromlist=["update"]).update())
     step("news-contract-news", lambda: __import__("scanner.news_contracts", fromlist=["from_news"]).from_news())
     step("news-themes", lambda: __import__("scanner.news_themes", fromlist=["build"]).build())
+    if is_due("events", 7):      # company events (8-K items + FDA approvals): weekly
+        step("events", lambda: (__import__("scanner.events", fromlist=["run"]).run("update"), mark_done("events")))
     if push:
         step("push", lambda: __import__("scanner.cloud", fromlist=["push"]).push())
     log.info("Daily update done in %.0f min%s", (time.time() - t0) / 60,

@@ -48,6 +48,8 @@
 `analogs build|test|apply` = **מצבים דומים מהעבר** (`scanner/analogs.py`, חינם): `build` מחשב לכל מקרה בעבר מתחת לשווי (77,626 מקרים) אם וכמה מהר הגיע לשווי, ולמה (טבלה `bt_analog_cases`, דקה). להריץ שוב אחרי כל `backtest`. `test` = בדיקה על 2019-2024 (`data/raw/backtest/report_analogs.json`). `apply` רץ בתוך `analyze`, ומוסיף לכל מניה מתחת לשווי עמודות `analog_*` ו-`p_reach_final_12m / 24m`.
 `yahoo-statements [all|stale|TICKER...]` = דוחות כספיים מ-Yahoo (חינם, בערך 5 רבעונים ו-4 שנים לכל חברה; טבלה `yahoo_statements`). ב-`daily`: אותן מניות של פרטי Yahoo (חמישית מהרשימה ביום, וסביב תאריכי דוחות), ועוד כל החברות הזרות עם דוחות ישנים.
 `yahoo-interim` = דוחות חדשים לחברות זרות בלי דוח ביניים ב-SEC, מ-Yahoo (טבלה `sec_facts_yahoo`, אזהרה `statements_from_yahoo`). מחליף את EODHD אחרי הביטול.
+`events [all|bt|fda|build|update]` = אירועי חברה מ-2010: דוחות 8-K ב-SEC (`sec_filings`, ושל חברות שנמחקו: `sec_8k_bt`) ואישורי FDA (`fda_approvals`), עם תזוזת המחיר ביומיים מול השוק (טבלה `company_events`). `update` רץ פעם בשבוע ב-`daily`.
+
 `freshness [retry]` = בקרת עדכניות: לכל חברה הדוח האחרון, הבא, המועד האחרון ומי מאחר; לכל מקור מתי עודכן (טבלאות `freshness_companies`, `freshness_sources`, `data/raw/checks/freshness.json`). `retry` קורא מחדש מ-SEC חברות שהדוח שלהן חסר אצלנו. רץ ב-`daily`.
 
 `check-yahoo` = הבקרה הקבועה מול Yahoo, מקור שני במקום EODHD (`data/raw/checks/yahoo_compare.json`, טבלה `check_yahoo`). רצה ב-`daily`.
@@ -56,7 +58,7 @@
 `extract-debt`, `captive`, `oil`, `interim`, `kpi`, `contingent`, `claude-daily [dry]`, `news-claude`.
 אחרי כל ריצה בתשלום: `snapshot`, ואז commit ל-`snapshots/`.
 
-**בדיקות קוד:** `python -m pytest -q` (128 בדיקות).
+**בדיקות קוד:** `python -m pytest -q` (129 בדיקות).
 
 ## טבלאות עיקריות (`data/clean/`)
 | נושא | טבלאות |

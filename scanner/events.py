@@ -14,7 +14,10 @@ Strength: an item code does not say how big the event was, so every event
 gets the stock's 2-day move against the S&P 500 (`abn_2d`: close of the
 next trading day / close before the filing day, minus SPY's). The text of
 the filing is never read (that would cost money).
-Table `company_events`: cik, date, source, kind, items, abn_2d.
+Strong event (`strong`): +5% over the market AND >= 3x the stock's usual
+2-day move (median absolute 2-day return), so a volatile small stock needs
+a bigger jump.
+Table `company_events`: cik, date, source, kind, items, abn_2d, usual_2d, strong.
 """
 from __future__ import annotations
 
@@ -33,7 +36,8 @@ log = logging.getLogger(__name__)
 TABLE = "company_events"
 START = "2009-06-01"
 FDA_URL = "https://api.fda.gov/drug/drugsfda.json"
-STRONG = 0.05        # a 2-day move of +5% over the market = a strong event
+STRONG = 0.05        # a 2-day move of +5% over the market ...
+STRONG_X = 3.0       # ... and at least 3x the stock's usual 2-day move = a strong event
 # 8-K item -> kind (the first that applies, in this order)
 KINDS = [("acquisition", {"2.01"}), ("deal", {"1.01"}), ("raise", {"3.02"}),
          ("other_event", {"8.01", "7.01"}), ("management", {"5.02"}), ("debt", {"2.03"}),
@@ -214,22 +218,27 @@ def fda_events() -> pd.DataFrame:
 # ------------------------------------------------------------------ reaction
 
 def reactions(ev: pd.DataFrame) -> pd.Series:
-    """2-day move vs SPY: close of the day after the event / close of the
-    day before, using the company's main listing (bt_prices, incl. delisted)."""
+    """2-day move vs SPY (close of the day after the event / close of the
+    day before) and the stock's usual 2-day move, using the company's main
+    listing (bt_prices, incl. delisted)."""
     m = store.load_table("bt_cik_map", columns=["code", "cik", "max_dv63"]).dropna(subset=["cik"])
     m = m.sort_values("max_dv63", ascending=False).drop_duplicates("cik")
     code_of = m.set_index(m["cik"].astype(int))["code"]
     p = store.load_table("bt_prices", columns=["date", "code", "adj_close"])
     p = p[p["code"].isin(set(code_of)) & (p["date"] >= pd.Timestamp(START) - pd.Timedelta(days=10))]
+    p["code"] = p["code"].astype(str)
     p = p.dropna().sort_values(["code", "date"]).reset_index(drop=True)
     spy = store.load_table("bt_benchmarks", columns=["date", "code", "adj_close"])
     spy = spy[spy["code"].eq("SPY")].set_index("date")["adj_close"].sort_index()
     e = ev[["cik", "date"]].copy()
-    e["code"] = e["cik"].map(code_of)
+    e["code"] = e["cik"].map(code_of.astype(str))
     e = e.dropna(subset=["code"]).reset_index()
-    out = pd.Series(np.nan, index=ev.index)
+    out = pd.DataFrame(np.nan, index=ev.index, columns=["abn_2d", "usual_2d"])
     if e.empty:
         return out
+    # the stock's usual 2-day move: median absolute 2-day return over its history
+    r2 = p.groupby("code")["adj_close"].pct_change(2).abs()
+    usual = r2.groupby(p["code"]).median()
     p["i"] = np.arange(len(p))
     # first trading day on or after the event
     e = e.sort_values("date")
@@ -245,17 +254,19 @@ def reactions(ev: pd.DataFrame) -> pd.Series:
     d0, d1 = p["date"].to_numpy()[i0 - 1], p["date"].to_numpy()[i0 + 1]
     s0 = spy.reindex(pd.DatetimeIndex(d0), method="ffill").to_numpy()
     s1 = spy.reindex(pd.DatetimeIndex(d1), method="ffill").to_numpy()
-    out.loc[f["index"].to_numpy()] = r - (s1 / s0 - 1)
+    out.loc[f["index"].to_numpy(), "abn_2d"] = r - (s1 / s0 - 1)
+    out.loc[f["index"].to_numpy(), "usual_2d"] = f["code"].map(usual).to_numpy()
     return out
 
 
 def build() -> pd.DataFrame:
     ev = pd.concat([sec_events(), fda_events()], ignore_index=True)
     ev = ev.sort_values(["cik", "date"]).reset_index(drop=True)
-    ev["abn_2d"] = reactions(ev)
+    ev[["abn_2d", "usual_2d"]] = reactions(ev)
+    ev["strong"] = (ev["abn_2d"] >= STRONG) & (ev["abn_2d"] >= STRONG_X * ev["usual_2d"])
     store.save_table(ev, TABLE)
     s = ev.groupby("kind").agg(n=("cik", "size"), median_move=("abn_2d", "median"),
-                               strong_share=("abn_2d", lambda x: float((x >= STRONG).mean())))
+                               strong_share=("strong", "mean"), measured=("abn_2d", lambda x: x.notna().mean()))
     log.info("Company events: %d (%d companies)\n%s", len(ev), ev["cik"].nunique(), s.round(3).to_string())
     return ev
 

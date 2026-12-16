@@ -22,7 +22,9 @@ Then report what happened to those cases:
                          (USAspending, 2015+; other contracts are not seen);
       acquired         - the company left the exchange with a gain;
       company events   - (2026-12-16, `events.py`) the price jumped >= 5% over
-                         the market in the 2 days of a company event:
+                         the market and >= 3x its usual 2-day move in the
+                         2 days of a company event, covering >= 1/3 of
+                         the rise needed to reach the value:
                          deal (8-K 1.01 agreement / 2.01 acquisition done),
                          fda (FDA approval of a new drug or a new use),
                          company_news (8-K 8.01 / 7.01 other events);
@@ -59,6 +61,9 @@ FEATURES = {
 }
 DRIVERS = ["market", "earnings", "raise", "buyback", "contract", "acquired", "deal", "fda", "company_news",
            "rerating"]
+EVENT_SHARE = 1 / 3   # an event's 2-day jump must be >= 1/3 of the needed rise (2026-12-16:
+                      # reached vs not reached: deals 6.6% vs 2.3%, other news 19.9% vs 5.6%;
+                      # any strong jump: 11.2% vs 8.9%, 32% vs 25%, close to noise)
 EVENT_DRIVERS = {"deal": {"deal", "acquisition"}, "fda": {"fda_new_drug", "fda_new_use"},
                  "company_news": {"other_event"}}
 DRIVER_HE = {"market": "עלייה כללית של השוק / הענף", "earnings": "צמיחה ברווחים או בתזרים",
@@ -172,19 +177,16 @@ def _drivers(v: pd.DataFrame) -> pd.DataFrame:
             out.at[i, "contract"] = s >= 0.05
     # company events with a strong 2-day jump in the window (8-K, FDA)
     if store.has_table("company_events"):
-        from .events import STRONG
-        e = store.load_table("company_events", columns=["cik", "date", "kind", "abn_2d"])
-        e = e[e["abn_2d"] >= STRONG]
+        e = store.load_table("company_events", columns=["cik", "date", "kind", "abn_2d", "strong"])
+        e = e[e["strong"].fillna(False).astype(bool)]
         ends = v["as_of"] + pd.to_timedelta(np.where(h == 24, 730, 365), unit="D")
+        a = pd.DataFrame({"cik": v["cik"].astype(int), "as_of": v["as_of"], "end": ends,
+                          "need": v["upside"], "row": v.index})
+        m = a.merge(e[["cik", "date", "kind", "abn_2d"]], on="cik")
+        # the jump must cover at least EVENT_SHARE of the rise needed to reach the value
+        m = m[(m["date"] > m["as_of"]) & (m["date"] <= m["end"]) & (m["abn_2d"] >= EVENT_SHARE * m["need"])]
         for drv, kinds in EVENT_DRIVERS.items():
-            g = e[e["kind"].isin(kinds)][["cik", "date"]].sort_values("date")
-            # any event after as_of and on or before the window end
-            a = pd.DataFrame({"cik": v["cik"].astype(int), "as_of": v["as_of"], "end": ends,
-                              "row": v.index}).sort_values("as_of")
-            nxt = pd.merge_asof(a, g.rename(columns={"date": "ev"}), left_on="as_of", right_on="ev",
-                                by="cik", direction="forward", allow_exact_matches=False)
-            hit = nxt["ev"].notna() & (nxt["ev"] <= nxt["end"])
-            out.loc[nxt.loc[hit, "row"].to_numpy(), drv] = True
+            out.loc[m.loc[m["kind"].isin(kinds), "row"].unique(), drv] = True
     out["rerating"] = ~out[["market", "earnings", "acquired", "contract", "deal", "fda", "company_news"]].any(axis=1)
     return out
 

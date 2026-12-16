@@ -51,7 +51,7 @@ SOURCE_DAYS = {"prices": 1, "sec-daily": 1, "sec-instances": 1, "yahoo": 1, "fun
                "analyze": 1, "macro": 1, "macro-econ": 1, "macro-board": 1, "news": 1,
                "news-fedreg": 1, "news-gdelt": 1, "news-themes": 1, "news_contracts": 7,
                "universe": 7, "insider": 7, "13f": 7, "short-interest": 3, "fdic": 7,
-               "trials": 7, "listed-investments": 7, "push": 1}
+               "trials": 7, "listed-investments": 7, "events": 7, "push": 1}
 
 
 def _cadence_and_lag(ciks: set[int]) -> pd.DataFrame:
