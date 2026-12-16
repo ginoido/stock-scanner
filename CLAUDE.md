@@ -298,6 +298,10 @@ python -m pytest -q
    (~3 MB, data embedded as JSON): counts, filters, sortable table, a click
    opens the full analysis; Hebrew labels for decisions, review reasons,
    warnings, sector models (`decision.MODEL_HE`). Not yet reviewed by the user.
+   ONE TARGET 2026-12-16: the chance, time, analogs and the page gap now use
+   the WEIGHTED value (`backtest.value_gap`, the value of the cheap call);
+   they had used the base value (814 stocks > 5% apart). Today's cheap:
+   median 17% (12 m) / 30% (24 m), ~10 months.
    USER 2026-12-16: this chance is only a FIRST estimate from the value
    page; the more exact chance comes in the main page, weighted with the
    technical analysis and the recent news.

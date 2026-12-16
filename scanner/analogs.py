@@ -80,7 +80,7 @@ HORIZONS = (6, 12, 24)
 
 def _features(v: pd.DataFrame) -> pd.DataFrame:
     x = pd.DataFrame(index=v.index)
-    x["log_gap"] = np.log1p(v["upside"].clip(lower=-0.99))
+    x["log_gap"] = np.log1p(v["gap"].clip(lower=-0.99))
     x["log_pb"] = np.log(v["pb"].where(v["pb"] > 0)).clip(-3, 4)
     x["log_mcap"] = np.log(v["market_cap"].where(v["market_cap"] > 0))
     for c in FEATURES:
@@ -130,7 +130,7 @@ def _months_to_reach(v: pd.DataFrame) -> pd.Series:
             same = seg_code == code[k0]
             if not same.all():
                 seg = seg[:np.argmin(same)]
-            hit = np.nonzero(seg >= px[k0] * (1 + r["upside"]))[0]
+            hit = np.nonzero(seg >= px[k0] * (1 + r["gap"]))[0]
             if len(hit):
                 days = (d[k0 + 1 + hit[0]] - d[k0]) / np.timedelta64(1, "D")
                 out.at[i] = days / 30.44
@@ -181,7 +181,7 @@ def _drivers(v: pd.DataFrame) -> pd.DataFrame:
         e = e[e["strong"].fillna(False).astype(bool)]
         ends = v["as_of"] + pd.to_timedelta(np.where(h == 24, 730, 365), unit="D")
         a = pd.DataFrame({"cik": v["cik"].astype(int), "as_of": v["as_of"], "end": ends,
-                          "need": v["upside"], "row": v.index})
+                          "need": v["gap"], "row": v.index})
         m = a.merge(e[["cik", "date", "kind", "abn_2d"]], on="cik")
         # the jump must cover at least EVENT_SHARE of the rise needed to reach the value
         m = m[(m["date"] > m["as_of"]) & (m["date"] <= m["end"]) & (m["abn_2d"] >= EVENT_SHARE * m["need"])]
@@ -194,7 +194,9 @@ def _drivers(v: pd.DataFrame) -> pd.DataFrame:
 def build() -> pd.DataFrame:
     """Every past case below our value: features, outcomes and drivers."""
     v = store.load_table("bt_returns")
-    v = v[(v["upside"] > 0) & v["fair_value_weighted"].notna() & v["rankable"].fillna(False).astype(bool)
+    from .backtest import value_gap
+    v["gap"] = value_gap(v)     # gap to the weighted value (2026-12-16)
+    v = v[(v["gap"] > 0) & v["rankable"].fillna(False).astype(bool)
           & (v["as_of"] >= "2010-01-01")].reset_index(drop=True)
     log.info("Analog cases: %d", len(v))
     v["months_to_reach"] = _months_to_reach(v)
@@ -205,7 +207,7 @@ def build() -> pd.DataFrame:
     dr = _drivers(v)
     for c in DRIVERS:
         v[f"why_{c}"] = dr[c]
-    keep = ["as_of", "cik", "code", "name", "sector", "upside", "certainty_grade", "decision",
+    keep = ["as_of", "cik", "code", "name", "sector", "upside", "gap", "certainty_grade", "decision",
             "market_cap", "pb", "fcf_yield", "earnings_yield", "altman_z", "piotroski_f", "roe",
             "net_margin_3y", "revenue_cagr_3y", "moat_score", "beta_raw", "certainty_score",
             "months_to_reach", "reach_6m", "reach_12m", "reach_24m", "half_gap_12m", "ret_12m", "ret_24m",
@@ -295,7 +297,8 @@ def test() -> dict:
     s = _summarise(pool, idx)
     rep = {"pool_rows": len(pool), "test_rows": len(te), "k": K}
     v = store.load_table("bt_returns")
-    v = v[v["rankable"] & (v["as_of"] >= "2012-01-01") & (v["upside"] > 0)].reset_index(drop=True)
+    v["gap"] = B.value_gap(v)
+    v = v[v["rankable"] & (v["as_of"] >= "2012-01-01") & (v["gap"] > 0)].reset_index(drop=True)
     for h in (12, 24):
         y = te[f"reach_{h}m"]
         ok = y.notna().values
@@ -320,7 +323,7 @@ def test() -> dict:
         yt = y.values[both]
         res = {}
         for name, p in (("analogs", pa[both]), ("model", pm[both]), ("average", (pa[both] + pm[both]) / 2),
-                        ("gap_only", -te["upside"].values[both])):
+                        ("gap_only", -te["gap"].values[both])):
             res[name] = {"auc": round(float(roc_auc_score(yt, p)), 4)}
             if name != "gap_only":
                 res[name]["brier"] = round(float(brier_score_loss(yt, p)), 4)
@@ -328,7 +331,7 @@ def test() -> dict:
                 res[name]["by_quintile"] = [{"pred": round(float(p[q == i].mean()), 3),
                                              "actual": round(float(yt[q == i].mean()), 3)} for i in range(5)]
         # the cases that matter most: a big gap (>= 50%, like "cheap")
-        big = te["upside"].values[both] >= 0.5
+        big = te["gap"].values[both] >= 0.5
         res["big_gap"] = {"n": int(big.sum()), "base_rate": round(float(yt[big].mean()), 4)}
         for name, p in (("analogs", pa[both]), ("model", pm[both]), ("average", (pa[both] + pm[both]) / 2)):
             res["big_gap"][name] = {"auc": round(float(roc_auc_score(yt[big], p[big])), 4),
@@ -356,7 +359,7 @@ def test() -> dict:
     log.info("Analogs report: %s", path)
     # out-of-sample predictions per test case, for later checks (catalysts)
     te["p_months"] = s["analog_months_median"].values
-    store.save_table(te[["cik", "as_of", "upside", "months_to_reach", "reach_12m", "reach_24m",
+    store.save_table(te[["cik", "as_of", "upside", "gap", "months_to_reach", "reach_12m", "reach_24m",
                          "p_analog_12m", "p_model_12m", "p_analog_24m", "p_model_24m", "p_months"]], "bt_analog_oos")
     return rep
 
@@ -368,8 +371,9 @@ def apply(snap: pd.DataFrame | None = None, save: bool = True) -> pd.DataFrame:
         return s
     a = store.load_table(TABLE)
     pool = a[a["reach_24m"].notna()].reset_index(drop=True)
-    q = s[(s["upside"] > 0) & s["fair_value_weighted"].notna()].copy() if "fair_value_weighted" in s \
-        else s[s["upside"] > 0].copy()
+    from .backtest import value_gap
+    s["gap"] = value_gap(s)
+    q = s[s["gap"] > 0].copy()
     for c in [c for c in s.columns if c.startswith("analog_")]:
         s = s.drop(columns=c)
     if q.empty:

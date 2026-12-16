@@ -721,3 +721,9 @@ this list in the same session whenever such a choice is made.
       the 90 days before as_of. Estimate 2019-21: +13 points over predicted
       (12 m); check 2022-24: 0. Big gaps 2022-24: 19.1% vs 15.5% (24 m) with
       the same prediction. Not added to the chance; information only.
+    - (added) One target (2026-12-16): reach targets, the reach model, the
+      analogs (gap feature, months, event share) and the page gap all use
+      the WEIGHTED value (`backtest.value_gap`); they had used the base value
+      (`upside`, still the model feature for the beat-the-median calls).
+      After: reached 36.3% / 47.5%; AUC average 0.829 / 0.804 vs gap only
+      0.835 / 0.811 (ranking comes from the gap; models add calibration).

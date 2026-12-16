@@ -37,8 +37,9 @@ def test_reach_targets(monkeypatch):
     px = [10.0] * 30 + [12.0] * 3 + [11.0] * 87          # rises to 12 for 3 weeks, then 11
     w = pd.DataFrame({"cik": 1, "code": "X", "date": d, "close": px, "split_index": 1.0})
     monkeypatch.setattr(store, "load_table", lambda name, columns=None: w)
-    v = pd.DataFrame({"cik": [1, 1], "as_of": [d[5], d[5]], "upside": [0.15, 0.30],
-                      "fair_value_weighted": [1.0, 1.0]})
+    # the target is the weighted value: gap 15% and 30%
+    v = pd.DataFrame({"cik": [1, 1], "as_of": [d[5], d[5]], "upside": [0.9, 0.9],
+                      "fair_value_weighted": [1.15, 1.30], "market_cap": [1.0, 1.0]})
     r = backtest.reach_targets(v, save=False)
     assert r.loc[0, "reach_value_12m"] == 1.0              # 12 >= 10 x 1.15
     assert r.loc[1, "reach_value_12m"] == 0.0              # 12 < 13

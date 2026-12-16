@@ -585,6 +585,13 @@ REACH_HORIZONS = (12, 24)
 REACH_TARGETS = {"reach": "reach_value", "half": "half_gap"}
 
 
+def value_gap(v: pd.DataFrame) -> pd.Series:
+    """The gap to OUR value = the weighted value (bad / base / good by their
+    chances), the same value the cheap call and the page use (2026-12-16;
+    the reach targets had used the base value)."""
+    return v["fair_value_weighted"] / v["market_cap"] - 1
+
+
 def reach_targets(v: pd.DataFrame | None = None, save: bool = True) -> pd.DataFrame:
     """Valuation score (approved 2026-12-07): did the PRICE reach our fair
     value within h months? For every backtest valuation below its value
@@ -607,7 +614,8 @@ def reach_targets(v: pd.DataFrame | None = None, save: bool = True) -> pd.DataFr
         for c in REACH_TARGETS.values():
             v[f"{c}_{h}m"] = np.nan
         v[f"max_ratio_{h}m"] = np.nan
-    todo = v.index[(v["upside"] > 0) & v["fair_value_weighted"].notna()]
+    v["gap"] = value_gap(v)
+    todo = v.index[v["gap"] > 0]
     groups = {k: g for k, g in w.groupby("cik")}
     for cik, rows in v.loc[todo].groupby("cik"):
         g = groups.get(cik)
@@ -631,8 +639,8 @@ def reach_targets(v: pd.DataFrame | None = None, save: bool = True) -> pd.DataFr
                     seg = seg[:np.argmin(same)]
                 m = float(np.nanmax(seg)) / px[k0] if len(seg) and np.isfinite(seg).any() else 1.0
                 v.at[i, f"max_ratio_{h}m"] = m
-                v.at[i, f"reach_value_{h}m"] = float(m >= 1 + r["upside"])
-                v.at[i, f"half_gap_{h}m"] = float(m >= 1 + r["upside"] / 2)
+                v.at[i, f"reach_value_{h}m"] = float(m >= 1 + r["gap"])
+                v.at[i, f"half_gap_{h}m"] = float(m >= 1 + r["gap"] / 2)
     if save:
         store.save_table(v, "bt_returns")
     for h in REACH_HORIZONS:
@@ -773,7 +781,7 @@ def probabilities(snap: pd.DataFrame | None = None, save: bool = True) -> pd.Dat
             if h not in REACH_HORIZONS or not path.exists():
                 continue
             m = pickle.load(open(path, "rb"))
-            below = ok & (s["upside"] > 0)       # already at / above our value: nothing to reach
+            below = ok & (value_gap(s) > 0)      # already at / above our value: nothing to reach
             p = pd.Series(np.nan, index=s.index)
             p[below] = m["iso"].predict(m["model"].predict_proba(X.loc[below, m["columns"]])[:, 1])
             s[f"p_{name}_{h}m"] = p

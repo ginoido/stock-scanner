@@ -219,7 +219,7 @@ def records(v: pd.DataFrame) -> list[dict]:
             "g": g("certainty_grade") if isinstance(g("certainty_grade"), str) else "",
             "pr": _num(g("price")), "vl": _num(g("value_per_share_low")), "vb": _num(g("value_per_share_base")),
             "vh": _num(g("value_per_share_high")), "vw": _num(g("value_per_share_weighted")),
-            "up": _num(g("upside")),
+            "up": _num(g("value_gap")),
             "why": [esc(x.strip()) for x in str(g("value_reasons") or "").split("|") if x.strip()],
             "risk": [esc(x.strip()) for x in str(g("value_risks") or "").split("|") if x.strip()],
             "w": [WARN_HE.get(k, k) for k in str(g("warnings") or "").split(",") if k],

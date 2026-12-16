@@ -24,7 +24,7 @@ def test_neighbours_at_most_two_per_company():
     pool = pd.DataFrame({c: rng.normal(size=n) for c in
                          ["fcf_yield", "earnings_yield", "altman_z", "piotroski_f", "roe", "net_margin_3y",
                           "revenue_cagr_3y", "moat_score", "beta_raw", "certainty_score"]})
-    pool["upside"], pool["pb"], pool["market_cap"] = 0.5, 1.5, 1e9
+    pool["gap"], pool["pb"], pool["market_cap"] = 0.5, 1.5, 1e9
     pool["sector"], pool["cik"] = "x", np.arange(n) % 20     # 20 companies, 20 months each
     q = pool.iloc[:3].copy()
     idx = analogs._neighbours(pool, q, k=30)
