@@ -645,6 +645,9 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     review = snap["needs_review"].fillna(False).astype(bool) & snap["decision"].isin(["cheap", "expensive", "fair"])
     snap.loc[review, "decision"] = "too_hard"
     snap.loc[review, "decision_reason"] = "needs review: " + snap.loc[review, "review_reason"].astype(str)
+    # v5.2: an overdue report is the first reason, whatever the other ones
+    late = snap["report_overdue"] & snap["decision"].eq("too_hard")
+    snap.loc[late, "decision_reason"] = "report overdue (" + snap.loc[late, "report_status"].astype(str) + ")"
     snap["as_of"] = as_of
     # stage 3: calibrated chance that the cheap / expensive call is right
     from . import backtest

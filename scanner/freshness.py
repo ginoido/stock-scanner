@@ -167,8 +167,8 @@ def sources(as_of: datetime | None = None) -> pd.DataFrame:
         rows.append({"source": name, "last": at, "age_days": round(age, 1) if at else None,
                      "every_days": days, "late": bool(np.isnan(age) or age > limit)})
     # the data itself: last trading day in the prices
-    if store.has_table("prices_recent"):
-        p = store.load_table("prices_recent", columns=["date"])
+    if store.has_table("prices_daily"):
+        p = store.load_table("prices_daily", columns=["date"])
         last = pd.to_datetime(p["date"]).max()
         bdays = len(pd.bdate_range(last, pd.Timestamp(now.date()))) - 1
         rows.append({"source": "prices: last trading day", "last": str(last.date()), "age_days": bdays,

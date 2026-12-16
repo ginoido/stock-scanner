@@ -21,6 +21,11 @@ Then report what happened to those cases:
       big contract     - US defense awards >= 5% of revenue in the window
                          (USAspending, 2015+; other contracts are not seen);
       acquired         - the company left the exchange with a gain;
+      company events   - (2026-12-16, `events.py`) the price jumped >= 5% over
+                         the market in the 2 days of a company event:
+                         deal (8-K 1.01 agreement / 2.01 acquisition done),
+                         fda (FDA approval of a new drug or a new use),
+                         company_news (8-K 8.01 / 7.01 other events);
       re-rating only   - none of the above: the market just paid more.
 Out-of-sample test (five caution rules): the past cases come only from
 dates whose outcome was known before the test year; tested 2019-2024 against
@@ -52,10 +57,16 @@ FEATURES = {
     "altman_z": 1.0, "piotroski_f": 1.0, "roe": 1.0, "net_margin_3y": 1.0, "revenue_cagr_3y": 1.0,
     "moat_score": 0.5, "log_mcap": 1.0, "beta_raw": 0.5,
 }
-DRIVERS = ["market", "earnings", "raise", "buyback", "contract", "acquired", "rerating"]
+DRIVERS = ["market", "earnings", "raise", "buyback", "contract", "acquired", "deal", "fda", "company_news",
+           "rerating"]
+EVENT_DRIVERS = {"deal": {"deal", "acquisition"}, "fda": {"fda_new_drug", "fda_new_use"},
+                 "company_news": {"other_event"}}
 DRIVER_HE = {"market": "עלייה כללית של השוק / הענף", "earnings": "צמיחה ברווחים או בתזרים",
              "raise": "גיוס הון (הנפקת מניות)", "buyback": "קניה חוזרת של מניות",
              "contract": "חוזה גדול (ביטחון)", "acquired": "החברה נרכשה",
+             "deal": "עסקה או רכישה (המניה קפצה ביום ההודעה)",
+             "fda": "אישור תרופה ב-FDA (המניה קפצה ביום ההודעה)",
+             "company_news": "הודעה חשובה של החברה (המניה קפצה ביום ההודעה)",
              "rerating": "השוק פשוט שילם יותר (בלי שינוי בעסק)"}
 HORIZONS = (6, 12, 24)
 
@@ -159,7 +170,22 @@ def _drivers(v: pd.DataFrame) -> pd.DataFrame:
             end = r["as_of"] + pd.DateOffset(months=int(h[v.index.get_loc(i)]))
             s = g.loc[(g["start_date"] > r["as_of"]) & (g["start_date"] <= end), "size_vs_revenue"].sum()
             out.at[i, "contract"] = s >= 0.05
-    out["rerating"] = ~out[["market", "earnings", "acquired", "contract"]].any(axis=1)
+    # company events with a strong 2-day jump in the window (8-K, FDA)
+    if store.has_table("company_events"):
+        from .events import STRONG
+        e = store.load_table("company_events", columns=["cik", "date", "kind", "abn_2d"])
+        e = e[e["abn_2d"] >= STRONG]
+        ends = v["as_of"] + pd.to_timedelta(np.where(h == 24, 730, 365), unit="D")
+        for drv, kinds in EVENT_DRIVERS.items():
+            g = e[e["kind"].isin(kinds)][["cik", "date"]].sort_values("date")
+            # any event after as_of and on or before the window end
+            a = pd.DataFrame({"cik": v["cik"].astype(int), "as_of": v["as_of"], "end": ends,
+                              "row": v.index}).sort_values("as_of")
+            nxt = pd.merge_asof(a, g.rename(columns={"date": "ev"}), left_on="as_of", right_on="ev",
+                                by="cik", direction="forward", allow_exact_matches=False)
+            hit = nxt["ev"].notna() & (nxt["ev"] <= nxt["end"])
+            out.loc[nxt.loc[hit, "row"].to_numpy(), drv] = True
+    out["rerating"] = ~out[["market", "earnings", "acquired", "contract", "deal", "fda", "company_news"]].any(axis=1)
     return out
 
 
@@ -242,6 +268,9 @@ def _summarise(pool: pd.DataFrame, idx: np.ndarray) -> pd.DataFrame:
     out["analog_months_median"] = np.nanmedian(np.where(mt <= 24, mt, np.nan), axis=1)
     reached = pool["reach_24m"].to_numpy()[idx] == 1
     for c in DRIVERS:
+        if f"why_{c}" not in pool:      # cases table built before this driver existed
+            out[f"analog_why_{c}"] = np.full(len(idx), np.nan)
+            continue
         w = pool[f"why_{c}"].to_numpy()[idx] & reached
         out[f"analog_why_{c}"] = w.sum(axis=1) / np.maximum(reached.sum(axis=1), 1)
     out["analog_n"] = np.isfinite(pool["reach_24m"].to_numpy()[idx]).sum(axis=1)
@@ -355,7 +384,7 @@ def apply(snap: pd.DataFrame | None = None, save: bool = True) -> pd.DataFrame:
                                if pool.at[j, "months_to_reach"] <= 24 else "לא הגיעה בתוך שנתיים")
                             for j in pick))
     res["analog_examples"] = ex
-    top = res[[f"analog_why_{c}" for c in DRIVERS]].idxmax(axis=1).str.replace("analog_why_", "")
+    top = res[[f"analog_why_{c}" for c in DRIVERS]].fillna(-1).idxmax(axis=1).str.replace("analog_why_", "")
     res["analog_main_reason"] = top.map(DRIVER_HE).where(res["analog_p_reach_24m"] > 0)
     s = s.join(res)
     # final chance = average of the reach model and the analogs: the best of
