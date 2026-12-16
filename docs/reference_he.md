@@ -48,6 +48,8 @@
 `analogs build|test|apply` = **מצבים דומים מהעבר** (`scanner/analogs.py`, חינם): `build` מחשב לכל מקרה בעבר מתחת לשווי (77,626 מקרים) אם וכמה מהר הגיע לשווי, ולמה (טבלה `bt_analog_cases`, דקה). להריץ שוב אחרי כל `backtest`. `test` = בדיקה על 2019-2024 (`data/raw/backtest/report_analogs.json`). `apply` רץ בתוך `analyze`, ומוסיף לכל מניה מתחת לשווי עמודות `analog_*` ו-`p_reach_final_12m / 24m`.
 `yahoo-statements [all|stale|TICKER...]` = דוחות כספיים מ-Yahoo (חינם, בערך 5 רבעונים ו-4 שנים לכל חברה; טבלה `yahoo_statements`). ב-`daily`: אותן מניות של פרטי Yahoo (חמישית מהרשימה ביום, וסביב תאריכי דוחות), ועוד כל החברות הזרות עם דוחות ישנים.
 `yahoo-interim` = דוחות חדשים לחברות זרות בלי דוח ביניים ב-SEC, מ-Yahoo (טבלה `sec_facts_yahoo`, אזהרה `statements_from_yahoo`). מחליף את EODHD אחרי הביטול.
+`journal [record|score|page|all]` = יומן התחזיות ועמוד הבקרה `data/site/control_he.html`: כל יום נרשם מה המערכת אמרה על כל מניה עם שווי (טבלה `journal`, לא משנים אחר כך), המעקב אחרי המחירים (טבלה `journal_followed`: תשואה, S&P 500, ניצחה את המניה החציונית, הגיעה לשווי ומתי), וכל מניה שסומנה "זולה". רץ ב-`daily` וב-`all`. היומן מתחיל ב-16 בדצמבר 2026 (שיטה 5.2).
+
 `value-page` = עמוד השווי `data/site/value_he.html`: כל המניות, סינון לפי החלטה / ענף / ודאות / סיכוי / חיפוש, מיון, ולחיצה על שורה פותחת את הניתוח המלא (שווי רע / בסיס / טוב, למה, למה זה יכול להיות שגוי, אזהרות, סיכוי וזמן, למה מניות דומות עלו, 3 מקרים דומים, מועדי דוחות). רץ ב-`daily`.
 
 `events [all|bt|fda|build|update]` = אירועי חברה מ-2010: דוחות 8-K ב-SEC (`sec_filings`, ושל חברות שנמחקו: `sec_8k_bt`) ואישורי FDA (`fda_approvals`), עם תזוזת המחיר ביומיים מול השוק (טבלה `company_events`). `update` רץ פעם בשבוע ב-`daily`.
@@ -60,7 +62,7 @@
 `extract-debt`, `captive`, `oil`, `interim`, `kpi`, `contingent`, `claude-daily [dry]`, `news-claude`.
 אחרי כל ריצה בתשלום: `snapshot`, ואז commit ל-`snapshots/`.
 
-**בדיקות קוד:** `python -m pytest -q` (136 בדיקות).
+**בדיקות קוד:** `python -m pytest -q` (138 בדיקות).
 
 ## טבלאות עיקריות (`data/clean/`)
 | נושא | טבלאות |

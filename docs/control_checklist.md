@@ -728,6 +728,23 @@ this list in the same session whenever such a choice is made.
       After: reached 36.3% / 47.5%; AUC average 0.829 / 0.804 vs gap only
       0.835 / 0.811 (ranking comes from the gap; models add calibration).
 
+47. **PREDICTION JOURNAL + CONTROL PAGE (2026-12-16, user: "a control page:
+    the journal, tracking of the stocks shown as cheap, is the system right
+    over time")** (`journal.py`, `python -m scanner journal`, in `daily` /
+    `all`; page `data/site/control_he.html`). Judgment calls:
+    - starts 2026-12-16 (v5.2 after the full control); the earlier daily
+      valuations in R2 (`history/valuation/`) used older methods: not used.
+    - one entry per stock with a value per day; a day already written is
+      never rewritten (a same-day re-run keeps the first entry); `method`
+      column = method version.
+    - entry price = adjusted close of the last trading day before the
+      entry; "reached" = one daily adjusted close >= entry x value / price.
+    - cheap tracking from the FIRST cheap day of each stock.
+    - chance check by bands of the predicted chance once entries are 12 /
+      24 months old (first: 2027-12-16).
+    Open: add the improvement ideas as tracked signals (analyst revisions,
+    insider buys, earnings surprises) and test each on the past first.
+
 46. **FULL CONTROL OF THE VALUE PAGE (2026-12-16, user: "do the full control").**
     Every cheap stock's inputs vs Yahoo (TTM revenue, net income, operating
     cash flow, equity, market cap) + the rules of items 43-45. Fixed:

@@ -356,6 +356,7 @@ def run(push: bool = True) -> None:
     step("check-yahoo", lambda: cli.COMMANDS["check-yahoo"](Args()))   # second source after EODHD
     step("value-page", lambda: cli.COMMANDS["value-page"](Args()))   # page 1
     step("freshness", lambda: __import__("scanner.freshness", fromlist=["run"]).run())   # late reports / sources
+    step("journal", lambda: __import__("scanner.journal", fromlist=["run"]).run("all"))   # prediction journal + control page
     # stage 5a macro: calendar of the last 40 days + next 45, study, board / page / score
     step("macro-econ", lambda: __import__("scanner.eodhd_extra", fromlist=["econ"]).econ(
         start=(pd.Timestamp.today().normalize() - pd.Timedelta(days=40)).strftime("%Y-%m-%d"), merge=True))

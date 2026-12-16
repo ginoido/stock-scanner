@@ -97,7 +97,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (136 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (138 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -312,6 +312,18 @@ python -m pytest -q
    with the fixes (same day): cheap 56.3 / 57.3, A 59.1 / 61.7 (before
    56.4 / 57.2, 59.0 / 61.5), 77 picks a month (83); reach AUC 0.821 /
    0.789; today's cheap 16% / 30%, ~10 months.
+   CONTROL PAGE + PREDICTION JOURNAL 2026-12-16 (user; `journal.py`,
+   `python -m scanner journal`, in `daily` / `all`, checklist item 47):
+   page `data/site/control_he.html`; table `journal` = every valued stock
+   every day (decision, grade, price, value per share, chance, months,
+   method version), never rewritten; `journal_followed` = return, SPY,
+   beat median, reached the value and when. Starts 2026-12-16 (older R2
+   daily valuations used older methods). Chance check from 2027-12-16.
+   Next on this page: improvement ideas as tracked signals (analyst
+   revisions, insider buys, earnings surprises), each tested on the past.
+   DEEP READ (explained to the user 2026-12-16): Claude reads the TEXT of
+   filings: once the latest report of each company (cheap first), then
+   every new report the day it comes out; not past reports (cost).
    USER 2026-12-16: this chance is only a FIRST estimate from the value
    page; the more exact chance comes in the main page, weighted with the
    technical analysis and the recent news.
