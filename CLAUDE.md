@@ -276,6 +276,9 @@ python -m pytest -q
    big gaps). Cases table `bt_analog_cases` (rebuild after every backtest:
    `analogs build`). Reasons among all cases that reached the value:
    market / sector 47%, re-rating only 39%, earnings 21%, buyback 8%.
+   USER 2026-12-16: this chance is only a FIRST estimate from the value
+   page; the more exact chance comes in the main page, weighted with the
+   technical analysis and the recent news.
    **Valuation score BUILT 2026-12-13** (`python -m scanner backtest reach`;
    `backtest.reach_targets` + `calibrate_reach`): for stocks below our value,
    `p_reach_value_12m / 24m` = chance the price reaches the fair value,
