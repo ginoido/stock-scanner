@@ -467,6 +467,27 @@ def assemble(quarters: pd.DataFrame, ttm: pd.DataFrame, stocks: pd.DataFrame,
     return out[0], out[1]
 
 
+NEW_ENTITY_GAP = (80, 100)   # predecessor + successor stubs together = about one quarter
+
+
+def successor_starts(f: pd.DataFrame) -> pd.DataFrame:
+    """Predecessor / successor split (2026-12-16, QVCG): a flow period that
+    starts the day after a shorter one ended, both stubs under 80 days and
+    together about a quarter, not on the 1st of a month. Happens after a
+    bankruptcy emergence (fresh start), a takeover with pushdown accounting,
+    a SPAC merger, an IPO or a spin-off: a NEW reporting entity whose older
+    statements do not describe it. Returns the latest successor start per company."""
+    fl = f.loc[(f["kind"] == "flow") & f["start"].notna(), ["cik", "start", "end"]].drop_duplicates()
+    fl["start"], fl["end"] = pd.to_datetime(fl["start"]), pd.to_datetime(fl["end"])
+    fl["days"] = (fl["end"] - fl["start"]).dt.days
+    fl = fl[fl["days"] < NEW_ENTITY_GAP[0]]
+    m = fl.merge(fl, on="cik", suffixes=("_p", "_s"))
+    tot = m["days_p"] + m["days_s"]
+    m = m[(m["start_s"] == m["end_p"] + pd.Timedelta(days=1)) & tot.between(*NEW_ENTITY_GAP)
+          & (m["start_s"].dt.day != 1)]
+    return m.groupby("cik", as_index=False)["start_s"].max().rename(columns={"start_s": "successor_start"})
+
+
 def build_fundamentals(facts: pd.DataFrame | None = None, save: bool = True):
     if facts is None:
         facts = store.load_table("sec_facts", columns=FACT_COLUMNS)
@@ -510,7 +531,10 @@ def build_fundamentals(facts: pd.DataFrame | None = None, save: bool = True):
     quarters, ttm = build_flows(f, unit_kind, annualize_ciks=foreign)
     stocks = build_stocks(f)
     pit, latest = assemble(quarters, ttm, stocks, currency)
+    succ = successor_starts(f)
+    log.info("New reporting entities (predecessor / successor periods): %d companies", len(succ))
     if save:
+        store.save_table(succ, "successor_periods")
         store.save_table(pit, "fundamentals_pit")
         store.save_table(latest, "fundamentals_latest")
     log.info("Fundamentals: %d company-periods, %d companies", len(latest), latest["cik"].nunique())

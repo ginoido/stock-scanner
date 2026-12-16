@@ -97,7 +97,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (128 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (130 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -399,7 +399,11 @@ python -m pytest -q
   report, next period, expected date (Yahoo), legal due date; statuses ok /
   results_out (info) / missing_ours / late_company (NT flagged) -> the last
   two get warning `report_overdue` and too_hard (method v5.2, live only).
-  Per source: last refresh vs interval. Checklist item 44.
+  Per source: last refresh vs interval. Checklist item 44. NEW ENTITY
+  (QVCG, Chapter 11 exit 2026-08-07): a quarter split into predecessor /
+  successor stubs (`fundamentals.successor_starts` -> `successor_periods`)
+  -> `new_entity` -> corporate action / too_hard until a full year of own
+  statements (`analysis.NEW_ENTITY_DAYS`); freshness shows `new_entity`.
 - Honda / Stellantis: SOLVED 2026-12-13, the split is printed in the 20-F
   (`config/captive_manual.csv`, hand-checked with sources); Honda now valued,
   Stellantis still no value (2025 losses).

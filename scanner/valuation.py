@@ -547,6 +547,7 @@ def warnings(s: pd.DataFrame) -> pd.Series:
 REVIEW_REASONS = [
     # (reason, test on the snapshot) — the first that apply are listed
     ("report_overdue", lambda s: col(s, "report_overdue").fillna(False).astype(bool)),
+    ("new_entity", lambda s: col(s, "new_entity").fillna(False).astype(bool)),
     ("corporate_action", lambda s: col(s, "corporate_action").fillna(False).astype(bool)),
     ("captive_not_separated", lambda s: col(s, "captive_unadjusted").fillna(False).astype(bool)),
     ("negative_equity", lambda s: s["equity"] <= 0),

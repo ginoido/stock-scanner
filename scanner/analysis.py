@@ -389,6 +389,7 @@ def elapsed_share(period_end: pd.Series, fye: pd.Series) -> pd.Series:
 
 
 SCOPE_CHANGE = 0.75   # analysts' this year / last year below this = spin-off, sale or collapse
+NEW_ENTITY_DAYS = 360   # a successor needs a full year of its own statements
 
 
 def add_consensus(snap: pd.DataFrame) -> pd.DataFrame:
@@ -604,6 +605,17 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
                                                                    "mortgage_reit", "insurance_broker"})
     snap["scope_change"] = col(snap, "scope_change").fillna(False).astype(bool) & ~fin
     snap["corporate_action"] = snap["corporate_action"] | snap["scope_change"]
+    # a new reporting entity (bankruptcy emergence, takeover, SPAC, IPO, spin-off)
+    # until it has a full year of its own: the older statements do not describe it
+    if store.has_table("successor_periods"):
+        succ = store.load_table("successor_periods").set_index("cik")["successor_start"]
+        start = pd.to_datetime(snap["cik"].map(succ))
+        snap["new_entity"] = (start > snap["period_end"] - pd.Timedelta(days=NEW_ENTITY_DAYS)).fillna(False)
+    else:
+        snap["new_entity"] = False
+    snap["corporate_action"] = snap["corporate_action"] | snap["new_entity"]
+    log.info("New reporting entity (< a year of own statements): %s",
+             ", ".join(snap.loc[snap["new_entity"], "ticker"]) or "none")
     log.info("Scope change (analysts' year < %.0f%% of last year): %d companies (%s)", SCOPE_CHANGE * 100,
              int(snap["scope_change"].sum()), ", ".join(snap.loc[snap["scope_change"], "ticker"].head(20)))
     snap = V.cost_of_capital(snap, rf, erp)
@@ -648,6 +660,8 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
     # v5.2: an overdue report is the first reason, whatever the other ones
     late = snap["report_overdue"] & snap["decision"].eq("too_hard")
     snap.loc[late, "decision_reason"] = "report overdue (" + snap.loc[late, "report_status"].astype(str) + ")"
+    new = snap["new_entity"].fillna(False).astype(bool) & snap["decision"].eq("too_hard")
+    snap.loc[new, "decision_reason"] = "new reporting entity (predecessor / successor): less than a year of own statements"
     snap["as_of"] = as_of
     # stage 3: calibrated chance that the cheap / expensive call is right
     from . import backtest

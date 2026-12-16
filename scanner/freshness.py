@@ -14,6 +14,8 @@ Per company (`companies`):
     ok               next report not due yet
     results_out      Yahoo shows the results were announced, the filing is
                      not in our numbers yet (normal for a few days; information)
+    new_entity       (in `apply`) predecessor / successor split: blocked by
+                     the new-entity rule, not counted as late
     missing_ours     SEC lists a newer 10-Q / 10-K / 20-F / 40-F but our numbers
                      do not have it: our problem -> `retry` re-reads the company
     late_company     past the due date and no newer report at SEC
@@ -225,6 +227,9 @@ def apply(snap: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
     """Live analyze only: mark overdue reports (method v5.2)."""
     c = companies(snap, as_of).set_index("cik")
     st = snap["cik"].map(c["status"]).fillna("ok")
+    # a new reporting entity's split quarter is not a missing report (QVCG)
+    if "new_entity" in snap:
+        st = st.where(~snap["new_entity"].fillna(False).astype(bool), "new_entity")
     snap["report_status"] = st
     snap["report_next_end"] = snap["cik"].map(c["next_end"])
     snap["report_expected"] = snap["cik"].map(c["expected_date"])

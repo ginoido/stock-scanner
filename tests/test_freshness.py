@@ -43,3 +43,13 @@ def test_foreign_trading_update_is_not_a_report(monkeypatch):
     _fake(monkeypatch, f, pit=[(1, 182, 40)])
     r = F.companies(_snap("2026-06-30"), pd.Timestamp("2026-11-10")).iloc[0]
     assert r["foreign"] and r["cadence_months"] == 6 and r["status"] == "ok"
+
+
+def test_successor_split_is_a_new_entity():
+    import pandas as pd
+    from scanner.fundamentals import successor_starts
+    f = pd.DataFrame({"cik": [1, 1, 1, 2, 2], "kind": ["flow"] * 5,
+                      "start": pd.to_datetime(["2026-04-01", "2026-07-01", "2026-08-07", "2026-04-01", "2026-07-01"]),
+                      "end": pd.to_datetime(["2026-06-30", "2026-08-06", "2026-09-30", "2026-06-30", "2026-09-30"])})
+    s = successor_starts(f)
+    assert s["cik"].tolist() == [1] and s["successor_start"].iloc[0] == pd.Timestamp("2026-08-07")

@@ -710,3 +710,9 @@ this list in the same session whenever such a choice is made.
     - FDA: NDA / BLA only (no generics), ORIG + EFFICACY supplements;
       sponsor matched by exact name core or `FDA_ALIASES`; must be listed
       on the date. Roche (Genentech), Boehringer, Bayer, etc. not SEC-listed.
+    - (added) New reporting entity: flow periods < 80 days each, the second
+      starting the day after the first ended, together 80-100 days, not on
+      the 1st of a month (`fundamentals.successor_starts`, table
+      `successor_periods`, 40 companies in history). Blocked while the
+      successor start is < 360 days before our latest period. Live only.
+      First run: QVCG (Chapter 11 exit 2026-08-07), LCLN.
