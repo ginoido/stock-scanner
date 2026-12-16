@@ -816,3 +816,20 @@ this list in the same session whenever such a choice is made.
     today only 36 valued stocks with buys); the $50k / 90-day thresholds were
     chosen once, not tuned; Yahoo revisions are as fresh as the last Yahoo refresh
     (1/5 of the list per weekday).
+
+49. **ECONOMIC CALENDAR WITHOUT EODHD (2026-12-16, user: keep the calendar
+    after the cancel).** `econ_calendar.py`: Nasdaq (history 2019+, consensus,
+    date param shifted by one day, times fixed UTC-5), Forex Factory (this week,
+    fills a missing consensus by same time + same previous), Yahoo (dates ~3
+    weeks, no consensus, crumb rate limits). Name map learned automatically
+    (`config/econ_name_map.csv`: same day +-1 h, actual AND previous equal after
+    one unit factor, >= 5 matches, the most-matched name per series; 123 of 127
+    study series). Shared names (CPI mom / yoy) resolved by the previous value
+    vs the series' last actual (closest, <= 10% for revisions). `econ_events` =
+    EODHD rows with an actual win, else Nasdaq. Check vs EODHD 2019-2026: 11,668
+    releases, consensus present 79%, equal 85% (Fed 100%, core CPI yoy 99%,
+    unemployment 99%, ISM 96%, CPI mom 91%, NFP 77%, median gap 4k). Verify:
+    the map (unmapped: JOLTs quits, Manufacturing PMI, Manufacturing
+    Production yoy, Pending Home Sales yoy); after the cancel the study's
+    surprise scale mixes two consensus sources; dates beyond ~2 weeks need
+    an official calendar (FRED API key).

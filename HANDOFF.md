@@ -25,7 +25,7 @@ git fetch origin stage-1-data-collection && git checkout stage-1-data-collection
 pip install -r requirements.txt            # now includes scikit-learn
 python -m scanner pull                     # data from R2 (~5 GB, ~1.5 min)
 python -m scanner status
-python -m pytest -q                        # 139 tests pass
+python -m pytest -q                        # 141 tests pass
 python -m scanner analyze                  # "Valued ~2500 of 3080" + decisions / probabilities
 ```
 - Long jobs detached: `setsid nohup python -m scanner <cmd> > x.log 2>&1 &`.

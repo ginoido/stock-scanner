@@ -265,6 +265,13 @@ def cmd_check_yahoo(args):
     eodhd_check.run(source="yahoo")
 
 
+def cmd_econ(args):
+    """Economic calendar without EODHD (Nasdaq consensus, Forex Factory,
+    Yahoo dates). econ [nasdaq|nasdaq-history|ff|yahoo|map|compare|all]."""
+    from . import econ_calendar
+    econ_calendar.run(args.action)
+
+
 def cmd_journal(args):
     """Prediction journal (every day what the system said) and the control
     page data/site/control_he.html. journal [record|score|page|all]."""
@@ -467,7 +474,7 @@ STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-
          "insider", "13f", "trials", "yahoo", "eodhd-interim", "yahoo-statements", "yahoo-interim", "fundamentals", "listed-investments", "analyze",
          "check-eodhd", "check-yahoo", "freshness", "journal"]
 COMMANDS = {
-    "value-page": cmd_value_page, "journal": cmd_journal, "events": cmd_events, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
+    "value-page": cmd_value_page, "journal": cmd_journal, "econ": cmd_econ, "events": cmd_events, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,

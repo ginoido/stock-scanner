@@ -80,7 +80,7 @@ def _fred() -> pd.DataFrame:
 
 
 def _events() -> pd.DataFrame:
-    e = store.load_table("eodhd_econ_events")
+    e = store.load_table(store.econ_table())
     e = e[(e.country == "US") & e.actual.notna() & e.estimate.notna()].copy()
     e = e[~e.type.str.contains("Speech|Auction|Testimony|Minutes", regex=True)]
     # EODHD renamed "ISM Non-Manufacturing ..." to "ISM Services ..." in 2023: one series

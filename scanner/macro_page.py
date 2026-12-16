@@ -400,9 +400,9 @@ def live_vix() -> tuple[float, pd.Timestamp] | None:
 
 def official(type_: str, comparison: str | None = None):
     """The latest published value of a US release in the EODHD calendar."""
-    if not store.has_table("eodhd_econ_events"):
+    if not store.has_table(store.econ_table()):
         return None
-    e = store.load_table("eodhd_econ_events", columns=["country", "type", "comparison", "date", "period", "actual"])
+    e = store.load_table(store.econ_table(), columns=["country", "type", "comparison", "date", "period", "actual"])
     e = e[(e.country == "US") & (e.type == type_) & e.actual.notna()]
     if comparison:
         e = e[e.comparison == comparison]

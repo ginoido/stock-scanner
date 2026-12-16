@@ -1,0 +1,222 @@
+name,pct,series,factor,matches,rows,share
+10-Year Note Auction,True,10-Year Note Auction,1.0,94,96,0.979
+10-Year TIPS Auction,True,10-Year TIPS Auction,1.0,46,48,0.958
+2-Year Note Auction,True,2-Year Note Auction,1.0,88,93,0.946
+20-Year Bond Auction,True,20-Year Bond Auction,1.0,72,79,0.911
+3-Month Bill Auction,True,3-Month Bill Auction,1.0,399,414,0.964
+3-Year Note Auction,True,3-Year Note Auction,1.0,93,96,0.969
+30-Year Bond Auction,True,30-Year Bond Auction,1.0,90,95,0.947
+30-Year TIPS Auction,True,30-Year TIPS Auction,1.0,13,16,0.812
+4-Week Bill Auction,True,4-Week Bill Auction,1.0,390,414,0.942
+5-Year Note Auction,True,5-Year Note Auction,1.0,90,95,0.947
+5-Year TIPS Auction,True,5-Year TIPS Auction,1.0,27,28,0.964
+52-Week Bill Auction,True,52-Week Bill Auction,1.0,91,99,0.919
+6-Month Bill Auction,True,6-Month Bill Auction,1.0,399,414,0.964
+7-Year Note Auction,True,7-Year Note Auction,1.0,92,95,0.968
+8-Week Bill Auction,True,8-Week Bill Auction,1.0,377,412,0.915
+ADP Nonfarm Employment Change,False,ADP Employment Change,0.001,91,94,0.968
+ADP Employment Change Weekly,False,ADP Employment Change Weekly,0.001,29,51,0.569
+API Weekly Crude Oil Stock,False,API Crude Oil Stock Change,1e-06,390,414,0.942
+All Car Sales,False,All Car Sales,1e-06,28,91,0.308
+All Truck Sales,False,All Truck Sales,1e-06,29,92,0.315
+Atlanta Fed GDPNow,True,Atlanta Fed GDPNow,1.0,102,250,0.408
+Average Hourly Earnings,True,Average Hourly Earnings,1.0,11,190,0.058
+Average Hourly Earnings,True,Average Hourly Earnings (mom),1.0,89,190,0.468
+Average Hourly Earnings,True,Average Hourly Earnings (yoy),1.0,88,190,0.463
+Average Weekly Hours,False,Average Weekly Hours,1.0,94,95,0.989
+U.S. Baker Hughes Oil Rig Count,False,Baker Hughes Oil Rig Count,1.0,402,414,0.971
+U.S. Baker Hughes Total Rig Count,False,Baker Hughes Total Rigs Count,1.0,55,414,0.133
+Trade Balance,False,Balance of Trade,1e-09,95,96,0.99
+Consumer Credit,False,BoE Consumer Credit,1e-09,16,96,0.167
+Federal Budget Balance,False,Budget Balance,1e-09,15,96,0.156
+Building Permits,False,Building Permits,1e-06,64,141,0.454
+Building Permits,True,Building Permits (mom),1.0,21,140,0.15
+Business Inventories,True,Business Inventories (mom),1.0,74,95,0.779
+CB Consumer Confidence,False,CB Consumer Confidence,1.0,92,94,0.979
+CB Employment Trends Index,False,CB Employment Trends Index,1.0,27,95,0.284
+US Leading Index,True,CB Leading Index (mom),1.0,11,94,0.117
+CFTC Aluminium speculative net positions,False,CFTC Aluminium Speculative net positions,0.001,105,308,0.341
+CFTC Copper speculative net positions,False,CFTC Copper Speculative net positions,0.001,108,404,0.267
+CFTC Corn speculative net positions,False,CFTC Corn speculative net positions,0.001,113,404,0.28
+CFTC Crude Oil speculative net positions,False,CFTC Crude Oil speculative net positions,0.001,113,404,0.28
+CFTC Gold speculative net positions,False,CFTC Gold Speculative net positions,0.001,108,404,0.267
+CFTC Nasdaq 100 speculative net positions,False,CFTC Nasdaq 100 speculative net positions,0.001,113,377,0.3
+CFTC Natural Gas speculative net positions,False,CFTC Natural Gas speculative net positions,0.001,113,404,0.28
+CFTC S&P 500 speculative net positions,False,CFTC S&P 500 speculative net positions,0.001,113,404,0.28
+CFTC Silver speculative net positions,False,CFTC Silver Speculative net positions,0.001,108,404,0.267
+CFTC Soybeans speculative net positions,False,CFTC Soybeans speculative net positions,0.001,113,404,0.28
+CFTC Wheat speculative net positions,False,CFTC Wheat speculative net positions,0.001,113,404,0.28
+"CPI Index, n.s.a.",False,CPI,1.0,69,95,0.726
+"CPI, n.s.a",True,CPI n.s.a (mom),1.0,5,87,0.057
+"CPI Index, s.a",False,CPI s.a,1.0,42,88,0.477
+Capacity Utilization Rate,True,Capacity Utilization,1.0,94,96,0.979
+Challenger Job Cuts,False,Challenger Job Cuts,0.001,94,96,0.979
+Chicago Fed National Activity,False,Chicago Fed National Activity Index,1.0,88,94,0.936
+Chicago PMI,False,Chicago PMI,1.0,91,96,0.948
+Construction Spending,True,Construction Spending (mom),1.0,85,96,0.885
+Consumer Credit,False,Consumer Credit Change,1e-09,77,96,0.802
+NY Fed 1-Year Consumer Inflation Expectations,True,Consumer Inflation Expectation,1.0,37,54,0.685
+NY Fed 1-Year Consumer Inflation Expectations,True,Consumer Inflation Expectations,1.0,13,54,0.241
+Continuing Jobless Claims,False,Continuing Jobless Claims,0.001,398,413,0.964
+Core CPI Index,False,Core CPI,1.0,9,95,0.095
+Core CPI,True,Core Inflation Rate (mom),1.0,87,188,0.463
+Core CPI,True,Core Inflation Rate (yoy),1.0,93,188,0.495
+Core PCE Price Index,True,Core PCE Price Index (mom),1.0,85,190,0.447
+Core PCE Price Index,True,Core PCE Price Index (yoy),1.0,93,190,0.489
+Core PCE Prices,True,Core PCE Prices (qoq),1.0,82,93,0.882
+Core PPI,True,Core PPI (mom),1.0,80,190,0.421
+Core PPI,True,Core PPI (yoy),1.0,86,190,0.453
+Corporate Profits,True,Corporate Profits (qoq),1.0,30,56,0.536
+Current Account,False,Current Account,1e-09,31,31,1.0
+Dallas Fed Mfg Business Index,False,Dallas Fed Manufacturing Index,1.0,92,94,0.979
+Texas Services Sector Outlook,False,Dallas Fed Services Index,1.0,62,96,0.646
+Dallas Fed Services Revenues,False,Dallas Fed Services Revenues Index,1.0,61,96,0.635
+Durable Goods Orders,True,Durable Goods Orders (mom),1.0,88,95,0.926
+Durables Excluding Defense,True,Durable Goods Orders Ex Defense (mom),1.0,32,181,0.177
+Core Durable Goods Orders,True,Durable Goods Orders Ex Transp (mom),1.0,80,94,0.851
+Durables Excluding Defense,True,Durable Goods Orders ex Defense (mom),1.0,89,181,0.492
+Crude Oil Imports,False,EIA Crude Oil Imports Change,1e-06,355,414,0.857
+Crude Oil Inventories,False,EIA Crude Oil Stocks Change,1e-06,405,414,0.978
+Cushing Crude Oil Inventories,False,EIA Cushing Crude Oil Stocks Change,1e-06,352,414,0.85
+Distillate Fuel Production,False,EIA Distillate Fuel Production Change,1e-06,354,415,0.853
+EIA Weekly Distillates Stocks,False,EIA Distillate Stocks Change,1e-06,350,414,0.845
+Gasoline Production,False,EIA Gasoline Production Change,1e-06,355,414,0.857
+Gasoline Inventories,False,EIA Gasoline Stocks Change,1e-06,405,414,0.978
+Heating Oil Stockpiles,False,EIA Heating Oil Stocks Change,1e-06,346,414,0.836
+Natural Gas Storage,False,EIA Natural Gas Stocks Change,1e-09,154,412,0.374
+EIA Refinery Crude Runs,False,EIA Refinery Crude Runs Change,1e-06,353,377,0.936
+EIA Weekly Refinery Utilization Rates,True,EIA Weekly Refinery Utilization Rates (wow),1.0,16,375,0.043
+EIA Weekly Refinery Utilization Rates,True,EIA Weekly Refinery Utilization Rates WoW,1.0,95,375,0.253
+Employment Benefits,True,Employment Benefits (qoq),1.0,5,32,0.156
+Employment Benefits,True,Employment Cost - Benefits (qoq),1.0,32,32,1.0
+Employment Wages,True,Employment Cost - Wages (qoq),1.0,32,32,1.0
+Employment Cost Index,True,Employment Cost Index (qoq),1.0,32,32,1.0
+Employment Wages,True,Employment Wages (qoq),1.0,5,32,0.156
+Existing Home Sales,False,Existing Home Sales,1e-06,95,96,0.99
+Existing Home Sales,True,Existing Home Sales (mom),1.0,93,96,0.969
+Export Price Index,True,Export Prices (mom),1.0,87,185,0.47
+Export Price Index,True,Export Prices (yoy),1.0,61,185,0.33
+Exports,False,Exports,1e-09,87,95,0.916
+Factory Orders,True,Factory Orders (mom),1.0,92,96,0.958
+Factory orders ex transportation,True,Factory Orders ex Transportation,1.0,93,96,0.969
+Fed Interest Rate Decision,True,Fed Interest Rate Decision,1.0,63,64,0.984
+"US Foreign Buying, T-bonds",False,Foreign Bond Investment,1e-09,93,96,0.969
+GDP,True,GDP Growth Rate (qoq),1.0,61,93,0.656
+GDP Price Index,True,GDP Price Index (qoq),1.0,64,93,0.688
+GDP Sales,True,GDP Sales (qoq),1.0,49,88,0.557
+Goods Trade Balance,False,Goods Trade Balance,1e-09,30,89,0.337
+Goods Trade Balance,False,Goods Trade Balance Adv,1e-09,60,89,0.674
+Government Payrolls,False,Government Payrolls,0.001,94,95,0.989
+GDP,True,Gross Domestic Product (qoq),1.0,17,93,0.183
+House Price Index,False,House Price Index,1.0,59,94,0.628
+House Price Index,True,House Price Index (mom),1.0,83,188,0.441
+House Price Index,True,House Price Index (yoy),1.0,69,188,0.367
+Housing Starts,False,Housing Starts,1e-06,88,93,0.946
+Housing Starts,True,Housing Starts (mom),1.0,88,93,0.946
+IBD/TIPP Economic Optimism,False,IBD/TIPP Economic Optimism,1.0,72,95,0.758
+ISM Manufacturing Employment,False,ISM Manufacturing Employment,1.0,96,96,1.0
+ISM Manufacturing New Orders Index,False,ISM Manufacturing New Orders,1.0,96,96,1.0
+ISM Manufacturing PMI,False,ISM Manufacturing PMI,1.0,96,96,1.0
+ISM Manufacturing Prices,False,ISM Manufacturing Prices,1.0,96,96,1.0
+ISM NY Business Conditions,True,ISM New York Index,1.0,21,21,1.0
+ISM Non-Manufacturing Business Activity,False,ISM Services Business Activity,1.0,95,96,0.99
+ISM Non-Manufacturing Employment,False,ISM Services Employment,1.0,95,96,0.99
+ISM Non-Manufacturing New Orders,False,ISM Services New Orders,1.0,95,96,0.99
+ISM Non-Manufacturing PMI,False,ISM Services PMI,1.0,95,96,0.99
+ISM Non-Manufacturing Prices,False,ISM Services Prices,1.0,95,96,0.99
+Import Price Index,True,Import Prices (mom),1.0,83,185,0.449
+Import Price Index,True,Import Prices (yoy),1.0,59,185,0.319
+Imports,False,Imports,1e-09,91,95,0.958
+Industrial Production,True,Industrial Production (mom),1.0,81,192,0.422
+Industrial Production,True,Industrial Production (yoy),1.0,22,192,0.115
+Michigan 1-Year Inflation Expectations,True,Inflation Expectations,1.0,23,190,0.121
+CPI,True,Inflation Rate (mom),1.0,74,188,0.394
+CPI,True,Inflation Rate (yoy),1.0,90,188,0.479
+Initial Jobless Claims,False,Initial Jobless Claims,0.001,400,413,0.969
+Interest Rate Projection - 1st Yr,True,Interest Rate Projection - 1st Yr,1.0,18,18,1.0
+Interest Rate Projection - 2nd Yr,True,Interest Rate Projection - 2nd Yr,1.0,18,18,1.0
+Interest Rate Projection - 3rd Yr,True,Interest Rate Projection - 3rd Yr,1.0,10,10,1.0
+Interest Rate Projection - Current,True,Interest Rate Projection - Current,1.0,18,18,1.0
+Interest Rate Projection - Longer,True,Interest Rate Projection - Longer,1.0,18,18,1.0
+JOLTS Job Openings,False,JOLTs Job Openings,1e-06,94,95,0.989
+Jobless Claims 4-Week Avg.,False,Jobless Claims 4-Week Average,0.001,285,413,0.69
+Jobless Claims 4-Week Avg.,False,Jobless Claims 4-week Average,0.001,54,413,0.131
+KC Fed Composite Index,False,Kansas Fed Composite Index,1.0,56,95,0.589
+KC Fed Manufacturing Index,False,Kansas Fed Manufacturing Index,1.0,89,95,0.937
+US Leading Index,True,Leading Index (mom),1.0,67,94,0.713
+MBA 30-Year Mortgage Rate,True,MBA 30-Year Mortgage Rate,1.0,400,409,0.978
+MBA Mortgage Applications,True,MBA Mortgage Applications,1.0,398,409,0.973
+Mortgage Market Index,False,MBA Mortgage Market Index,1.0,257,409,0.628
+Mortgage Refinance Index,False,MBA Mortgage Refinance Index,1.0,255,409,0.623
+MBA Purchase Index,False,MBA Purchase Index,1.0,254,409,0.621
+Manufacturing Payrolls,False,Manufacturing Payrolls,0.001,90,95,0.947
+Manufacturing Production,True,Manufacturing Production (mom),1.0,90,96,0.938
+S&P Global Services PMI,False,Markit Composite PMI,1.0,10,168,0.06
+S&P Global Services PMI,False,Markit Services PMI,1.0,52,168,0.31
+Michigan 5-Year Inflation Expectations,True,Michigan 5 Year Inflation Expectations,1.0,164,190,0.863
+Michigan Consumer Expectations,False,Michigan Consumer Expectations,1.0,166,190,0.874
+Michigan Consumer Sentiment,False,Michigan Consumer Sentiment,1.0,161,190,0.847
+Michigan Current Conditions,False,Michigan Current Conditions,1.0,165,190,0.868
+Michigan 1-Year Inflation Expectations,True,Michigan Inflation Expectations,1.0,164,190,0.863
+Federal Budget Balance,False,Monthly Budget Statement,1e-09,91,96,0.948
+NAHB Housing Market Index,False,NAHB Housing Market Index,1.0,93,96,0.969
+NFIB Small Business Optimism,False,NFIB Business Optimism Index,1.0,95,96,0.99
+NY Empire State Manufacturing Index,False,NY Empire State Manufacturing Index,1.0,93,96,0.969
+TIC Net Long-Term Transactions,False,Net Long-Term TIC Flows,1e-09,81,96,0.844
+TIC Net Long-Term Transactions,False,Net Long-term TIC Flows,1e-09,14,96,0.146
+New Home Sales,True,New Home Sales,1.0,51,96,0.531
+New Home Sales,True,New Home Sales (mom),1.0,13,96,0.135
+Goods Orders Non Defense Ex Air,True,Non Defense Goods Orders Ex Air,1.0,56,94,0.596
+Nonfarm Payrolls,False,Non Farm Payrolls,0.001,74,95,0.779
+Private Nonfarm Payrolls,False,Nonfarm Payrolls Private,0.001,94,95,0.989
+Nonfarm Productivity,True,Nonfarm Productivity (qoq),1.0,30,64,0.469
+Overall Net Capital Flow,False,Overall Net Capital Flows,1e-09,95,96,0.99
+PCE price index,True,PCE Price Index (mom),1.0,75,88,0.852
+PCE Price index,True,PCE Price Index (yoy),1.0,52,53,0.981
+PCE Prices,True,PCE Prices (qoq),1.0,85,92,0.924
+PPI ex. Food/Energy/Transport,True,"PPI Ex Food, Energy and Trade (mom)",1.0,32,104,0.308
+PPI ex. Food/Energy/Transport,True,"PPI Ex Food, Energy and Trade (yoy)",1.0,34,104,0.327
+Participation Rate,True,Participation Rate,1.0,93,94,0.989
+Pending Home Sales,True,Pending Home Sales (mom),1.0,89,95,0.937
+Personal Income,True,Personal Income (mom),1.0,91,95,0.958
+Personal Spending,True,Personal Spending (mom),1.0,89,95,0.937
+Philadelphia Fed Manufacturing Index,False,Philadelphia Fed Manufacturing Index,1.0,93,95,0.979
+Philly Fed Business Conditions,False,Philly Fed Business Conditions,1.0,61,95,0.642
+Philly Fed CAPEX Index,False,Philly Fed CAPEX Index,1.0,61,95,0.642
+Philly Fed Employment,False,Philly Fed Employment,1.0,61,95,0.642
+Philly Fed New Orders,False,Philly Fed New Orders,1.0,61,95,0.642
+Philly Fed Prices Paid,False,Philly Fed Prices Paid,1.0,61,95,0.642
+PPI,True,Producer Price Index (mom),1.0,81,190,0.426
+PPI,True,Producer Price Index (yoy),1.0,93,190,0.489
+IBD/TIPP Economic Optimism,False,RCM/TIPP Economic Optimism Index,1.0,35,95,0.368
+Real Consumer Spending,True,Real Consumer Spending,1.0,17,93,0.183
+Real Consumer Spending,True,Real Consumer Spending (qoq),1.0,46,93,0.495
+Real Earnings,True,Real Earnings (mom),1.0,14,94,0.149
+Real Personal Consumption,True,Real Personal Spending (mom),1.0,8,93,0.086
+Redbook,True,Redbook (mom),1.0,110,534,0.206
+Redbook,True,Redbook (yoy),1.0,405,534,0.758
+Retail Inventories Ex Auto,True,Retail Inventories Ex Autos (mom),1.0,73,171,0.427
+Retail Sales,True,Retail Sales (mom),1.0,82,190,0.432
+Retail Sales,True,Retail Sales (yoy),1.0,44,190,0.232
+Retail Control,True,Retail Sales Control Group (mom),1.0,12,94,0.128
+Core Retail Sales,True,Retail Sales Ex Autos (mom),1.0,85,95,0.895
+Retail Sales Ex Gas/Autos,True,Retail Sales Ex Gas/Autos (mom),1.0,57,95,0.6
+Richmond Manufacturing Index,False,Richmond Fed Manufacturing Index,1.0,85,94,0.904
+Richmond Manufacturing Shipments,False,Richmond Fed Manufacturing Shipments Index,1.0,59,95,0.621
+Richmond Services Index,False,Richmond Fed Services Index,1.0,29,95,0.305
+Richmond Services Index,False,Richmond Fed Services Revenues Index,1.0,27,95,0.284
+S&P Global Services PMI,False,S&P Global Composite PMI,1.0,16,168,0.095
+S&P Global Composite PMI,False,S&P Global Composite PMI Flash,1.0,8,45,0.178
+S&P Global Manufacturing PMI,False,S&P Global Manufacturing PMI,1.0,13,45,0.289
+S&P Global Manufacturing PMI,False,S&P Global Manufacturing PMI Flash,1.0,8,45,0.178
+S&P Global Services PMI,False,S&P Global Services PMI,1.0,81,168,0.482
+S&P Global Services PMI,False,S&P Global Services PMI Flash,1.0,27,168,0.161
+S&P/CS HPI Composite - 20 n.s.a.,True,S&P/Case-Shiller Home Price (mom),1.0,82,188,0.436
+S&P/CS HPI Composite - 20 n.s.a.,True,S&P/Case-Shiller Home Price (yoy),1.0,92,188,0.489
+Thomson Reuters IPSOS PCSI,False,Thomson Reuters IPSOS PCSI,1.0,28,88,0.318
+Total Vehicle Sales,False,Total Vehicle Sales,1e-06,38,95,0.4
+U6 Unemployment Rate,True,U-6 Unemployment Rate,1.0,34,94,0.362
+Unemployment Rate,True,Unemployment Rate,1.0,93,94,0.989
+Unit Labor Costs,True,Unit Labour Costs (qoq),1.0,27,63,0.429
+Wholesale Inventories,True,Wholesale Inventories (mom),1.0,106,179,0.592
+Wholesale Trade Sales,True,Wholesale Sales (mom),1.0,28,87,0.322

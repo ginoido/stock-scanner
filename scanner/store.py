@@ -75,3 +75,9 @@ def save_json(obj, *parts: str) -> Path:
     path = raw_path(*parts)
     path.write_text(json.dumps(obj), encoding="utf-8")
     return path
+
+
+def econ_table() -> str:
+    """The economic calendar table: `econ_events` (EODHD + Nasdaq / Forex
+    Factory, built by econ_calendar.build) when it exists, else EODHD's."""
+    return "econ_events" if has_table("econ_events") else "eodhd_econ_events"

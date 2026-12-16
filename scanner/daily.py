@@ -360,6 +360,8 @@ def run(push: bool = True) -> None:
     # stage 5a macro: calendar of the last 40 days + next 45, study, board / page / score
     step("macro-econ", lambda: __import__("scanner.eodhd_extra", fromlist=["econ"]).econ(
         start=(pd.Timestamp.today().normalize() - pd.Timedelta(days=40)).strftime("%Y-%m-%d"), merge=True))
+    # calendar without EODHD (Nasdaq consensus + Forex Factory + Yahoo dates) -> econ_events
+    step("econ", lambda: __import__("scanner.econ_calendar", fromlist=["run"]).run("all"))
     step("macro-study", lambda: cli.COMMANDS["macro-study"](Args()))
     step("macro-board", lambda: cli.COMMANDS["macro-board"](Args()))
     # stage 5b news: new articles, recent official documents, hot sectors page

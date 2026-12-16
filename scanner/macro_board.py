@@ -203,7 +203,7 @@ def build_board(today: pd.Timestamp | None = None) -> tuple[pd.DataFrame, pd.Dat
     eff = build_effects(study)
     imp = importance(summary, eff)
 
-    e = store.load_table("eodhd_econ_events")
+    e = store.load_table(store.econ_table())
     e = e[(e.country == "US") & e.estimate.notna()].copy()
     e["type"] = e.type.str.replace("ISM Non-Manufacturing", "ISM Services", regex=False)
     e["series"] = e.type + np.where(e.comparison.notna(), " (" + e.comparison.fillna("") + ")", "")

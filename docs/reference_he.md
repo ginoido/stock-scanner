@@ -62,7 +62,7 @@
 `extract-debt`, `captive`, `oil`, `interim`, `kpi`, `contingent`, `claude-daily [dry]`, `news-claude`.
 אחרי כל ריצה בתשלום: `snapshot`, ואז commit ל-`snapshots/`.
 
-**בדיקות קוד:** `python -m pytest -q` (139 בדיקות).
+**בדיקות קוד:** `python -m pytest -q` (141 בדיקות).
 
 ## טבלאות עיקריות (`data/clean/`)
 | נושא | טבלאות |
@@ -95,3 +95,5 @@
 | `archive/` | היסטוריה: גרסאות מלאות של CLAUDE.md, הצעת גרסה 4.0, המעבר צעד-צעד על השווי (14 בדצמבר), תוכנית הבנייה (14 בדצמבר), לוגיקת עמוד השווי (15 בדצמבר), המפה הישנה (7 בדצמבר, כולל הגרסה הוויזואלית), הסיכום הקודם |
 
 `docs/technical_research_he.md` = עמוד 2 (טכני): מחקר, ממצאים והצעות ראשוניות לפי טווחי זמן (16 בדצמבר 2026).
+
+`econ [nasdaq|nasdaq-history|ff|yahoo|map|compare|build|all]` = לוח ההודעות הכלכליות בלי EODHD (עמוד 3): Nasdaq (צפי, מ-2019), Forex Factory (צפי לשבוע), Yahoo (תאריכים). טבלאות `econ_nasdaq`, `econ_ff`, `econ_yahoo`, המשולבת `econ_events`; מיפוי שמות `config/econ_name_map.csv`; בקרה `data/raw/checks/econ_consensus_vs_eodhd.json`. רץ ב-`daily`.
