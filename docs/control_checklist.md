@@ -716,3 +716,8 @@ this list in the same session whenever such a choice is made.
       `successor_periods`, 40 companies in history). Blocked while the
       successor start is < 360 days before our latest period. Live only.
       First run: QVCG (Chapter 11 exit 2026-08-07), LCLN.
+    - (added) Catalyst test (2026-12-16, `bt_analog_oos` = out-of-sample
+      predictions per test case, saved by `analogs test`): strong event in
+      the 90 days before as_of. Estimate 2019-21: +13 points over predicted
+      (12 m); check 2022-24: 0. Big gaps 2022-24: 19.1% vs 15.5% (24 m) with
+      the same prediction. Not added to the chance; information only.

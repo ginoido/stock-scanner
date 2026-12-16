@@ -336,6 +336,7 @@ def test() -> dict:
                                     "mean_pred": round(float(p[big].mean()), 4)}
         res["n"] = int(both.sum())
         res["base_rate"] = round(float(yt.mean()), 4)
+        te[f"p_analog_{h}m"], te[f"p_model_{h}m"] = pa, pm
         rep[f"reach_{h}m"] = res
         log.info("Analogs test %dm (n %d, base %.3f): %s", h, both.sum(), yt.mean(),
                  {k: (v_["auc"], v_.get("brier")) for k, v_ in res.items() if isinstance(v_, dict) and "auc" in v_})
@@ -353,6 +354,10 @@ def test() -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     json.dump(rep, open(path, "w"), indent=1, default=str)
     log.info("Analogs report: %s", path)
+    # out-of-sample predictions per test case, for later checks (catalysts)
+    te["p_months"] = s["analog_months_median"].values
+    store.save_table(te[["cik", "as_of", "upside", "months_to_reach", "reach_12m", "reach_24m",
+                         "p_analog_12m", "p_model_12m", "p_analog_24m", "p_model_24m", "p_months"]], "bt_analog_oos")
     return rep
 
 

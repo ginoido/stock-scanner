@@ -289,6 +289,10 @@ python -m pytest -q
    (+5% and >= 3x usual). An event is a REASON in the analogs only when its
    jump covers >= 1/3 of the needed rise (`EVENT_SHARE`; any strong jump was
    close to noise: 32% of reached vs 25% of not reached). Text never read.
+   CATALYST TEST 2026-12-16: a strong event in the 90 days before did NOT
+   improve the out-of-sample chance (2019-21 +13 points, mostly 2020;
+   2022-24 0; big gaps +2-4 points) -> not in the chance, information only;
+   re-test in the main page with recent news.
    USER 2026-12-16: this chance is only a FIRST estimate from the value
    page; the more exact chance comes in the main page, weighted with the
    technical analysis and the recent news.
