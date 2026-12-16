@@ -141,3 +141,48 @@ def test_lease_income_only_beside_another_revenue_concept():
     assert got.loc[(1, pd.Timestamp("2026-09-30")), vcol] == 380e6
     assert 2 not in out["cik"].values
     assert got.loc[(3, pd.Timestamp("2026-09-30")), vcol] == 2e6
+
+
+def test_charge_sign_mix_gives_no_phantom_quarter():
+    # Sonic Automotive 2025: 10-Q impairment Jan-Sep -173.8, 10-K year +173.8;
+    # capex the same (10-K negative): the size counts, Q4 = 0 / positive
+    rows = [fact("AssetImpairmentCharges", -173.8, "2025-01-01", "2025-09-30", "2025-11-01", "Q3"),
+            fact("AssetImpairmentCharges", 173.8, "2025-01-01", "2025-12-31", "2026-02-15", "FY", "10-K"),
+            fact("PaymentsToAcquirePropertyPlantAndEquipment", 112.6, "2025-01-01", "2025-09-30", "2025-11-01", "Q3"),
+            fact("PaymentsToAcquirePropertyPlantAndEquipment", -149.9, "2025-01-01", "2025-12-31", "2026-02-15",
+                 "FY", "10-K")]
+    pit, latest = build_fundamentals(pd.DataFrame(rows), save=False)
+    q = latest.set_index("period_end")
+    assert q.loc["2025-12-31", "q_special_charges"] == pytest.approx(0)
+    assert q.loc["2025-12-31", "q_capex"] == pytest.approx(37.3)
+    assert q.loc["2025-12-31", "ttm_capex"] == pytest.approx(149.9)
+
+
+def test_charge_scale_error_drops_both_values():
+    # Insight Q1 2026: impairment Jan-Mar 1,368.7M, Jan-Jun 2.0M: one is a
+    # scale error, which one is unknown -> neither is used
+    rows = [fact("AssetImpairmentCharges", 1368.7e6, "2026-01-01", "2026-03-31", "2026-05-07", "Q1"),
+            fact("AssetImpairmentCharges", 2.0e6, "2026-01-01", "2026-06-30", "2026-08-06", "Q2"),
+            fact("AssetImpairmentCharges", 1.8e6, "2026-01-01", "2026-09-30", "2026-11-05", "Q3")]
+    pit, latest = build_fundamentals(pd.DataFrame(rows), save=False)
+    q = latest.set_index("period_end")
+    assert "2026-03-31" not in q.index or pd.isna(q.loc["2026-03-31"].get("q_special_charges"))
+
+
+def test_negative_derived_quarter_of_a_charge_is_dropped():
+    # Middleby: the 10-K moved a 709 impairment to discontinued operations
+    rows = [fact("AssetImpairmentCharges", 709, "2025-01-01", "2025-09-30", "2025-11-01", "Q3"),
+            fact("AssetImpairmentCharges", 10.6, "2025-01-01", "2025-12-31", "2026-02-15", "FY", "10-K")]
+    pit, latest = build_fundamentals(pd.DataFrame(rows), save=False)
+    q = latest.set_index("period_end")
+    assert "2025-12-31" not in q.index or pd.isna(q.loc["2025-12-31"].get("q_special_charges"))
+
+
+def test_charge_part_far_above_its_total_is_dropped():
+    # FinVolution 2025: goodwill impairment 50.4 billion inside a 50.7 million total
+    rows = [fact("GoodwillImpairmentLoss", 50.411e9, "2025-01-01", "2025-12-31", "2026-04-20", "FY", "20-F"),
+            fact("GoodwillAndIntangibleAssetImpairment", 50.676e6, "2025-01-01", "2025-12-31", "2026-04-20",
+                 "FY", "20-F")]
+    pit, latest = build_fundamentals(pd.DataFrame(rows), save=False)
+    q = latest.set_index("period_end")
+    assert "2025-12-31" not in q.index or pd.isna(q.loc["2025-12-31"].get("ttm_special_charges"))

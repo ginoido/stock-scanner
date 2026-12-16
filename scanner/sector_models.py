@@ -63,6 +63,7 @@ INS_PREMIUM_SHARE = 0.70   # combined-ratio fallback only when premiums are >= 7
 INS_PURE_REVENUE = 0.90    # ... and premiums + investment income >= 90% of revenue (2026-12-07)
 INS_PURE_CLAIMS = 0.90     # ... and P&C claims >= 90% of all policyholder benefits, if tagged
 INS_FALLBACK_TOLERANCE = 0.03   # fallback ratio: underwriting loss only above 103%
+INS_CARRIER_SHARE = 0.50     # premiums or benefits >= half of revenue: an insurer, not a broker (2026-12-16)
 BDC_EXTRA_LOSS = 0.5          # expected further loss = half the unrealized depreciation
 BDC_NAV_FALL = -0.10          # NAV per share down > 10% in 3 years = certainty -10
 
@@ -94,6 +95,19 @@ def refine_sub_industry(s: pd.DataFrame) -> pd.Series:
     owner_like = (safe_div(col(s, "ttm_depreciation_amortization"), assets) > PROPERTY_DA_MIN) | (lev < 0.6)
     sub[(sub == "reit") & ((re_share <= REIT_REAL_ESTATE_MIN) | (re_share.isna() & levered)) & ~owner_like] = \
         "mortgage_reit"
+    # 2026-12-16 control: SIC 6411 ("agents, brokers & service") also holds
+    # companies that carry the insurance risk themselves: Equitable (life
+    # and annuities, $334B assets, benefits 84% of revenue; valued as a
+    # broker its policyholder cash counted as its own), Enact (mortgage
+    # insurer), Hagerty, Accelerant. Premiums or benefits >= half of revenue
+    # make an insurer: life when policy liabilities are tagged, else P&C.
+    rev = col(s, "ttm_revenue").where(col(s, "ttm_revenue") > 0)
+    carrier = (safe_div(col(s, "ttm_premiums_earned"), rev) >= INS_CARRIER_SHARE) | \
+        (safe_div(col(s, "ttm_benefits_losses_expenses"), rev) >= INS_CARRIER_SHARE)
+    broker_carrier = (sub == "insurance_broker") & carrier.fillna(False)
+    life = col(s, "policy_liabilities").fillna(0) > 0
+    sub[broker_carrier & life] = "insurance_life"
+    sub[broker_carrier & ~life] = "insurance_property_casualty"
     # hand-checked exceptions the rules cannot see (config/sector_overrides.csv)
     if "cik" in s:
         ov = _overrides()

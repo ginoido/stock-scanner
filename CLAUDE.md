@@ -97,7 +97,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (130 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (136 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -252,8 +252,8 @@ python -m pytest -q
    first run fixed: redeemable-minority profit (HG), lessors' revenue
    (CPT; `fundamentals.SECONDARY_ONLY`), facts for periods ending after
    their filing (CLSK, LEGH, BCML).
-   Today (2026-12-15, v5.1 + free fixes): valued 2,500 of 3,078; cheap 122,
-   fair 1,130, expensive 569, too_hard 680, no_value 577 (v4.5: 116 / 964 / 704;
+   Today (2026-12-16, v5.2 + full control): valued 2,500 of 3,078; cheap 122,
+   fair 1,153, expensive 545, too_hard 680, no_value 578 (v4.5: 116 / 964 / 704;
    median value / price 0.60 -> 0.70). "expensive" = information only
    (`decision.actionable` = cheap only). Equity REITs get no "cheap" call
    until occupancy / refinancing data exist.
@@ -302,6 +302,14 @@ python -m pytest -q
    the WEIGHTED value (`backtest.value_gap`, the value of the cheap call);
    they had used the base value (814 stocks > 5% apart). Today's cheap:
    median 17% (12 m) / 30% (24 m), ~10 months.
+   FULL CONTROL 2026-12-16 (checklist item 46): cheap inputs vs Yahoo +
+   the new rules. Fixed: charge scale errors (> 10x a longer same-start
+   period or its own total -> both dropped: NSIT, FINV), always-positive
+   flows (capex, charges) as absolute values + negative derived quarter /
+   TTM dropped (SAH, MIDD, 13 negative capex), insurers under SIC 6411
+   (`INS_CARRIER_SHARE`: EQH, ACT), freshness via Yahoo's newer period
+   (> 60 days -> missing_ours: WSE). Cheap 126 -> 122. Backtest not yet
+   rebuilt with these fixes (next monthly `all`, then reach + analogs).
    USER 2026-12-16: this chance is only a FIRST estimate from the value
    page; the more exact chance comes in the main page, weighted with the
    technical analysis and the recent news.

@@ -265,7 +265,61 @@ def drop_tagging_errors(fl: pd.DataFrame) -> pd.DataFrame:
     if len(z):
         log.info("Revenue 0 next to a positive cost of revenue dropped (tagging error): %d", len(z))
         fl = fl.drop(index=list(z))
+    # A charge (impairment / restructuring) larger than 10x the same
+    # company's charge for a LONGER period with the same start is a scale
+    # error (Insight's Q1 2026 10-Q: impairment $1.3687B for Jan-Mar, the
+    # Jan-Jun value $2.0M; 2026-12-16 control): a charge cannot shrink
+    # tenfold as the period grows. Only always-positive charge tags.
+    # Charges are positive by definition; some 10-Qs tag them with a minus
+    # sign while the 10-K tags the year positive (Sonic Automotive 2025:
+    # Jan-Sep -$173.8M, the year +$173.8M -> a phantom Q4 charge of $347.6M
+    # added back to earnings; its 10-K capex -$149.9M too). The size is what
+    # counts, for every always-positive flow.
+    is_pos = fl["item"].isin(POSITIVE_ITEMS) if "item" in fl else fl["concept"].astype(str).isin(CHARGE_CONCEPTS)
+    if (is_pos & (fl["val"] < 0)).any():
+        log.info("Negative values of always-positive flows made positive: %d", int((is_pos & (fl["val"] < 0)).sum()))
+        fl = fl.copy()
+        fl.loc[is_pos, "val"] = fl.loc[is_pos, "val"].abs()
+    is_chg = fl["concept"].astype(str).isin(CHARGE_CONCEPTS)
+    chg = is_chg & (fl["val"] > 0)
+    if chg.any():
+        c = fl[chg][["cik", "concept", "start", "end", "val"]].reset_index()
+        longer = c.rename(columns={"end": "l_end", "val": "l_val"})[["cik", "concept", "start", "l_end", "l_val"]]
+        m = c.merge(longer, on=["cik", "concept", "start"])
+        hit = m[(m["l_end"] > m["end"]) & (m["val"] > CHARGE_SCALE_X * m["l_val"])]
+        # which of the two is wrong is not known (Intel 2022: the 10-K's
+        # year 2.0M is the wrong one, the 10-Q's $460M right): both go, the
+        # charge is then missing for those periods (no add-back: earnings as
+        # reported)
+        pair = hit[["cik", "concept", "start", "l_end"]].rename(columns={"l_end": "end"})
+        both = c.merge(pair.drop_duplicates(), on=["cik", "concept", "start", "end"])["index"]
+        bad = set(hit["index"]) | set(both)
+        # a part larger than CHARGE_SCALE_X x its own total, same period
+        # (FinVolution 2025 20-F: goodwill impairment 50.4 BILLION inside a
+        # goodwill + intangibles total of 50.7 million): both go
+        pt = c.merge(c, on=["cik", "start", "end"], suffixes=("", "_t"))
+        pt = pt[[(a, b) in CHARGE_PARTS for a, b in zip(pt["concept"].astype(str), pt["concept_t"].astype(str))]]
+        pt = pt[pt["val"] > CHARGE_SCALE_X * pt["val_t"]]
+        bad |= set(pt["index"]) | set(pt["index_t"])
+        if bad:
+            log.info("Charges > %dx a longer same-start period or their own total: both dropped (scale error): %d",
+                     CHARGE_SCALE_X, len(bad))
+            fl = fl.drop(index=list(bad))
     return fl
+
+
+CHARGE_SCALE_X = 10
+CHARGE_PARTS = {("GoodwillImpairmentLoss", "GoodwillAndIntangibleAssetImpairment"),
+                ("ImpairmentOfIntangibleAssetsExcludingGoodwill", "GoodwillAndIntangibleAssetImpairment"),
+                ("RestructuringCharges", "RestructuringCostsAndAssetImpairmentCharges"),
+                ("AssetImpairmentCharges", "RestructuringCostsAndAssetImpairmentCharges")}
+# flows that are positive by definition (payments / charges)
+POSITIVE_ITEMS = {"capex", "capex_intangibles", "special_charges", "impairments"}
+CHARGE_CONCEPTS = {"RestructuringSettlementAndImpairmentProvisions", "RestructuringCostsAndAssetImpairmentCharges",
+                   "RestructuringCharges", "AssetImpairmentCharges", "GoodwillImpairmentLoss",
+                   "GoodwillAndIntangibleAssetImpairment", "ImpairmentOfLongLivedAssetsHeldForUse",
+                   "ImpairmentOfLongLivedAssetsToBeDisposedOf", "ImpairmentOfIntangibleAssetsExcludingGoodwill",
+                   "ImpairmentLossRecognisedInProfitOrLoss"}
 
 
 COST_OF_REVENUE = {"CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold", "CostOfServices"}
@@ -303,6 +357,12 @@ def build_flows(f: pd.DataFrame, unit_kind: pd.Series,
     q = per[per["ptype"] == "Q"]
     fy = per[per["ptype"] == "FY"]
     derived = derive_quarters(per[per["item"].map(unit_kind) == "money"])
+    # a negative derived quarter of an always-positive flow means the year
+    # and the year-to-date disagree (Middleby's 2025 10-K moved a $709M
+    # impairment to discontinued operations, its Jan-Sep 10-Q had it: Q4
+    # "-$569M"): not a quarter (2026-12-16 control)
+    neg = derived["item"].isin(POSITIVE_ITEMS) & ((derived["val"] < 0) | (derived["val_latest"] < 0))
+    derived = derived[~neg]
     # Directly reported quarters win over derived ones
     quarters = pd.concat([q.assign(derived=False), derived.assign(derived=True)], ignore_index=True)
     quarters = quarters.sort_values(KEYS + ["end", "derived"]).drop_duplicates(KEYS + ["end"])
@@ -349,7 +409,15 @@ def build_flows(f: pd.DataFrame, unit_kind: pd.Series,
             ["cik", "item", "end", "val", "val_latest", "filed"]]
     # Priority: fiscal year, then four quarters, then last FY + YTD - prior YTD,
     # then an annualized transition period, then an annualized year-to-date
-    ttm = pd.concat([fy_ttm, ttm, ytd_ttm, tp_ttm], ignore_index=True).drop_duplicates(KEYS + ["end"])
+    ttm = pd.concat([fy_ttm, ttm, ytd_ttm, tp_ttm], ignore_index=True)
+    # a negative TTM of an always-positive flow is a sign / definition error
+    # (Sonic Automotive's 10-K capex -$149.9M vs positive 10-Qs): the next
+    # source in the priority is used, else the value is missing
+    bad = ttm["item"].isin(POSITIVE_ITEMS) & ((ttm["val"] < 0) | (ttm["val_latest"] < 0))
+    if bad.any():
+        log.info("Negative TTM of always-positive flows dropped: %d", int(bad.sum()))
+        ttm = ttm[~bad]
+    ttm = ttm.drop_duplicates(KEYS + ["end"])
     if len(ann):
         have = ttm[ttm["item"].isin(["revenue", "net_income"])][["cik", "end"]].drop_duplicates()
         ann = ann.merge(have.assign(_h=1), on=["cik", "end"], how="left")
@@ -384,6 +452,12 @@ def ttm_from_year_to_date(per: pd.DataFrame) -> pd.DataFrame:
                       right_on="p_end", by=KEYS + ["ptype"], direction="nearest",
                       tolerance=pd.Timedelta(days=10))
     m = m[(m["p_start"] - m["fy_start"]).abs().dt.days.le(10)]  # prior YTD starts with that FY
+    # an always-positive flow cannot be larger in the first months than in
+    # the whole year: the sources then define it differently (NICE: the
+    # 20-F's capex $18.9M vs EODHD's nine months $70.1M -> TTM -$26.6M);
+    # no bridge then (the fiscal year is used)
+    pos = m["item"].isin(POSITIVE_ITEMS)
+    m = m[~(pos & (m["p_val"] > m["fy_val"] * 1.02))]
     out = m.assign(val=m["fy_val"] + m["val"] - m["p_val"],
                    val_latest=m["fy_val_latest"] + m["val_latest"] - m["p_val_latest"],
                    filed=m[["filed", "fy_filed", "p_filed"]].max(axis=1))

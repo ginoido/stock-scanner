@@ -727,3 +727,41 @@ this list in the same session whenever such a choice is made.
       (`upside`, still the model feature for the beat-the-median calls).
       After: reached 36.3% / 47.5%; AUC average 0.829 / 0.804 vs gap only
       0.835 / 0.811 (ranking comes from the gap; models add calibration).
+
+46. **FULL CONTROL OF THE VALUE PAGE (2026-12-16, user: "do the full control").**
+    Every cheap stock's inputs vs Yahoo (TTM revenue, net income, operating
+    cash flow, equity, market cap) + the rules of items 43-45. Fixed:
+    - Charge scale errors (`fundamentals.drop_tagging_errors`): a charge
+      (impairment / restructuring tags, `CHARGE_CONCEPTS`) > 10x the same
+      tag for a longer period with the same start, or > 10x its own total
+      (`CHARGE_PARTS`) -> BOTH values dropped (which one is wrong is not
+      known: Intel 2022 the 10-K, Insight Q1 2026 the 10-Q). NSIT cheap
+      2.48x -> expensive 0.62x; FINV goodwill 50.4B vs 50.7M.
+    - Always-positive flows (`POSITIVE_ITEMS`: capex, capex_intangibles,
+      special_charges, impairments) taken as absolute values at the fact
+      level (6,854 negative values: SAH 10-Q impairment -173.8M vs 10-K
+      +173.8M -> phantom Q4 charge 347.6M added back); a negative derived
+      quarter or TTM of these is dropped (MIDD: 10-K moved a $709M
+      impairment to discontinued ops -> Q4 -569M; NICE / CIG: EODHD
+      nine-month capex > the 20-F year). MIDD cheap -> fair.
+    - Insurance carriers under SIC 6411 (`sector_models.refine_sub_industry`,
+      `INS_CARRIER_SHARE` 0.50 of revenue in premiums or benefits; life if
+      policy liabilities tagged, else P&C): EQH (no_value now), ACT (fair),
+      HGTY, ARX. Judgment call: threshold 0.50 set by principle.
+    - Freshness: own lag > 200 days ignored (WSE 451 = listing history);
+      expected date <= due date; Yahoo statements for the next period
+      (`_yahoo_ends`) -> results_out, and > 60 days after that period's end
+      (`YAHOO_NEWER_DAYS`) -> missing_ours (WSE, NMM, BGIN). Manual `events`
+      / `analyze` runs now mark the state.
+    Checked, no fix: price / market cap (Yahoo's marketCap uses older
+    prices), equity / cash flow gaps (Yahoo quarter missing: CRI, AN, HPQ),
+    GGAL (Argentine inflation accounting; periods differ), events (ATVI
+    +28%, SGEN +14%, AMZN split +5.7%), analogs examples. Limits recorded:
+    an 8-K filed the day after the news misses the first day's move (2-day
+    window around the filing date); managed care (CI 3.8x, HUM, CVS 2.7x)
+    cheap from the method (WACC ~6.5%, margins halfway to normal), a
+    deep-read item; Yahoo's 2026-12-15 close is NaN (prices end 12-14);
+    the backtest is NOT yet rebuilt with these fixes (next monthly `all`,
+    then `backtest reach` + `analogs build`).
+    Result: cheap 126 -> 122 (out ACT, EQH, NSIT, WSE; IHS borderline: out
+    and back in as the peer multiples moved).

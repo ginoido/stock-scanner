@@ -3,7 +3,7 @@ import pandas as pd
 from scanner import freshness as F
 
 
-def _fake(monkeypatch, filings, nt=None, pit=None, yahoo=None):
+def _fake(monkeypatch, filings, nt=None, pit=None, yahoo=None, yahoo_ends=None):
     f = pd.DataFrame(filings, columns=["cik", "form", "filingDate", "reportDate"])
     for c in ("filingDate", "reportDate"):
         f[c] = pd.to_datetime(f[c])
@@ -14,6 +14,7 @@ def _fake(monkeypatch, filings, nt=None, pit=None, yahoo=None):
         pit or [], columns=["cik", "cadence", "own_lag"]).set_index("cik"))
     monkeypatch.setattr(F, "_yahoo_dates", lambda: pd.DataFrame(
         yahoo or [], columns=["ticker", "date", "reported"]).astype({"date": "datetime64[ns]"}))
+    monkeypatch.setattr(F, "_yahoo_ends", lambda: pd.to_datetime(pd.Series(yahoo_ends or {}, dtype=object)))
 
 
 def _snap(end):
@@ -53,3 +54,14 @@ def test_successor_split_is_a_new_entity():
                       "end": pd.to_datetime(["2026-06-30", "2026-08-06", "2026-09-30", "2026-06-30", "2026-09-30"])})
     s = successor_starts(f)
     assert s["cik"].tolist() == [1] and s["successor_start"].iloc[0] == pd.Timestamp("2026-08-07")
+
+
+def test_yahoo_has_the_next_period_and_we_do_not(monkeypatch):
+    # Wise: half-year reporter, H1 to Sep published in November (Yahoo has
+    # it), no 6-K numbers: results_out for 60 days, then our gap
+    base = [(1, "20-F", "2026-06-25", "2026-03-31")]
+    _fake(monkeypatch, base, pit=[(1, 182, 451)], yahoo_ends={"X": "2026-09-30"})
+    r = F.companies(_snap("2026-03-31"), pd.Timestamp("2026-11-20")).iloc[0]
+    assert r["status"] == "results_out" and pd.isna(r["own_lag"])   # 451-day "lag" ignored
+    assert r["expected_date"] <= r["due_date"]
+    assert F.companies(_snap("2026-03-31"), pd.Timestamp("2026-12-16"))["status"].iloc[0] == "missing_ours"

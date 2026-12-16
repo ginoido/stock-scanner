@@ -96,3 +96,14 @@ def test_sector_override_safehold():
     s = pd.DataFrame({"cik": [1095651], "sub_industry": ["reit"], "total_assets": [7.7e9],
                       "total_liabilities": [5.0e9], "ttm_depreciation_amortization": [7.7e6]})
     assert refine_sub_industry(s).iloc[0] == "reit"
+
+
+def test_broker_that_carries_insurance_risk_is_an_insurer():
+    # Equitable (SIC 6411): benefits 84% of revenue, policy liabilities -> life;
+    # Enact: premiums 78% -> P&C; Marsh: a broker
+    s = pd.DataFrame({"sub_industry": ["insurance_broker"] * 3, "ttm_revenue": [13.0, 1.25, 28.0],
+                      "ttm_premiums_earned": [0.95, 0.98, np.nan],
+                      "ttm_benefits_losses_expenses": [10.9, 0.40, np.nan],
+                      "policy_liabilities": [16.9, np.nan, np.nan], "total_assets": [334.0, 6.8, 59.8]})
+    assert SM.refine_sub_industry(s).tolist() == ["insurance_life", "insurance_property_casualty",
+                                                  "insurance_broker"]

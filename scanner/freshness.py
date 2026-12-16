@@ -17,7 +17,9 @@ Per company (`companies`):
     new_entity       (in `apply`) predecessor / successor split: blocked by
                      the new-entity rule, not counted as late
     missing_ours     SEC lists a newer 10-Q / 10-K / 20-F / 40-F but our numbers
-                     do not have it: our problem -> `retry` re-reads the company
+                     do not have it: our problem -> `retry` re-reads the company;
+                     or Yahoo has the next period's statements and that period
+                     ended > 60 days ago (a foreign filer without 6-K numbers)
     late_company     past the due date and no newer report at SEC
                      (`nt_filed` = the company filed an NT notice: it said it is late)
 Effect (method v5.2): `missing_ours` or `late_company` -> warning
@@ -45,6 +47,7 @@ NT_EXTRA_Y = 10       # a 10-K deadline is 60-90 days; allow the usual slip
 FOREIGN_MAX = 200     # foreign: never wait more than this after the period end
 OWN_LAG_EXTRA = 15     # own usual lag + this, when longer than the legal deadline
 DUE_GRACE = 5          # days after the due date before "late"
+YAHOO_NEWER_DAYS = 60  # Yahoo has the next period's statements this long after its end, we do not: our gap
 MISSING_GRACE = 2      # days after a SEC filing before "missing on our side"
 REPORT = store.raw_path("checks", "freshness.json")
 
@@ -88,6 +91,14 @@ def _yahoo_dates() -> pd.DataFrame:
     return pd.DataFrame({"ticker": e["ticker"], "date": d, "reported": e["Reported EPS"].notna()}).dropna(subset=["date"])
 
 
+def _yahoo_ends() -> pd.Series:
+    """Newest period end per ticker in Yahoo's quarterly statements."""
+    if not store.has_table("yahoo_statements"):
+        return pd.Series(dtype="datetime64[ns]")
+    y = store.load_table("yahoo_statements", columns=["ticker", "freq", "end"])
+    return pd.to_datetime(y[y["freq"].eq("quarterly")].groupby("ticker")["end"].max())
+
+
 def companies(snap: pd.DataFrame, as_of: pd.Timestamp | None = None) -> pd.DataFrame:
     """One row per company of `snap` (needs cik, ticker, period_end,
     available_date, form)."""
@@ -97,6 +108,10 @@ def companies(snap: pd.DataFrame, as_of: pd.Timestamp | None = None) -> pd.DataF
     s = s.dropna(subset=["period_end"])
     ciks = set(s["cik"])
     s = s.join(_cadence_and_lag(ciks), on="cik")
+    # a "lag" longer than any deadline is listing history, not a habit (Wise
+    # listed in the US in 2026: its older periods all became available at
+    # once -> 451 days): ignored (2026-12-16 control)
+    s["own_lag"] = s["own_lag"].where(s["own_lag"] <= FOREIGN_MAX)
     sec_f, nt = _sec_periodic(ciks)
     foreign_ciks = set(sec_f.loc[sec_f["form"].isin(["20-F", "40-F"]), "cik"]) \
         - set(sec_f.loc[sec_f["form"].eq("10-Q") & (sec_f["filingDate"] > as_of - pd.DateOffset(years=2)), "cik"])
@@ -127,7 +142,19 @@ def companies(snap: pd.DataFrame, as_of: pd.Timestamp | None = None) -> pd.DataF
     rep = pd.Series(first["reported"].reindex(s["ticker"]).to_numpy(), index=s.index) \
         .astype("boolean").fillna(False).astype(bool)
     s["results_announced"] = (s["yahoo_date"] <= as_of) & rep
-    s["expected_date"] = s["yahoo_date"].fillna(s["expected_date"])
+    s["expected_date"] = s["yahoo_date"].fillna(s["expected_date"]).clip(upper=s["due_date"])
+    # Yahoo already has statements for the next period (or later): the
+    # results are public. Normal for a few weeks; YAHOO_NEWER_DAYS after
+    # that period's end without them in our numbers is our gap (Wise: its
+    # half year to Sep 2026 published in November, no 6-K numbers, the
+    # cheap call still on the March annual report; 2026-12-16 control)
+    ye = _yahoo_ends()
+    s["yahoo_newer_end"] = pd.to_datetime(pd.Series(ye.reindex(s["ticker"]).to_numpy(), index=s.index))
+    s["yahoo_newer_end"] = s["yahoo_newer_end"].where(
+        (s["yahoo_newer_end"] > s["period_end"] + pd.Timedelta(days=20))
+        & (s["yahoo_newer_end"] >= s["next_end"] - pd.Timedelta(days=20)))
+    yahoo_gap = as_of > s["yahoo_newer_end"] + pd.Timedelta(days=YAHOO_NEWER_DAYS)
+    s["results_announced"] = s["results_announced"] | s["yahoo_newer_end"].notna()
     # newer periodic report at SEC than our numbers?
     # only a report for the expected next period (or later) counts: a foreign
     # half-year reporter's quarterly trading update (UL, RIO) or a monthly
@@ -147,11 +174,12 @@ def companies(snap: pd.DataFrame, as_of: pd.Timestamp | None = None) -> pd.DataF
     s["nt_filed"] = s["cik"].isin(set(ntl["cik"]))
     late = as_of > s["due_date"] + pd.Timedelta(days=DUE_GRACE)
     s["status"] = np.select(
-        [s["sec_newer_form"].notna(), late, s["results_announced"]],
+        [s["sec_newer_form"].notna() | yahoo_gap, late, s["results_announced"]],
         ["missing_ours", "late_company", "results_out"], "ok")
     s["days_late"] = np.where(s["status"].isin(["late_company"]), (as_of - s["due_date"]).dt.days,
                               np.where(s["status"].eq("missing_ours"),
-                                       (as_of - s["sec_newer_filed"]).dt.days, 0))
+                                       (as_of - s["sec_newer_filed"].fillna(
+                                           s["yahoo_newer_end"] + pd.Timedelta(days=YAHOO_NEWER_DAYS))).dt.days, 0))
     s["as_of"] = as_of
     return s.drop(columns=["cadence"]).reset_index(drop=True)
 

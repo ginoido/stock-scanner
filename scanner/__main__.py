@@ -175,7 +175,9 @@ def cmd_fundamentals(args):
 
 def cmd_analyze(args):
     from .analysis import analyze
+    from .daily import mark_done
     analyze()
+    mark_done("analyze")   # the freshness control sees a manual run too
 
 
 def cmd_extract_test(args):
@@ -273,7 +275,10 @@ def cmd_events(args):
     """Company events from 2010 (free): SEC 8-K items + FDA approvals, each
     with the 2-day move vs the S&P 500. events [all|bt|fda|build|update]."""
     from . import events
+    from .daily import mark_done
     events.run(args.action)
+    if args.action in (None, "all", "update", "build"):
+        mark_done("events")   # the freshness control sees a manual run too
 
 
 def cmd_freshness(args):
