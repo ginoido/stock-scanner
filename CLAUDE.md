@@ -11,16 +11,18 @@ where the work stands, what comes next.
 commit whenever a rule changes in the code.
 **Full history** (every step, number and fix, with the reasons) is kept
 word for word in `docs/archive/claude_md_full_2026-12-07.md` (stages 1-3)
-and `docs/archive/claude_md_full_2026-12-13.md` (adds the stage 5 build
-log) — read them when you need the background of a module or a past decision.
-**Structure (user 2026-12-14/15; Claude leads the build, every stage on the
-user's OK):** 5 pages — value / technical / macro / news (recent only,
-short-term effect) / main page (combined: price, name, sector, expected
-price per horizon, e.g. 1 month and 1 year; click opens the full analysis).
-Layered filters: quant screen -> Claude deep read -> timing -> combined
-score per horizon -> live tracking. Rewrite page by page; NOW: value page,
-next layer = chance / time to reach the value (catalysts, growth pace, hot
-sector). Ideas for the final weighting: `docs/main_page_ideas_he.md`. Old
+`docs/archive/claude_md_full_2026-12-13.md` (adds the stage 5 build
+log) and `docs/archive/claude_md_full_2026-12-16.md` (the value-page build of
+2026-12-14..16, before this cleanup) — read them when you need the background of a module or a past decision.
+**Structure (user 2026-12-14..16; Claude leads the build, every stage on the
+user's OK):** 5 pages — 1 value / 2 technical / 3 macro / 4 news (recent only,
+short-term effect) / 5 main page (combined: price, name, sector, expected
+price per horizon; click opens the full analysis) — plus a CONTROL page
+(prediction journal, tracking of the cheap calls). Page numbers differ from
+stage numbers (technical = page 2 = stage 4). Layered filters: quant screen
+-> Claude deep read -> timing -> combined score per horizon -> live tracking.
+Rewrite page by page. Value page CLOSED 2026-12-16 (only paid January items
+left); next = page 2, technical, when the user defines it. Ideas for the final weighting: `docs/main_page_ideas_he.md`. Old
 plan / walkthrough / page logic / map: `docs/archive/` (2026-12-07..15).
 **Control checklist** (every judgment call to verify in the control step):
 `docs/control_checklist.md` — add to it whenever such a choice is made.
@@ -35,15 +37,15 @@ Source weights (user): Buffett's / Munger's own writings decide; other
 material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 2026-12-13: capitalized software in capex, consensus growth from the TTM to next year; v4.5 2026-12-14: bad scenario keeps base maintenance, no double count; v5.0 2026-12-15: NEUTRAL value (margin of safety only in the cheap call), long growth up to min(rf, 4%) in all models, non-cyclical margin above normal -> halfway, blend DCF / EPV / peers by company type (`valuation.blend`, `BLEND_WEIGHTS`), listed investees at quoted market value after tax (`listed_investments.py`), value >= 2x price -> certainty -10, per-share values + Hebrew reasons / risks (`decision.explain`); v5.1 2026-12-15: declining business (life stage 5) cheap only with grade A at <= 65% of value, `DECLINE_CHEAP`; v5.2 2026-12-16 (user: "valuing on an outdated report is an error"): no call when the next report is overdue, `freshness.py`).
 
-## פתוח לעתיד הקרוב (עודכן 13 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
+## פתוח לעתיד הקרוב (עודכן 16 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
 | # | מה | מתי לטפל | תזכורת |
 |---|---|---|---|
 | 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו). שימו לב: לוח האירועים הכלכליים (קונצנזוס לעמוד המאקרו) נמצא רק בתוכנית הזאת (נבדק באתר EODHD ב-15 בדצמבר); אחרי הביטול הוא מפסיק להתעדכן. החלטת המשתמש (15 בדצמבר): לא מוותרים על הלוח; מקור חלופי נמצא כשנעבוד על עמוד המאקרו. הדוחות לחברות זרות והבקרה עברו ל-Yahoo (15 בדצמבר), כך שאחרי הביטול רק הלוח הכלכלי חסר | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
-| 2 | **סדר + כל הפתוחים החינמיים (בוצע 13 בדצמבר):** מסמכים, גיבוי R2 (8.2 GB), ריצה יומית מלאה, ענף אחד, אינפלציה נפתרה, ציון "הסיכוי להגיע לשווי" נבנה, נושאים נוקו. לבדוק את גודל R2 שוב | 20 בדצמבר 2026 | `python -m scanner pull usage`; אם מעל 10 GB: לשמור 5 ימים |
-| 3 | **עמוד טכני (שלב 4).** המשתמש יגדיר אותו בדיוק כשנגיע אליו. רעיונות ב-`docs/stage4_plan_he.md` | אחרי עמוד השווי | לשאול את המשתמש |
+| 2 | **לבדוק את גודל הגיבוי ב-R2** (אחרי התיקון של 13 בדצמבר: 8.2 GB) | 20 בדצמבר 2026 | `python -m scanner pull usage`; אם מעל 10 GB: לשמור 5 ימים |
+| 3 | **עמוד 2, טכני (שלב 4): הבא בתור.** המשתמש יגדיר אותו בדיוק. רעיונות ב-`docs/stage4_plan_he.md`. המשתמש (16 בדצמבר): לא לשאול על מעבר לעמוד הבא עד שהכול לפניו סגור | עמוד השווי נסגר ב-16 בדצמבר | לחכות להגדרה של המשתמש |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
-| 6 | **הצעד הבא (15 בדצמבר):** המסמכים סודרו (סיכום חדש, מפה חדשה, ישנים בארכיון). המשתמש יגיד איך ממשיכים. ברירת המחדל: עמוד השווי, השכבה של הסיכוי והזמן להגיע לשווי. העבר נכנס לשקלול הסיכויים לפי חמשת כללי הזהירות (`docs/valuation_method.md` חלק ח), אבל לא מכוון את נוסחת השווי | בשיחה הזאת | לשאול את המשתמש |
+| 6 | **כלל השמירה מפני פיצולים** (Honeywell, Resideo, GOLD; `docs/control_checklist.md` סעיף 42) מחכה לאישור המשתמש ככלל | בשיחה הבאה | לשאול את המשתמש |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
 | 8 | **שלבים 6-9:** 6 עמוד ראשי ושקלול; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
 | 9 | **מגבלות ידועות (לא תקלות):** מאז גרסה 5.0 השווי ניטרלי (חציון שווי / מחיר 70%, השוק במדד באפט 255%); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
@@ -97,7 +99,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (138 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (139 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -215,6 +217,8 @@ python -m pytest -q
   (`["interim"] + state claude.interim_runs`); the CLI `interim build`
   does this since 2026-12-13. `mark_done` keeps a step's stored keys (it
   used to wipe the Claude state: budget spend, runs). Re-run `equity-income` when annual reports change.
+- Do not ask about moving to the next page until everything before it is
+  closed (user, 2026-12-16).
 
 ## Stages and status (renumbered 2026-12-07)
 1. **Data collection — done.** SEC companyfacts + XBRL instances (latest
@@ -297,7 +301,7 @@ python -m pytest -q
    value-page`, in `daily` after the checks): `data/site/value_he.html`
    (~3 MB, data embedded as JSON): counts, filters, sortable table, a click
    opens the full analysis; Hebrew labels for decisions, review reasons,
-   warnings, sector models (`decision.MODEL_HE`). Not yet reviewed by the user.
+   warnings, sector models (`decision.MODEL_HE`). The design of all pages is redone together at the end (user).
    ONE TARGET 2026-12-16: the chance, time, analogs and the page gap now use
    the WEIGHTED value (`backtest.value_gap`, the value of the cheap call);
    they had used the base value (814 stocks > 5% apart). Today's cheap:
@@ -319,8 +323,14 @@ python -m pytest -q
    method version), never rewritten; `journal_followed` = return, SPY,
    beat median, reached the value and when. Starts 2026-12-16 (older R2
    daily valuations used older methods). Chance check from 2027-12-16.
-   Next on this page: improvement ideas as tracked signals (analyst
-   revisions, insider buys, earnings surprises), each tested on the past.
+   The page is a plain list of the cheap calls, highest 12-month chance first;
+   a click opens the details (user: simple at first sight).
+   IDEAS TESTED ON THE PAST 2026-12-16 (checklist item 48): insider buys
+   (>= $50k / 90 d) +4..6 points beat-median for ALL stocks in both periods,
+   inconsistent among cheap; earnings beats +2..5 for all, reverse among cheap
+   in 2019-24; neither improves reaching the value; analyst revisions have no
+   history. -> not in the chance; recorded daily in `journal_signals` and shown
+   as information on the control page; candidates for the main page.
    DEEP READ (explained to the user 2026-12-16): Claude reads the TEXT of
    filings: once the latest report of each company (cheap first), then
    every new report the day it comes out; not past reports (cost).
@@ -338,8 +348,7 @@ python -m pytest -q
    12 m, 45% in 24 m; "cheap" (big gap) A 15% / 29%, half the gap 35% / 52%.
    Control: below-value stocks reach the target more often than above-value
    stocks rise by the same % (gap 30-50%: 27% vs 21% in 12 m; 45% vs 38% in
-   24 m) -> the value pulls a little. Today's cheap stocks: median 9% (12 m)
-   / 20% (24 m) to reach, 29% / 48% half the gap. NaN when price >= value.
+   24 m) -> the value pulls a little. NaN when price >= value. (Today's numbers: see FULL CONTROL above.)
 4. **Technical** (page 2) — the user will define the page exactly
    (`docs/stage4_plan_he.md`): horizons today .. 2 years, direction, range,
    probability, if-then scenarios; macro / earnings days widen the range;
@@ -421,9 +430,8 @@ python -m pytest -q
 - Listed investees at market value: only 15 companies report the quoted
   value tag (KO the big one) -> the rest needs a Claude read (principle 5).
 - 12 non-financial companies without D&A -> table row 7 (paid read).
-- SOLVED 2026-12-15 (checklist item 42): Cinemark / WPP / RTO total
-  assets, CleanSpark revenue 0, interim interest signs, justified_pb g,
-  spin-offs (scope-change guard, needs the user's OK as a rule).
+- Spin-off / scope-change guard (checklist item 42) awaits the user's OK as
+  a rule -> table row 6.
 - Data sources and timing: `docs/data_schedule_he.md` (user 2026-12-15:
   the system must know when and where every important data item comes
   out). FRESHNESS CONTROL BUILT 2026-12-16 (`freshness.py`, `python -m
@@ -439,9 +447,8 @@ python -m pytest -q
   successor stubs (`fundamentals.successor_starts` -> `successor_periods`)
   -> `new_entity` -> corporate action / too_hard until a full year of own
   statements (`analysis.NEW_ENTITY_DAYS`); freshness shows `new_entity`.
-- Honda / Stellantis: SOLVED 2026-12-13, the split is printed in the 20-F
-  (`config/captive_manual.csv`, hand-checked with sources); Honda now valued,
-  Stellantis still no value (2025 losses).
+- Stellantis: no value (2025 losses); Honda valued since the 20-F split
+  (`config/captive_manual.csv`).
 - BEPC: negative equity and losses -> no value (correct).
 - REIT "cheap" had no edge in the backtest -> no cheap call until
   occupancy / refinancing data (January budget, row 4).
@@ -461,16 +468,10 @@ python -m pytest -q
   empty.
 - Risk: Yahoo may block GitHub Actions servers (test at stage 8; fallback
   EODHD).
-- R2 storage: fixed 2026-12-13 (one snapshot a day, generation packs,
-  `prices_daily` split by year, archive) -> 8.2 GB right after (6 snapshots).
-  Measure again ~2026-12-20 (`pull usage`); if > 10 GB keep 5 days.
-- CPI yoy EODHD vs FRED: SOLVED 2026-12-13. BLS's official 12-month change
-  is computed from the NOT seasonally adjusted index (CPIAUCNS, now in the
-  FRED list); EODHD matches it every 2026 month (e.g. Sep 3.7). The page had
-  used the adjusted CPIAUCSL, and shifted months by position after the
-  unpublished October 2025 (shutdown) -> both fixed (`ago6` by date). No
-  surprise recompute needed (surprises come from EODHD). bls.gov itself is
-  blocked in the environment (checked via FRED, which mirrors BLS).
+- R2 storage: measure ~2026-12-20 (`pull usage`, table row 2).
+- Insider buys come from SEC's quarterly bulk set (lag up to ~3 months).
+- CPI yoy comes from the NOT seasonally adjusted index (CPIAUCNS), as BLS
+  does; bls.gov itself is blocked (FRED mirrors it).
 - **Macro page freshness:** values are as fresh as the last run (FRED was
   6 days old on 2026-12-07 because `daily` had not run). Fixed: `macro-board`
   refreshes FRED first and takes VIX live from Yahoo; every card shows its

@@ -728,23 +728,6 @@ this list in the same session whenever such a choice is made.
       After: reached 36.3% / 47.5%; AUC average 0.829 / 0.804 vs gap only
       0.835 / 0.811 (ranking comes from the gap; models add calibration).
 
-47. **PREDICTION JOURNAL + CONTROL PAGE (2026-12-16, user: "a control page:
-    the journal, tracking of the stocks shown as cheap, is the system right
-    over time")** (`journal.py`, `python -m scanner journal`, in `daily` /
-    `all`; page `data/site/control_he.html`). Judgment calls:
-    - starts 2026-12-16 (v5.2 after the full control); the earlier daily
-      valuations in R2 (`history/valuation/`) used older methods: not used.
-    - one entry per stock with a value per day; a day already written is
-      never rewritten (a same-day re-run keeps the first entry); `method`
-      column = method version.
-    - entry price = adjusted close of the last trading day before the
-      entry; "reached" = one daily adjusted close >= entry x value / price.
-    - cheap tracking from the FIRST cheap day of each stock.
-    - chance check by bands of the predicted chance once entries are 12 /
-      24 months old (first: 2027-12-16).
-    Open: add the improvement ideas as tracked signals (analyst revisions,
-    insider buys, earnings surprises) and test each on the past first.
-
 46. **FULL CONTROL OF THE VALUE PAGE (2026-12-16, user: "do the full control").**
     Every cheap stock's inputs vs Yahoo (TTM revenue, net income, operating
     cash flow, equity, market cap) + the rules of items 43-45. Fixed:
@@ -789,3 +772,46 @@ this list in the same session whenever such a choice is made.
     ~10 months.
     Result: cheap 126 -> 122 (out ACT, EQH, NSIT, WSE; IHS borderline: out
     and back in as the peer multiples moved).
+
+47. **PREDICTION JOURNAL + CONTROL PAGE (2026-12-16, user: "a control page:
+    the journal, tracking of the stocks shown as cheap, is the system right
+    over time")** (`journal.py`, `python -m scanner journal`, in `daily` /
+    `all`; page `data/site/control_he.html`). Judgment calls:
+    - starts 2026-12-16 (v5.2 after the full control); the earlier daily
+      valuations in R2 (`history/valuation/`) used older methods: not used.
+    - one entry per stock with a value per day; a day already written is
+      never rewritten (a same-day re-run keeps the first entry); `method`
+      column = method version.
+    - entry price = adjusted close of the last trading day before the
+      entry; "reached" = one daily adjusted close >= entry x value / price.
+    - cheap tracking from the FIRST cheap day of each stock.
+    - chance check by bands of the predicted chance once entries are 12 /
+      24 months old (first: 2027-12-16).
+    Open: add the improvement ideas as tracked signals (analyst revisions,
+    insider buys, earnings surprises) and test each on the past first.
+
+48. **IDEAS TESTED ON THE PAST + SIDE SIGNALS (2026-12-16, user: "test the
+    improvement ideas on the past").** Point in time: insider open-market buys
+    (Form 4 code P, by filing date, >= $50k in 90 days; `sec_insider_transactions`),
+    last earnings surprise (EODHD history, report <= 120 days before), two beats
+    in a row; analyst revisions have NO point-in-time history (EODHD earnings
+    trend rows are periods, not snapshots) -> not testable, recorded from today.
+    Target 1 = beat the month's median stock (`bt_returns`), 2012-18 vs 2019-24.
+    Target 2 = reach the value vs our own out-of-sample chance (`bt_analog_oos`),
+    2019-21 vs 2022-24. Results (points, flagged minus rest):
+    - insider buys, ALL valued stocks: +4.5 / +5.0 (12 / 24 m) in 2012-18,
+      +3.7 / +5.7 in 2019-24 (consistent; 2+ buyers slightly more);
+      CHEAP only: -1.8 / -0.1, then +7.4 / +9.1 (not consistent);
+      reach above our chance: +10.9 in 2019-21 (2020 lows), +1.7 in 2022-24.
+    - earnings beat > 2%, ALL: +2.4..+4.7 both periods; CHEAP: +2.4 / +3.4, then
+      -1.3 / -3.2 (reverses); two beats: +5.4, then -4.6 among cheap; no reach gain.
+    - miss < -2%: ALL -0.4..-2.4; cheap inconsistent.
+    Decision: nothing enters the value-page chance (no consistent gain among
+    cheap stocks or in reaching the value). Recorded daily as information in
+    `journal_signals` (insider $ / buyers 90 d, last surprise, Yahoo revisions
+    up / down 30 d for this year's EPS) and shown in the control page details;
+    candidates for the main page (short-horizon weighting), to re-test there.
+    Verify: insider data is the SEC quarterly bulk set (lags up to ~3 months;
+    today only 36 valued stocks with buys); the $50k / 90-day thresholds were
+    chosen once, not tuned; Yahoo revisions are as fresh as the last Yahoo refresh
+    (1/5 of the list per weekday).

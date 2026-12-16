@@ -44,3 +44,11 @@ def test_episodes_and_changes():
 def pjust(x):
     import pytest
     return pytest.approx(x)
+
+
+def test_signal_text():
+    from scanner.journal import _signal_text
+    t = _signal_text({"insider_buy_90d": 2e6, "insider_buyers_90d": 3, "surprise_pct": -4.0,
+                      "rev_up_30d": 2, "rev_down_30d": 5})
+    assert "2.00 מיליון" in t and "מתחת" in t and "5 הורידו" in t
+    assert _signal_text(None) == "-"

@@ -76,13 +76,66 @@ def record() -> pd.DataFrame:
     old = store.load_table(TABLE) if store.has_table(TABLE) else pd.DataFrame()
     if len(old) and (old["date"] == date).any():
         log.info("Journal: %s already written (kept as it was)", date.date())
+        if not store.has_table(SIG_TABLE) or not (store.load_table(SIG_TABLE)["date"] == date).any():
+            record_signals(old[old["date"] == date], date)
         return old
     new = entries(v, date, _last_trading_day())
+    record_signals(new, date)
     j = pd.concat([old, new], ignore_index=True) if len(old) else new
     store.save_table(j, TABLE)
     log.info("Journal: %s written, %d stocks (%d cheap); %d days in the journal",
              date.date(), len(new), int(new["decision"].eq("cheap").sum()), j["date"].nunique())
     return j
+
+
+# ---------------------------------------------------------------- side signals (tracked, not used)
+# Ideas tested on the past (2026-12-16, docs/rules_valuation_he.md): insider buying and
+# earnings surprises; analyst revisions have no history, so they are recorded from now on.
+SIG_TABLE = "journal_signals"
+INSIDER_DAYS = 90
+INSIDER_MIN = 50_000           # open-market buys (code P) of at least $50k in the last 90 days
+SURPRISE_DAYS = 120
+
+
+def signals(e: pd.DataFrame, date: pd.Timestamp) -> pd.DataFrame:
+    """Per journal row: insider buys (90 days), last earnings surprise, analyst
+    estimate revisions (Yahoo, this year's EPS, last 30 days)."""
+    out = e[["date", "cik", "ticker"]].copy()
+    try:
+        i = pd.read_parquet(store.table_path("sec_insider_transactions"),
+                            columns=["trans_code", "trans_shares", "trans_pricepershare",
+                                     "filing_date", "issuercik", "rptownercik"])
+        i = i[i["trans_code"].eq("P")]
+        i = i[(pd.to_datetime(i["filing_date"]) > date - pd.Timedelta(days=INSIDER_DAYS))
+              & (pd.to_datetime(i["filing_date"]) <= date)]
+        i["cik"] = pd.to_numeric(i["issuercik"], errors="coerce")
+        i["v"] = i["trans_shares"] * i["trans_pricepershare"]
+        g = i.groupby("cik").agg(insider_buy_90d=("v", "sum"), insider_buyers_90d=("rptownercik", "nunique"))
+        out = out.join(g, on="cik")
+    except Exception as ex:  # noqa: BLE001
+        log.warning("Journal signals: insider data unavailable (%s)", ex)
+    if store.has_table("yahoo_earnings_dates"):
+        d = store.load_table("yahoo_earnings_dates").dropna(subset=["Surprise(%)"])
+        d["rd"] = pd.to_datetime(d["Earnings Date"], utc=True).dt.tz_localize(None).dt.normalize()
+        d = d[(d["rd"] <= date) & (d["rd"] > date - pd.Timedelta(days=SURPRISE_DAYS))]
+        d = d.sort_values("rd").groupby("ticker").tail(1)
+        d = d.rename(columns={"Surprise(%)": "surprise_pct", "rd": "surprise_date"})
+        d["ticker"] = d["ticker"].astype(str)
+        out = out.merge(d[["ticker", "surprise_pct", "surprise_date"]], on="ticker", how="left")
+    if store.has_table("yahoo_eps_revisions"):
+        r = store.load_table("yahoo_eps_revisions")
+        r = r[r["period"].eq("0y")].rename(columns={"upLast30days": "rev_up_30d", "downLast30days": "rev_down_30d"})
+        r["ticker"] = r["ticker"].astype(str)
+        out = out.merge(r[["ticker", "rev_up_30d", "rev_down_30d"]], on="ticker", how="left")
+    return out
+
+
+def record_signals(e: pd.DataFrame, date: pd.Timestamp) -> None:
+    old = store.load_table(SIG_TABLE) if store.has_table(SIG_TABLE) else pd.DataFrame()
+    if len(old) and (old["date"] == date).any():
+        return
+    new = signals(e, date)
+    store.save_table(pd.concat([old, new], ignore_index=True) if len(old) else new, SIG_TABLE)
 
 
 # ---------------------------------------------------------------- following the entries
@@ -233,7 +286,24 @@ main{max-width:900px}
 """
 
 
-def _row_details(r, now, dec) -> str:
+def _signal_text(g) -> str:
+    """Side signals in plain Hebrew (information only)."""
+    if g is None:
+        return "-"
+    parts = []
+    b = g.get("insider_buy_90d")
+    parts.append(f"בעלי עניין קנו ב-90 יום: {b / 1e6:,.2f} מיליון דולר ({int(g['insider_buyers_90d'])} אנשים)"
+                 if pd.notna(b) and b >= INSIDER_MIN else "בעלי עניין: אין קנייה בולטת ב-90 יום")
+    sp = g.get("surprise_pct")
+    if pd.notna(sp):
+        parts.append(f"דוח רווח אחרון: {'מעל' if sp > 0 else 'מתחת'} לתחזית ב-{abs(sp):.1f}%")
+    u, d = g.get("rev_up_30d"), g.get("rev_down_30d")
+    if pd.notna(u) and pd.notna(d):
+        parts.append(f"אנליסטים ב-30 יום: {int(u)} העלו תחזית, {int(d)} הורידו")
+    return "<br>".join(parts)
+
+
+def _row_details(r, now, dec, sig=None) -> str:
     from .value_page import SECTOR_HE
     def line(k, v):
         return f"<tr><td>{k}</td><td>{v}</td></tr>"
@@ -252,6 +322,7 @@ def _row_details(r, now, dec) -> str:
         line("זמן צפוי (מקרים דומים)", "-" if pd.isna(r.get("months")) else f"כ-{r['months']:.0f} חודשים"),
         line("הגיעה לשווי?", reached),
         line("ההחלטה היום", dec.get(r["decision_now"], r["decision_now"])),
+        line("סימנים נוספים (מידע בלבד)", _signal_text(sig)),
     ]
     return '<div class="in"><table>' + "".join(rows) + "</table></div>"
 
@@ -266,6 +337,10 @@ def render(f: pd.DataFrame) -> str:
     first, last = pd.Timestamp(days[0]), pd.Timestamp(days[-1])
     lp = pd.Timestamp(f["last_price_date"].max())
     today = f[f["date"] == last].set_index("ticker")
+    sg = {}
+    if store.has_table(SIG_TABLE):
+        st = store.load_table(SIG_TABLE)
+        sg = st[st["date"] == st["date"].max()].set_index("ticker").to_dict("index")
     ep = cheap_episodes(f)
     ep["p12_now"] = ep["ticker"].map(today["p12"])
     ep["sort"] = ep["p12_now"].fillna(ep["p12"])
@@ -288,7 +363,7 @@ def render(f: pd.DataFrame) -> str:
                        f'<span class="nm"><bdi>{esc(str(r["name"])[:40])}</bdi></span>'
                        f'<span class="ch">{_pct(ch, False)}</span>'
                        f'<span class="pc {_cls(r["ret"])}">{_pct(r["ret"])}</span></summary>'
-                       + _row_details(r, now, dec) + '</details>')
+                       + _row_details(r, now, dec, sg.get(r["ticker"])) + '</details>')
         return "".join(out)
 
     hd = ('<div class="hd"><span>#</span><span>סימול</span><span>חברה</span>'
@@ -320,7 +395,11 @@ def render(f: pd.DataFrame) -> str:
         '<li>כל יום נרשם מה המערכת אמרה, ולא משנים את זה אחר כך: בדיקה בלי "הצצה" לעתיד.</li>'
         '<li>ימים ספורים הם רעש. משמעות אמיתית אחרי כמה חודשים; בדיקת הסיכוי אחרי שנה.</li>'
         '<li>"הגיעה לשווי" = סגירה יומית אחת לפחות במחיר השווי שנתנו באותו יום (מחירים מתואמים לדיבידנדים ולפיצולים).</li>'
-        f'<li>גרסת השיטה נרשמת בכל שורה (היום {METHOD}).</li></ul></details>',
+        f'<li>גרסת השיטה נרשמת בכל שורה (היום {METHOD}).</li>'
+        '<li>"סימנים נוספים" נבדקו על העבר: קניית בעלי עניין ודוח מעל התחזית עזרו מעט לכלל המניות '
+        '(כ-2 עד 6 נקודות), אבל לא בעקביות בין המניות הזולות, ולכן הם לא משנים את הסיכוי. '
+        'שינויי תחזיות של אנליסטים: אין להם היסטוריה, לכן הם נרשמים מהיום כדי לבדוק בהמשך.</li>'
+        '<li>נתוני קניית בעלי עניין מגיעים מ-SEC פעם ברבעון, ולכן יכולים לפגר עד שלושה חודשים.</li></ul></details>',
         '</main></body></html>'])
 
 
