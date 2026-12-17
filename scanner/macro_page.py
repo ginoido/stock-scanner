@@ -833,10 +833,13 @@ def _sector_month(board: pd.DataFrame, eff: pd.DataFrame, today: pd.Timestamp) -
             continue
         m = moves(key, eff, worse_sign(key))
         if m["sectors"]:
-            cols.append((key, _il(g.date_et.iloc[0]), m))
+            cols.append((key, _il(g.date_et.iloc[0]), m, _group_imp(g), _max_t(g, eff)))
     if not cols:
         return '<div class="card">אין בחודש הקרוב הודעות עם תגובה ברורה של הסקטורים.</div>'
-    cols = cols[:8]
+    # the 8 most important (importance, then the strength of the past reaction), shown by date
+    rank = {"high": 0, "medium": 1, "low": 2}
+    cols = sorted(sorted(cols, key=lambda c: (rank[c[3]], -c[4]))[:8], key=lambda c: c[1])
+    cols = [c[:3] for c in cols]
     vmax = max([abs(v) for _, _, m in cols for v in m["sectors"].values()] + [0.1])
     h = ['<div class="card" style="overflow-x:auto"><table class="heat sens"><tr><th></th>' + "".join(
         f'<th>{esc(_short(k))}<small>{t:%d/%m}</small></th>' for k, t, _ in cols) + '<th>סך הרגישות</th></tr>']

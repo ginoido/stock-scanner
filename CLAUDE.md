@@ -40,9 +40,9 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 ## פתוח לעתיד הקרוב (עודכן 16 בדצמבר 2026). בכל שיחה חדשה: לבדוק את התאריכים ולהזכיר למשתמש
 | # | מה | מתי לטפל | תזכורת |
 |---|---|---|---|
-| 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו). שימו לב: לוח האירועים הכלכליים (קונצנזוס לעמוד המאקרו) נמצא רק בתוכנית הזאת (נבדק באתר EODHD ב-15 בדצמבר); אחרי הביטול הוא מפסיק להתעדכן. החלטת המשתמש (15 בדצמבר): לא מוותרים על הלוח. 16 בדצמבר: נבנה `econ_calendar.py` (Nasdaq עם צפי מ-2019 + Forex Factory + Yahoo; טבלה `econ_events`, שהמחקר והלוח קוראים ממנה; צפי זהה ל-EODHD ב-85%, בהודעות החשובות 77-100%). חסר רק טווח של יותר משבועיים קדימה: מפתח FRED API נשמר בסביבה (17 בדצמבר, `SCANNER_FRED_API_KEY`), יעבוד מהשיחה הבאה; אז לחבר את לוח הפרסומים הרשמי (`fred/releases/dates`). אחרי הביטול: להסיר את שלב `macro-econ` (EODHD) מ-`daily`. הדוחות לחברות זרות והבקרה עברו ל-Yahoo (15 בדצמבר), כך שאחרי הביטול רק הלוח הכלכלי חסר | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
+| 1 | **לבטל את מנוי EODHD Fundamentals** (כ-60 דולר, הנתונים כבר הורדו). שימו לב: לוח האירועים הכלכליים (קונצנזוס לעמוד המאקרו) נמצא רק בתוכנית הזאת (נבדק באתר EODHD ב-15 בדצמבר); אחרי הביטול הוא מפסיק להתעדכן. החלטת המשתמש (15 בדצמבר): לא מוותרים על הלוח. 16 בדצמבר: נבנה `econ_calendar.py` (Nasdaq עם צפי מ-2019 + Forex Factory + Yahoo; טבלה `econ_events`, שהמחקר והלוח קוראים ממנה; צפי זהה ל-EODHD ב-85%, בהודעות החשובות 77-100%). 17 בדצמבר: מפתח FRED עובד, התאריכים הרשמיים + לוח הפד + תאריכים משוערים מחוברים (`econ_schedule.py`), כך שיש חודשיים קדימה. אחרי הביטול: להסיר את שלב `macro-econ` (EODHD) מ-`daily`. הדוחות לחברות זרות והבקרה עברו ל-Yahoo (15 בדצמבר), כך שאחרי הביטול רק הלוח הכלכלי חסר | עד 2 בינואר 2027 | להזכיר למשתמש מ-28 בדצמבר 2026, בכל שיחה, עד שהוא מאשר שביטל |
 | 2 | **לבדוק את גודל הגיבוי ב-R2** (אחרי התיקון של 13 בדצמבר: 8.2 GB) | 20 בדצמבר 2026 | `python -m scanner pull usage`; אם מעל 10 GB: לשמור 5 ימים |
-| 3 | **עכשיו: עמוד 3 (מאקרו), 16 בדצמבר.** ההגדרה בראש `docs/rules_macro_he.md` (לוח חודשי במרכז + כל ההצעות אושרו). **עמוד 2, טכני (שלב 4): ממתין.** המשתמש יגדיר אותו בדיוק. רעיונות ב-`docs/stage4_plan_he.md`; **מחקר והצעה ראשונית (16 בדצמבר): `docs/technical_research_he.md`** (טווחים מוצעים: שבוע, חודש, 3, 6 חודשים, שנה; טווח סביר + נטייה, הכול נבדק על העבר). טווחים אושרו; ניתוח מהמספרים בלבד (בלי תמונות). המשתמש עובר על גרפים בעצמו ואז חוזרים לעמוד. המשתמש (16 בדצמבר): לא לשאול על מעבר לעמוד הבא עד שהכול לפניו סגור | עמוד השווי נסגר ב-16 בדצמבר | לחכות להגדרה של המשתמש |
+| 3 | **עמוד 3 (מאקרו): נבנה 17 בדצמבר** לפי ההגדרה בראש `docs/rules_macro_he.md` (לוח חודשי + כל התוספות); מחכה להערות המשתמש על העמוד. **עמוד 2, טכני (שלב 4): ממתין.** המשתמש יגדיר אותו בדיוק. רעיונות ב-`docs/stage4_plan_he.md`; **מחקר והצעה ראשונית (16 בדצמבר): `docs/technical_research_he.md`** (טווחים מוצעים: שבוע, חודש, 3, 6 חודשים, שנה; טווח סביר + נטייה, הכול נבדק על העבר). טווחים אושרו; ניתוח מהמספרים בלבד (בלי תמונות). המשתמש עובר על גרפים בעצמו ואז חוזרים לעמוד. המשתמש (16 בדצמבר): לא לשאול על מעבר לעמוד הבא עד שהכול לפניו סגור | עמוד השווי נסגר ב-16 בדצמבר | לחכות להגדרה של המשתמש |
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה"; (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
 | 6 | **מודעות למה שקורה בעולם** (המשתמש, 16 בדצמבר): מקורות נוספים לעמוד החדשות, רשימה ב-`docs/system_map_he.md` סעיף "לדעת מה קורה בעולם", כולל "הערה לאחר כך: שמועות" (לתפוס שמועה לפני החדשות ולהעריך כמה היא מבוססת). כל מקור חדש = אישור רשת מהמשתמש | בשכתוב עמוד 4 | - |
@@ -99,7 +99,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (141 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (145 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -152,8 +152,8 @@ is NEUTRAL since v5.0 (best estimate); strictness only in the cheap call.
   `ANTHROPIC_API_KEY` is reserved by the session; pass it explicitly:
   `anthropic.Anthropic(api_key=os.environ["SCANNER_ANTHROPIC_API_KEY"])`),
   `SCANNER_FRED_API_KEY` (added by the user 2026-12-17, free FRED API key,
-  query parameter `api_key`: official release dates for the macro calendar;
-  visible from the next session start),
+  query parameter `api_key`, masked in logs by `econ_schedule._mask`;
+  official release dates for the macro calendar; WORKS, checked 2026-12-17),
   `SCANNER_EODHD_API_KEY` (EODHD accepts it ONLY as the `api_token` query
   parameter, so proxy secrets cannot be used; `scanner/sources/eodhd.py`
   masks it in every error — never log a URL with it; limiter 800 calls/min,
@@ -376,7 +376,7 @@ python -m pytest -q
      +/- one usual surprise; "worse" = more inflation / weaker jobs or
      activity (`HIGH_IS_WORSE`). FRED refreshed and VIX live on every build;
      every card shows its date. US only; consensus only from 2019 (EODHD);
-     the board shows only what EODHD lists. User decisions 2026-12-07: US
+     the board shows the combined calendar (see PAGE 3 REBUILT). User decisions 2026-12-07: US
      first, scenarios per sector, state of the economy (3 m main, 1 / 6 shown).
    - **5b news** (`news.py` collect, `news_themes.py` weights / heat /
      themes / score, `news_contracts.py`, `news_gdelt.py`, `news_claude.py`,
@@ -405,7 +405,21 @@ python -m pytest -q
      2026-12-08: 50 articles $0.006. Daily ~$0.05 APPROVED for when the
      system runs every day (stage 8). History is never read by Claude.
    - Network hosts added (user OK): federalregister, defense, war.gov,
-     whitehouse, gdeltproject (api + data), api.usaspending.gov.
+     whitehouse, gdeltproject (api + data), api.usaspending.gov,
+     www.federalreserve.gov (2026-12-17, FOMC meeting dates).
+   - **PAGE 3 REBUILT 2026-12-17** (user definition at the top of
+     `docs/rules_macro_he.md`; checklist item 50): `econ_schedule.py` adds
+     to `econ_events` the FRED official dates (only to the end of the
+     current year in FRED; series -> release learned, `config/econ_fred_map.csv`),
+     FOMC dates (`config/fomc_dates.csv`, `econ fomc`), and PROJECTED dates
+     (per series the best of 4 rules over its last 18 releases; hit rate in
+     `date_hit`: ISM 92%, payrolls 74%, CPI ~55%, PCE ~30%). `macro_board`
+     now covers this month + next, also rows without consensus
+     (`date_source`). `macro_page.render_page`: week strip, monthly
+     calendar (Israel time, Sunday-first), NYSE holidays / early closes /
+     opex (`econ_schedule.market_holidays|early_closes|opex_days`, standing
+     rules), earnings of the 20 largest (Yahoo), pop-up per release, sector
+     sensitivity of the month, last week, economy cards.
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).
