@@ -1,0 +1,64 @@
+series,release_id,share,reverse_share,n
+ADP Employment Change,194,1.0,1.0,93
+Average Hourly Earnings (mom),50,1.0,0.959,93
+Average Hourly Earnings (yoy),50,1.0,0.969,94
+Average Weekly Hours,50,1.0,0.969,94
+Balance of Trade,51,1.0,1.0,96
+Building Permits,27,0.979,0.757,140
+Business Inventories (mom),436,1.0,0.95,96
+CPI,10,1.0,0.941,95
+Capacity Utilization,13,1.0,0.931,94
+Chicago Fed National Activity Index,219,0.978,0.989,93
+Construction Spending (mom),229,1.0,1.0,93
+Consumer Credit Change,14,1.0,1.0,95
+Continuing Jobless Claims,180,0.995,1.0,406
+Core Inflation Rate (mom),10,1.0,0.96,95
+Core Inflation Rate (yoy),10,1.0,0.939,93
+Core PCE Price Index (mom),54,1.0,0.989,93
+Core PCE Price Index (yoy),54,1.0,0.989,93
+Core PCE Prices (qoq),53,0.989,0.912,94
+Core PPI (mom),46,1.0,0.949,94
+Core PPI (yoy),46,1.0,0.949,94
+Corporate Profits (qoq),53,1.0,0.554,56
+EIA Natural Gas Stocks Change,180,0.957,0.973,414
+Exports,51,1.0,1.0,96
+GDP Growth Rate (qoq),53,0.989,0.912,94
+GDP Price Index (qoq),53,1.0,0.912,93
+GDP Sales (qoq),53,1.0,0.871,88
+Goods Trade Balance Adv,435,0.978,0.989,89
+Government Payrolls,50,1.0,0.969,94
+Housing Starts,27,1.0,0.511,92
+Housing Starts (mom),27,1.0,0.511,92
+Industrial Production (mom),13,1.0,0.931,94
+Industrial Production (yoy),13,1.0,0.931,94
+Inflation Rate (mom),10,1.0,0.96,95
+Inflation Rate (yoy),10,1.0,0.939,93
+Initial Jobless Claims,180,0.995,1.0,406
+JOLTs Job Openings,192,1.0,1.0,94
+JOLTs Job Quits,192,1.0,0.983,59
+Jobless Claims 4-Week Average,180,0.995,0.995,408
+Manufacturing Payrolls,50,1.0,0.969,94
+Manufacturing Production (mom),13,1.0,0.931,94
+Manufacturing Production (yoy),13,1.0,0.939,92
+Monthly Budget Statement,363,0.969,0.979,97
+NY Empire State Manufacturing Index,321,0.99,1.0,96
+New Home Sales,97,1.0,1.0,93
+Non Farm Payrolls,50,1.0,0.979,95
+Nonfarm Payrolls Private,50,1.0,0.969,94
+Nonfarm Productivity (qoq),47,1.0,1.0,64
+PCE Price Index (mom),54,1.0,0.989,93
+PCE Price Index (yoy),54,1.0,0.989,93
+PCE Prices (qoq),53,1.0,0.912,93
+Participation Rate,50,1.0,0.969,94
+Personal Income (mom),54,1.0,0.989,93
+Personal Spending (mom),54,1.0,0.989,93
+Philadelphia Fed Manufacturing Index,351,0.989,0.921,94
+Producer Price Index (mom),46,1.0,0.96,95
+Producer Price Index (yoy),46,1.0,0.949,94
+Real Consumer Spending (qoq),53,1.0,0.912,93
+Retail Sales (mom),436,1.0,0.95,96
+Retail Sales (yoy),436,1.0,0.95,96
+Retail Sales Ex Autos (mom),436,1.0,0.95,96
+Retail Sales Ex Gas/Autos (mom),436,1.0,0.95,96
+Unemployment Rate,50,1.0,0.969,94
+Unit Labour Costs (qoq),47,1.0,1.0,63

@@ -27,7 +27,7 @@ import pandas as pd
 
 from . import macro_study as ms
 from . import store
-from .macro_board import _fmt, _n, name_he
+from .macro_board import _effect_text, _fmt, _n, name_he
 
 log = logging.getLogger("scanner")
 esc = html.escape
@@ -541,38 +541,359 @@ def _economy_html(items: list[dict]) -> str:
     return "".join(h)
 
 
-# ---------------------------------------------------------------- page
+# ---------------------------------------------------------------- page 3 (2026-12-17): the monthly calendar
+IL = "Asia/Jerusalem"
+MONTH_HE = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]
+WEEK_HE = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]      # Israeli week, Sunday first
+TOP_COMPANIES = 20
+SRC_HE = {"calendar": "", "fred": "תאריך רשמי (FRED)", "fomc": "תאריך רשמי (הפד)", "projected": "תאריך משוער"}
+
+CAL_CSS = """
+main{max-width:1180px}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;text-align:right;
+ font:inherit;color:inherit;border-inline-start:5px solid var(--mid)}
+.sc.high{border-inline-start-color:var(--hi)} .sc.medium{border-inline-start-color:var(--warn)}
+.sc .d{font-size:12px;color:var(--ink2)} .sc .t{font-weight:700;font-size:15px;margin:2px 0} .sc .v{font-size:13px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.mhead h3{margin:0;font-size:20px}
+.tog{font-size:13px;color:var(--ink2)}
+.cal{display:grid;grid-template-columns:minmax(0,.5fr) repeat(5,minmax(0,1fr)) minmax(0,.5fr);gap:4px;margin-top:8px}
+.cal .wd{font-size:12px;color:var(--ink2);text-align:center;padding:4px 0}
+.cal .day{background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:96px;padding:4px 5px;font-size:12px;overflow:hidden}
+.cal .day.out{opacity:.35}
+.cal .day.we{background:transparent}
+.cal .day.today{outline:2px solid var(--up);outline-offset:-1px}
+.cal .day.past .ev{opacity:.85}
+.cal .day.closed{background:repeating-linear-gradient(135deg,var(--card),var(--card) 6px,var(--bg) 6px,var(--bg) 12px)}
+.cal .num{font-weight:700;font-size:13px;display:flex;justify-content:space-between;gap:4px}
+.cal .num .sub{display:none}
+.cal .tag{display:block;font-size:11px;border-radius:5px;padding:0 4px;margin:2px 0;background:var(--bg);color:var(--ink2)}
+.cal .tag.closed{color:var(--dn);font-weight:600}
+.cal .tag.opex{color:var(--ink)}
+.ev{display:block;width:100%;text-align:right;font:inherit;color:inherit;background:var(--bg);border:0;border-inline-start:4px solid var(--mid);
+ border-radius:5px;padding:2px 4px;margin:3px 0;cursor:pointer;line-height:1.3}
+.ev.high{border-inline-start-color:var(--hi);background:color-mix(in srgb,var(--hi) 14%,var(--card))}
+.ev.medium{border-inline-start-color:var(--warn)}
+.ev .tm{color:var(--ink2);font-size:11px}
+.ev .cv{display:block;font-size:11px;color:var(--ink2)}
+.ev .cv b{color:var(--ink)}
+.ev.est{border-style:dashed;border-top:0;border-bottom:0;border-inline-end:0}
+.ev .x{font-size:11px;font-weight:700}
+.ev .x.w{color:var(--hi)} .ev .x.g{color:var(--good)}
+.cal.hide-low .ev.low{display:none}
+.er{display:inline-block;font-size:11px;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin:2px 2px 0 0;cursor:default}
+.more{font-size:11px;color:var(--ink2)}
+@media (max-width:760px){.cal{grid-template-columns:1fr}.cal .num .sub{display:inline}.cal .wd{display:none}.cal .day.out,.cal .day.empty{display:none}
+ .cal .day{min-height:0}.cal .day.we:not(.has){display:none}}
+dialog{max-width:860px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:14px;padding:0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .x-btn{position:sticky;top:0;float:left;margin:8px;font-size:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;
+ cursor:pointer;color:var(--ink);width:36px;height:36px}
+dialog .card{margin:10px}
+.hist{width:100%;border-collapse:collapse;font-size:13px}
+.hist td,.hist th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}
+.hist th{color:var(--ink2);font-weight:500}
+.sens td.lab{white-space:nowrap}
+"""
+
+CAL_JS = """
+document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{
+ const t=document.getElementById('g'+b.dataset.g);if(!t)return;
+ const d=document.getElementById('dlg');d.querySelector('.body').innerHTML=t.innerHTML;d.showModal();}));
+document.getElementById('dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.classList.contains('x-btn'))e.currentTarget.close();});
+document.querySelectorAll('.lowtog').forEach(c=>c.addEventListener('change',()=>{
+ document.querySelectorAll('.cal').forEach(x=>x.classList.toggle('hide-low',!c.checked));
+ document.querySelectorAll('.lowtog').forEach(o=>o.checked=c.checked);}));
+"""
+
+
+def _il(t: pd.Timestamp) -> pd.Timestamp:
+    """New York wall time -> Israel wall time."""
+    return t.tz_localize("America/New_York", ambiguous=False, nonexistent="shift_forward").tz_convert(IL).tz_localize(None)
+
+
+def _short(series: str) -> str:
+    return name_he(series).replace(", חודשי", "").replace("מדד המחירים לצרכן (CPI)", "CPI (מחירים לצרכן)")
+
+
+def _gid(t: pd.Timestamp) -> str:
+    return f"{t:%Y%m%d%H%M}"
+
+
+def _groups(board: pd.DataFrame) -> list[pd.DataFrame]:
+    return [g for _, g in board.groupby("date_et", sort=True)]
+
+
+def _ev_line(g: pd.DataFrame, eff: pd.DataFrame) -> str:
+    key = _key_series(g, eff)
+    r = g[g.series == key].iloc[0]
+    imp = _group_imp(g)
+    il = _il(r.date_et)
+    est = "est" if (g.date_source == "projected").all() else ""
+    more = f' <span class="more">+{len(g) - 1}</span>' if len(g) > 1 else ""
+    if r.released and np.isfinite(r.actual):
+        z = r.surprise_z
+        mark = ""
+        if np.isfinite(z) and abs(z) >= ms.INLINE_Z and not key.startswith("Fed Interest Rate"):
+            worse = np.sign(z) == worse_sign(key)
+            mark = f' <span class="x {"w" if worse else "g"}">{"מחמיר" if worse else "טוב"}</span>'
+        cv = f'יצא <b>{_n(r.actual)}</b>' + (f' · צפי {_n(r.estimate)}{mark}' if np.isfinite(r.estimate) else "")
+    elif np.isfinite(r.estimate):
+        cv = f'צפי <b>{_n(r.estimate)}</b> · קודם {_n(r.previous)}'
+    else:
+        cv = f'קודם {_n(r.previous)}' + (" · משוער" if est else "")
+    return (f'<button class="ev {imp} {est}" data-g="{_gid(r.date_et)}" title="{esc(name_he(key))}">'
+            f'<span class="tm">{il:%H:%M}</span> {esc(_short(key))}{more}<span class="cv">{cv}</span></button>')
+
+
+def _recent_results(series: str, n: int = 6) -> str:
+    e = store.load_table(store.econ_table(), columns=["type", "comparison", "country", "date", "actual", "estimate"])
+    e = e[e.country == "US"]
+    ser = e.type.str.replace("ISM Non-Manufacturing", "ISM Services", regex=False) + np.where(
+        e.comparison.notna(), " (" + e.comparison.fillna("") + ")", "")
+    h = e[(ser == series) & e.actual.notna()].sort_values("date").drop_duplicates("date").tail(n)
+    if h.empty:
+        return ""
+    rows = "".join(f'<tr><td>{pd.Timestamp(x.date):%d/%m/%Y}</td><td class="n"><b>{_n(x.actual)}</b></td>'
+                   f'<td class="n">{_n(x.estimate)}</td><td class="n">{_n(x.actual - x.estimate) if np.isfinite(x.estimate) else "-"}</td></tr>'
+                   for x in h[::-1].itertuples())
+    return ('<details open><summary>התוצאות האחרונות</summary><table class="hist"><tr><th>תאריך</th><th>יצא</th>'
+            f'<th>צפי</th><th>הפרש</th></tr>{rows}</table></details>')
+
+
+def _past_reaction(series: str, summary: pd.DataFrame, eff: pd.DataFrame) -> str:
+    if series not in set(summary.series):
+        return ""
+    sm = summary.set_index("series").loc[series]
+    e = eff[(eff.series == series) & eff.clear]
+    bits = [f'ביום ההודעה S&P 500 זז בממוצע <b>פי {sm.spy_abs_ratio:.1f}</b> מיום רגיל'
+            + (f', ואג"ח לשנתיים פי {sm.dgs2_abs_ratio:.1f}' if np.isfinite(sm.dgs2_abs_ratio) else "") + "."]
+    if len(e):
+        bits.append(f'תגובה ברורה להפתעה נמדדה ב-{len(e)} נכסים (מתוך S&P 500, אג"ח לשנתיים ו-11 סקטורים), 2019 עד 2026.')
+    else:
+        bits.append("לא נמדדה תגובה ברורה להפתעות בהודעה הזו.")
+    return '<div class="about"><b>איך השוק הגיב בעבר:</b> ' + " ".join(bits) + "</div>"
+
+
+def _detail(g: pd.DataFrame, eff: pd.DataFrame, summary: pd.DataFrame, today) -> str:
+    """The pop-up of one release time: what it measures, when, numbers, the
+    past reaction, the sector scenarios, the latest results."""
+    key = _key_series(g, eff)
+    r = g[g.series == key].iloc[0]
+    t, il = r.date_et, _il(r.date_et)
+    imp = _group_imp(g)
+    src = SRC_HE.get(str(r.date_source), "")
+    head = (f'<div class="card"><div class="head"><div><p class="title">{esc(name_he(key))}</p>'
+            f'<div class="when">יום {DAY_HE[t.weekday()]} {il:%d/%m/%Y}, <b>{il:%H:%M} שעון ישראל</b> '
+            f'({t:%H:%M} בניו יורק)' + (f' · <b>{src}</b>' if src else "") + f'</div></div>{_pill(imp)}</div>')
+    nums = [f'<div class="num"><span>הצפי</span><b>{_n(r.estimate)}</b></div>',
+            f'<div class="num"><span>הנתון הקודם</span><b>{_n(r.previous)}</b></div>']
+    if r.released and np.isfinite(r.actual):
+        nums.insert(0, f'<div class="num"><span>יצא</span><b>{_n(r.actual)}</b></div>')
+        if np.isfinite(r.surprise_z):
+            nums.append(f'<div class="num"><span>הפתעה</span><b>{r.surprise_z:+.1f}</b></div>')
+    body = [head, f'<div class="big" style="margin-top:12px">{"".join(nums)}</div>']
+    if about(key):
+        body.append(f'<div class="about"><b>מה זה מודד:</b> {esc(about(key))}</div>')
+    if r.date_source == "projected":
+        hit = r.date_hit if "date_hit" in r and np.isfinite(r.date_hit) else np.nan
+        body.append('<p class="sub">התאריך משוער לפי הדפוס של ההודעה (למשל "יום שישי הראשון בחודש")'
+                    + (f'; בעבר הכלל הזה פגע ביום המדויק ב-{hit:.0%} מהחודשים' if np.isfinite(hit) else "")
+                    + '. הוא יוחלף בתאריך הרשמי כשיתפרסם.</p>')
+    body.append(_past_reaction(key, summary, eff))
+    if r.released:
+        body.append(f'<div class="story">{esc(r.note_he)}</div>')
+    elif key.startswith("Fed Interest Rate") or np.isfinite(r.estimate):
+        card = _release_card(g, eff, summary, today)
+        i = card.find('</div>', card.find('class="big"'))          # keep the scenarios, drop the repeated header
+        body.append('<div>' + card[card.find('</div>', i + 6) + 6:] if i > 0 else card)
+    else:
+        body.append(f'<div class="story">עוד אין צפי. {esc(_effect_text(key, eff))}.</div>')
+    if len(g) > 1:
+        body.append('<details><summary>כל הנתונים שיוצאים באותה שעה (' + str(len(g)) + ')</summary><table class="rows">'
+                    '<tr><th>נתון</th><th>צפי</th><th>קודם</th><th>יצא</th></tr>' + "".join(
+                        f'<tr><td>{esc(x.name_he)}</td><td class="n">{_n(x.estimate)}</td><td class="n">{_n(x.previous)}</td>'
+                        f'<td class="n">{_n(x.actual)}</td></tr>' for _, x in g.iterrows()) + '</table></details>')
+    body.append(_recent_results(key))
+    body.append('</div>')
+    return f'<template id="g{_gid(t)}">{"".join(body)}</template>'
+
+
+def top_earnings(start: pd.Timestamp, end: pd.Timestamp, n: int = TOP_COMPANIES) -> pd.DataFrame:
+    """Next earnings dates (Yahoo) of the n largest companies in our universe."""
+    if not (store.has_table("yahoo_earnings_dates") and store.has_table("valuation_latest")):
+        return pd.DataFrame()
+    v = store.load_table("valuation_latest", columns=["ticker", "name", "market_cap"]).dropna(subset=["market_cap"])
+    v = v.sort_values("market_cap", ascending=False).head(n)
+    d = store.load_table("yahoo_earnings_dates", columns=["ticker", "Earnings Date"])
+    d = d[d.ticker.isin(v.ticker)].copy()
+    d["utc"] = pd.to_datetime(d["Earnings Date"], utc=True)
+    d["ny"] = d.utc.dt.tz_convert("America/New_York").dt.tz_localize(None)
+    d = d[(d.ny >= start) & (d.ny < end)].drop_duplicates(["ticker", "ny"])
+    d["il"] = d.utc.dt.tz_convert(IL).dt.tz_localize(None)
+    d["when_he"] = np.where(d.ny.dt.hour < 12, "לפני הפתיחה", np.where(d.ny.dt.hour >= 16, "אחרי הסגירה", "במהלך היום"))
+    return d.merge(v[["ticker", "name"]], on="ticker")
+
+
+def _special_days(start: pd.Timestamp, end: pd.Timestamp) -> dict[pd.Timestamp, list[tuple[str, str]]]:
+    from .econ_schedule import early_closes, market_holidays, opex_days
+    out: dict[pd.Timestamp, list[tuple[str, str]]] = {}
+    for y in range(start.year, end.year + 1):
+        for d, nm in market_holidays(y).items():
+            out.setdefault(d, []).append(("closed", f"הבורסה סגורה: {nm}"))
+        for d, nm in early_closes(y).items():
+            out.setdefault(d, []).append(("early", nm + " (20:00 שעון ישראל)"))
+        for d in opex_days(y):
+            quad = d.month in (3, 6, 9, 12)
+            out.setdefault(d, []).append(("opex", "פקיעת אופציות" + (" רבעונית (גדולה)" if quad else "")))
+    return out
+
+
+def _month(year: int, month: int, groups_by_day: dict, earn: pd.DataFrame, special: dict,
+           eff: pd.DataFrame, today: pd.Timestamp) -> str:
+    first = pd.Timestamp(year, month, 1)
+    start = first - pd.Timedelta(days=(first.weekday() + 1) % 7)          # back to Sunday
+    last = first + pd.offsets.MonthEnd(0)
+    end = last + pd.Timedelta(days=(5 - last.weekday()) % 7)                 # on to Saturday
+    # Israeli week Sunday..Saturday; in RTL the first column (Sunday) is on the right
+    h = [f'<div class="mhead"><h3>{MONTH_HE[month - 1]} {year}</h3>'
+         '<label class="tog"><input type="checkbox" class="lowtog" checked> להציג גם הודעות בהשפעה קטנה</label></div>',
+         '<div class="cal">' + "".join(f'<div class="wd">{w}</div>' for w in
+                                       ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"])]
+    cells = []
+    for d in pd.date_range(start, end):
+        evs = groups_by_day.get(d, [])
+        er = earn[earn.ny.dt.normalize() == d] if len(earn) else earn
+        sp = special.get(d, [])
+        cls = ["day"]
+        if d.month != month:
+            cls.append("out")
+        if d.weekday() >= 5:
+            cls.append("we")
+        if d.month != month and not (evs or sp):
+            cls.append("empty")
+        if d == today:
+            cls.append("today")
+        if d < today:
+            cls.append("past")
+        if any(k == "closed" for k, _ in sp) and d.weekday() < 5:
+            cls.append("closed")
+        if evs or len(er) or sp:
+            cls.append("has")
+        c = [f'<div class="{" ".join(cls)}"><div class="num"><span>{d.day}</span>'
+             f'<span class="sub">{WEEK_HE[(d.weekday() + 1) % 7]}{" · היום" if d == today else ""}</span></div>']
+        for k, txt in sp:
+            c.append(f'<span class="tag {k}">{esc(txt)}</span>')
+        if d.month == month:
+            c += [_ev_line(g, eff) for g in evs]
+            for x in er.itertuples():
+                c.append(f'<span class="er" title="{esc(str(x.name))}: דוח רבעוני, {x.when_he} '
+                         f'({x.il:%H:%M} שעון ישראל)">📊 {esc(x.ticker)} · {x.when_he}</span>')
+        c.append('</div>')
+        cells.append("".join(c))
+    h.append("".join(cells) + "</div>")
+    return "".join(h)
+
+
+def _week_strip(board: pd.DataFrame, eff: pd.DataFrame, today: pd.Timestamp) -> str:
+    nxt = board[~board.released & (board.date_et >= today) & (board.date_et < today + pd.Timedelta(days=8))]
+    order = {"high": 0, "medium": 1, "low": 2}
+    gs = sorted(_groups(nxt), key=lambda g: (order[_group_imp(g)], -_max_t(g, eff), g.date_et.iloc[0]))[:5]
+    gs = sorted(gs, key=lambda g: g.date_et.iloc[0])
+    if not gs:
+        return '<div class="card">אין הודעות חשובות בשבוע הקרוב.</div>'
+    h = ['<div class="strip">']
+    for g in gs:
+        key = _key_series(g, eff)
+        r = g[g.series == key].iloc[0]
+        il = _il(r.date_et)
+        rel = {0: "היום", 1: "מחר"}.get((r.date_et.normalize() - today).days, f"יום {DAY_HE[il.weekday()]}")
+        v = f'צפי <b>{_n(r.estimate)}</b> · קודם {_n(r.previous)}' if np.isfinite(r.estimate) else f'קודם {_n(r.previous)} · עוד אין צפי'
+        h.append(f'<button class="sc {_group_imp(g)}" data-g="{_gid(r.date_et)}"><div class="d">{rel} {il:%d/%m}, '
+                 f'{il:%H:%M} שעון ישראל</div><div class="t">{esc(name_he(key))}</div><div class="v">{v}</div></button>')
+    h.append('</div>')
+    return "".join(h)
+
+
+def _max_t(g: pd.DataFrame, eff: pd.DataFrame) -> float:
+    e = eff[eff.clear & eff.series.isin(g.series) & eff.asset.isin(["SPY", "DGS2"])]
+    return float(e.t_z.abs().max()) if len(e) else 0.0
+
+
+def _sector_month(board: pd.DataFrame, eff: pd.DataFrame, today: pd.Timestamp) -> str:
+    """Per sector: the move of each important release of the coming 30 days,
+    when it comes out WORSE than consensus by one usual surprise."""
+    nxt = board[~board.released & (board.date_et >= today) & (board.date_et < today + pd.Timedelta(days=31))
+                & board.importance.isin(["high", "medium"])]
+    cols = []
+    for g in _groups(nxt):
+        key = _key_series(g, eff)
+        if key.startswith("Fed Interest Rate") or key in [c[0] for c in cols]:
+            continue
+        m = moves(key, eff, worse_sign(key))
+        if m["sectors"]:
+            cols.append((key, _il(g.date_et.iloc[0]), m))
+    if not cols:
+        return '<div class="card">אין בחודש הקרוב הודעות עם תגובה ברורה של הסקטורים.</div>'
+    cols = cols[:8]
+    vmax = max([abs(v) for _, _, m in cols for v in m["sectors"].values()] + [0.1])
+    h = ['<div class="card" style="overflow-x:auto"><table class="heat sens"><tr><th></th>' + "".join(
+        f'<th>{esc(_short(k))}<small>{t:%d/%m}</small></th>' for k, t, _ in cols) + '<th>סך הרגישות</th></tr>']
+    tot = {s: sum(abs(m["sectors"].get(s, 0.0)) for _, _, m in cols) for s in ms.SECTORS}
+    for s in sorted(ms.SECTORS, key=lambda x: -tot[x]):
+        h.append(f'<tr><td class="lab">{ms.SECTOR_HE[s]}</td>' + "".join(
+            _cell(m["sectors"].get(s, np.nan), vmax, "pct") for _, _, m in cols)
+            + f'<td class="n"><b>{tot[s]:.2f}%</b></td></tr>')
+    h.append('</table><p class="sub" style="margin:8px 0 0">כל תא = התנועה הממוצעת של הסקטור בעבר (2019 עד 2026, כולל השוק כולו) '
+             'כשההודעה יצאה <b>מחמירה</b> בהפתעה בגודל רגיל (יותר אינפלציה, או פחות משרות ופעילות). '
+             'מחמירה בכיוון ההפוך = בערך התנועה ההפוכה. "סך הרגישות" = כמה הסקטור חשוף להודעות החודש. ריק = בלי תגובה ברורה.</p></div>')
+    return "".join(h)
+
+
 def render_page(board: pd.DataFrame, scores: pd.DataFrame, today: pd.Timestamp,
                 eff: pd.DataFrame | None = None) -> str:
     if eff is None:
         eff = store.load_table("macro_effects")
     summary = store.load_table("macro_event_summary")
     last_px = ms._prices()["SPY"].dropna().index.max()
+    now_il = pd.Timestamp.now(tz=IL).tz_localize(None)
+    m1 = today.replace(day=1)
+    m2 = m1 + pd.DateOffset(months=1)
+    end = m1 + pd.DateOffset(months=2)
+    groups = _groups(board)
+    by_day: dict[pd.Timestamp, list] = {}
+    for g in groups:
+        by_day.setdefault(_il(g.date_et.iloc[0]).normalize(), []).append(g)
+    earn = top_earnings(m1, end)
+    special = _special_days(m1, end)
+
     out = [f'<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">'
-           f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>מאקרו</title>'
-           f'<style>{CSS}</style></head><body><main>',
-           f'<h1>מאקרו: ההודעות הכלכליות ואיך הן מזיזות את השוק</h1>'
-           f'<p class="lead">ארה"ב. עודכן {today:%d/%m/%Y}. מידע בלבד, לא המלצת השקעה.</p>'
-           '<div class="legend"><span><i style="background:var(--up)"></i>▲ עולה</span>'
-           '<span><i style="background:var(--dn)"></i>▼ יורד</span>'
-           '<span>צבע חזק יותר = תנועה גדולה יותר</span>'
-           '<span><i style="background:var(--hi)"></i>מחמיר = חדשות רעות לכלכלה (יותר אינפלציה או פחות צמיחה)</span></div>']
+           f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>מאקרו: לוח ההודעות</title>'
+           f'<style>{CSS}{CAL_CSS}</style></head><body><main>',
+           f'<h1>מאקרו: לוח ההודעות הכלכליות</h1>'
+           f'<p class="lead">ארה"ב. עודכן {now_il:%d/%m/%Y %H:%M} שעון ישראל. כל השעות בעמוד: <b>שעון ישראל</b>. '
+           'מידע בלבד, לא המלצת השקעה.</p>'
+           '<div class="legend"><span><i style="background:var(--hi)"></i>חשובה מאוד</span>'
+           '<span><i style="background:var(--warn)"></i>חשובה</span>'
+           '<span><i style="background:var(--mid);border:1px solid var(--line)"></i>השפעה קטנה</span>'
+           '<span>מסגרת מקווקוות = תאריך משוער</span><span>📊 = דוח של חברה ענקית</span>'
+           '<span>לחיצה על הודעה = כל הפרטים</span></div>']
 
-    nxt = board[~board.released & (board.date_et >= today)]
-    groups = [g for _, g in nxt.groupby("date_et", sort=True)]
-    big = [g for g in groups if _group_imp(g) != "low"]
-    out.append('<h2>1. ההודעות הקרובות (שבועיים)</h2>'
-               '<p class="lead">בשורות האפורות השוק כמעט לא הגיב בעבר. לחיצה על שם פותחת את הפירוט למטה.</p>')
-    out.append(_timeline(groups, eff, today) if groups else '<div class="card">אין הודעות בשבועיים הקרובים.</div>')
+    out.append('<h2>השבוע הקרוב: ההודעות החשובות</h2>')
+    out.append(_week_strip(board, eff, today))
 
-    out.append('<h2>2. מה יקרה לכל סקטור: כמו הצפי, מחמיר או טוב מהצפי</h2>')
-    for g in big:
-        out.append(_release_card(g, eff, summary, today))
-    if not big:
-        out.append('<div class="card">אין הודעות חשובות בשבועיים הקרובים.</div>')
+    out.append('<h2>הלוח החודשי</h2><p class="lead">בכל יום: ההודעות (שעה, שם, צפי וקודם; אחרי הפרסום: מה יצא, '
+               'ואם זה "מחמיר" או "טוב" מהצפי), ימים מיוחדים בבורסה, ודוחות של '
+               f'{TOP_COMPANIES} החברות הגדולות.</p>')
+    out.append(_month(m1.year, m1.month, by_day, earn, special, eff, today))
+    out.append(_month(m2.year, m2.month, by_day, earn, special, eff, today))
 
-    done = board[board.released & (board.importance != "low")]
-    out.append('<h2>3. מה יצא בשבוע האחרון</h2>')
+    out.append('<h2>רגישות לפי ענף: ההודעות של החודש הקרוב</h2>')
+    out.append(_sector_month(board, eff, today))
+
+    done = board[board.released & (board.importance != "low") & (board.date_et >= today - pd.Timedelta(days=7))]
+    out.append('<h2>מה יצא בשבוע האחרון</h2>')
     if len(done):
         out.append('<div class="card">')
         for _, g in sorted(done.groupby("date_et"), key=lambda kv: kv[0], reverse=True):
@@ -583,19 +904,17 @@ def render_page(board: pd.DataFrame, scores: pd.DataFrame, today: pd.Timestamp,
     else:
         out.append('<div class="card">לא יצאו הודעות חשובות בשבוע האחרון.</div>')
 
-    out.append('<h2>4. מצב הכלכלה היום</h2><p class="lead">לכל מדד: המילה, המספרים מאחוריה, גרף של 5 שנים '
+    out.append('<h2>מצב הכלכלה היום</h2><p class="lead">לכל מדד: המילה, המספרים מאחוריה, התאריך, גרף של 5 שנים '
                '(קו אפור מקווקו = הממוצע, קו כתום = הסף או היעד), ומה זה אומר בדרך כלל.</p>')
     try:
         out.append(_economy_html(economy(ms._fred())))
     except Exception as e:   # noqa: BLE001
         log.warning("economy: %s", e)
         out.append('<div class="card">אין נתוני FRED.</div>')
-    out.append('<p class="sub">הערה כנה: "מה זה אומר בדרך כלל" הוא ההסבר המקובל בכלכלה. בבדיקה שלנו על העבר '
-               '(מ-1999) מצב הכלכלה לא ניבא באופן יציב איזה סקטור יצליח יותר, ולכן זה מידע בלבד.</p>')
 
     sec = scores.drop_duplicates("sector_etf").dropna(subset=["sector_etf"]).sort_values(
         "macro_event_risk_pct", ascending=False)
-    t = ['<details><summary>טבלה מלאה: רגישות כל סקטור לכל ההודעות הקרובות</summary><table class="rows">'
+    t = ['<details><summary>טבלה: רגישות כל סקטור להודעות של השבועיים הקרובים (ציון המאקרו של המניות)</summary><table class="rows">'
          '<tr><th>סקטור</th><th>רגישות</th><th>ההודעה החשובה לסקטור</th><th>אם תצא מעל הצפי</th>'
          '<th>השפעה צפויה מהשבוע האחרון</th></tr>']
     for _, r in sec.iterrows():
@@ -603,17 +922,21 @@ def render_page(board: pd.DataFrame, scores: pd.DataFrame, today: pd.Timestamp,
                  f'<td>{esc(name_he(r.macro_key_event)) if isinstance(r.macro_key_event, str) else "-"}</td>'
                  f'<td class="n">{_n(r.macro_key_if_above_pct, "%")}</td>'
                  f'<td class="n">{_n(r.macro_recent_effect_pct, "%")}</td></tr>')
-    t.append('</table><p class="sub">רגישות = סכום התנועות הצפויות של הסקטור (בערך מוחלט), אם כל הודעה תפתיע בגודל רגיל. '
-             'כל מניה מקבלת את הנתונים של הסקטור שלה.</p></details>')
+    t.append('</table><p class="sub">כל מניה מקבלת את הנתונים של הסקטור שלה (מידע בלבד).</p></details>')
     out.append("".join(t))
+    n_proj = int((board.date_source == "projected").sum())
     out.append('<details><summary>הערות כנות (מה חשוב לדעת)</summary><ul>'
                '<li>השוק מתמחר את הצפי לפני ההודעה. ההפתעה נכנסת למחיר ביום ההודעה עצמו, ואחר כך בדרך כלל לא ממשיכה.</li>'
-               '<li>"הפתעה רגילה" = הגודל הרגיל של ההפרש בין הנתון לצפי באותה הודעה.</li>'
-               '<li>יש צפי רק מ-2019: כ-90 הודעות לכל סוג חודשי. תגובות חלשות קשה להבחין מרעש.</li>'
-               '<li>הודעות של אותו בוקר (למשל אינפלציה חודשית ושנתית) חולקות את אותה תגובה. הטבלה מוצגת לפי הנתון שהשוק הגיב אליו הכי חזק.</li>'
-               '<li>מניות הגיבו לאינפלציה חזק ב-2019 עד 2022, וחלש מאז. אג"ח הגיבו באופן יציב.</li>'
-               '<li>הרגישות היא של הסקטור. כל מניה יכולה להגיב אחרת.</li>'
-               '<li>דירוג המאקרו הוא מידע בלבד, כי בבדיקה על העבר לא נמצא לו יתרון.</li>'
-               f'<li>מוצגות רק הודעות שמופיעות ביומן של EODHD (למשל החלטת הפד של דצמבר עוד לא שם). מחירי השוק עד {last_px:%d/%m/%Y}.</li></ul></details>')
-    out.append('</main></body></html>')
+               '<li>"הפתעה רגילה" = הגודל הרגיל של ההפרש בין הנתון לצפי באותה הודעה. החשיבות (הצבע) נקבעה לפי הבדיקה על העבר.</li>'
+               '<li>הצפי הוא סקר של כלכלנים (Nasdaq, Forex Factory), ומופיע בדרך כלל רק כשבוע-שבועיים לפני ההודעה. אין צפי "רשמי".</li>'
+               '<li>מקורות התאריכים: לוחות Nasdaq ו-Yahoo (כשבועיים-שלושה קדימה), הלוח הרשמי ב-FRED (רק עד סוף השנה הנוכחית), '
+               'ולוח הפגישות של הפד. מה שעוד חסר מסומן <b>משוער</b>, לפי הדפוס של השנה האחרונה'
+               + (f' (כרגע {n_proj} הודעות)' if n_proj else "") + '. ISM ושאר הסקרים הפרטיים אינם ב-FRED.</li>'
+               '<li>תאריכי הדוחות של החברות מ-Yahoo; לפעמים הם משוערים עד שהחברה מודיעה.</li>'
+               '<li>פקיעת אופציות = יום שישי השלישי בחודש (ביום חג: יום חמישי לפניו). ימי חג וסגירה מוקדמת לפי הכללים הקבועים של NYSE.</li>'
+               '<li>הרגישות היא של הסקטור. כל מניה יכולה להגיב אחרת. העמוד הוא מידע בלבד: הבדיקות על העבר לא מצאו יתרון למסחר לפיו.</li>'
+               f'<li>מחירי השוק עד {last_px:%d/%m/%Y}.</li></ul></details>')
+    out += [_detail(g, eff, summary, today) for g in groups]
+    out.append('<dialog id="dlg"><button class="x-btn" aria-label="סגירה">×</button><div class="body"></div></dialog>')
+    out.append(f'<script>{CAL_JS}</script></main></body></html>')
     return "".join(out)

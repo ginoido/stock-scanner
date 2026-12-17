@@ -99,6 +99,77 @@ NAME_HE = {
     "Core PPI (yoy)": "PPI ליבה, שנתי",
     "Personal Income (mom)": "הכנסה אישית",
     "Personal Spending (mom)": "הוצאה אישית",
+    "API Crude Oil Stock Change": "מלאי נפט גולמי (API, שבועי)",
+    "Atlanta Fed GDPNow": "תחזית הצמיחה של הפד באטלנטה (GDPNow)",
+    "Business Inventories (mom)": "מלאי עסקי",
+    "Capacity Utilization": "ניצולת כושר ייצור",
+    "Challenger Job Cuts": "פיטורים מתוכננים (Challenger)",
+    "Chicago Fed National Activity Index": "מדד הפעילות של הפד בשיקגו",
+    "Consumer Inflation Expectation": "ציפיות אינפלציה של הצרכנים (הפד בניו יורק)",
+    "Core PCE Prices (qoq)": "PCE ליבה, רבעוני",
+    "Corporate Profits (qoq)": "רווחי החברות, רבעוני",
+    "Dallas Fed Manufacturing Index": "מדד התעשייה של הפד בדאלאס",
+    "Dallas Fed Services Index": "מדד השירותים של הפד בדאלאס",
+    "Dallas Fed Services Revenues Index": "הכנסות השירותים, הפד בדאלאס",
+    "Durable Goods Orders Ex Transp (mom)": "הזמנות מוצרים בני קיימא בלי תחבורה",
+    "Durable Goods Orders ex Defense (mom)": "הזמנות מוצרים בני קיימא בלי ביטחון",
+    "EIA Crude Oil Stocks Change": "מלאי נפט גולמי (EIA, שבועי)",
+    "EIA Distillate Stocks Change": "מלאי סולר (EIA, שבועי)",
+    "EIA Gasoline Stocks Change": "מלאי בנזין (EIA, שבועי)",
+    "EIA Natural Gas Stocks Change": "מלאי גז טבעי (EIA, שבועי)",
+    "Existing Home Sales (mom)": "מכירות בתים קיימים, שינוי חודשי",
+    "Export Prices (mom)": "מחירי יצוא, חודשי",
+    "Export Prices (yoy)": "מחירי יצוא, שנתי",
+    "Exports": "יצוא",
+    "Factory Orders ex Transportation": "הזמנות מפעלים בלי תחבורה",
+    "GDP Price Index (qoq)": "מדד המחירים של התמ\"ג",
+    "GDP Sales (qoq)": "מכירות סופיות בתמ\"ג",
+    "Goods Trade Balance Adv": "מאזן סחר בסחורות (ראשוני)",
+    "Government Payrolls": "משרות בממשלה",
+    "House Price Index": "מדד מחירי הדירות (FHFA)",
+    "House Price Index (mom)": "מחירי הדירות (FHFA), חודשי",
+    "House Price Index (yoy)": "מחירי הדירות (FHFA), שנתי",
+    "Housing Starts (mom)": "התחלות בנייה, שינוי חודשי",
+    "IBD/TIPP Economic Optimism": "אופטימיות כלכלית (IBD/TIPP)",
+    "Import Prices (mom)": "מחירי יבוא, חודשי",
+    "Import Prices (yoy)": "מחירי יבוא, שנתי",
+    "Imports": "יבוא",
+    "Industrial Production (yoy)": "ייצור תעשייתי, שנתי",
+    "JOLTs Job Quits": "עזיבות עבודה (JOLTS)",
+    "Jobless Claims 4-Week Average": "תביעות אבטלה, ממוצע 4 שבועות",
+    "Kansas Fed Composite Index": "מדד הפד בקנזס (כללי)",
+    "Kansas Fed Manufacturing Index": "מדד התעשייה של הפד בקנזס",
+    "Leading Index (mom)": "המדד המקדים",
+    "Manufacturing Production (mom)": "ייצור בתעשייה, חודשי",
+    "Manufacturing Production (yoy)": "ייצור בתעשייה, שנתי",
+    "Markit Composite PMI": "מדד מנהלי רכש משולב (S&P Global)",
+    "Markit Services PMI": "מדד מנהלי רכש בשירותים (S&P Global)",
+    "Michigan 5 Year Inflation Expectations": "ציפיות אינפלציה ל-5 שנים (מישיגן)",
+    "Michigan Consumer Expectations": "ציפיות הצרכנים (מישיגן)",
+    "Michigan Current Conditions": "המצב הנוכחי בעיני הצרכנים (מישיגן)",
+    "Michigan Inflation Expectations": "ציפיות אינפלציה לשנה (מישיגן)",
+    "NAHB Housing Market Index": "מדד בוני הבתים (NAHB)",
+    "NFIB Business Optimism Index": "אופטימיות העסקים הקטנים (NFIB)",
+    "Non Defense Goods Orders Ex Air": "הזמנות ציוד עסקי (בלי ביטחון ומטוסים)",
+    "Nonfarm Productivity (qoq)": "פריון העבודה, רבעוני",
+    "PCE Prices (qoq)": "מדד PCE, רבעוני",
+    "Participation Rate": "שיעור ההשתתפות בכוח העבודה",
+    "Pending Home Sales (mom)": "עסקאות בתים ממתינות, חודשי",
+    "Pending Home Sales (yoy)": "עסקאות בתים ממתינות, שנתי",
+    "Real Consumer Spending (qoq)": "צריכה פרטית ריאלית, רבעוני",
+    "Retail Inventories Ex Autos (mom)": "מלאי קמעונאי בלי רכב",
+    "Retail Sales (yoy)": "מכירות קמעונאיות, שנתי",
+    "Retail Sales Ex Gas/Autos (mom)": "מכירות קמעונאיות בלי דלק ורכב",
+    "Richmond Fed Manufacturing Index": "מדד התעשייה של הפד בריצ'מונד",
+    "Richmond Fed Manufacturing Shipments Index": "משלוחי התעשייה, הפד בריצ'מונד",
+    "S&P Global Composite PMI": "מדד מנהלי רכש משולב (S&P Global)",
+    "S&P Global Manufacturing PMI": "מדד מנהלי רכש בתעשייה (S&P Global)",
+    "S&P Global Services PMI": "מדד מנהלי רכש בשירותים (S&P Global)",
+    "S&P/Case-Shiller Home Price (mom)": "מחירי הדירות (קייס-שילר), חודשי",
+    "S&P/Case-Shiller Home Price (yoy)": "מחירי הדירות (קייס-שילר), שנתי",
+    "Total Vehicle Sales": "מכירות רכב",
+    "Unit Labour Costs (qoq)": "עלות עבודה ליחידה, רבעוני",
+    "CPI": "מדד המחירים לצרכן (רמה)",
 }
 STATE_HE = {"rates": ("ריבית הפד", {"rising": "עולה", "falling": "יורדת", "flat": "יציבה"}),
             "inflation": ("אינפלציה (מגמה)", {"rising": "עולה", "falling": "יורדת"}),
@@ -204,15 +275,27 @@ def build_board(today: pd.Timestamp | None = None) -> tuple[pd.DataFrame, pd.Dat
     imp = importance(summary, eff)
 
     e = store.load_table(store.econ_table())
-    e = e[(e.country == "US") & e.estimate.notna()].copy()
+    # every release of the study series, also before a consensus exists (the monthly calendar)
+    e = e[e.country == "US"].copy()
+    if "source" not in e:
+        e["source"] = "eodhd"
+    if "date_hit" not in e:
+        e["date_hit"] = np.nan
     e["type"] = e.type.str.replace("ISM Non-Manufacturing", "ISM Services", regex=False)
     e["series"] = e.type + np.where(e.comparison.notna(), " (" + e.comparison.fillna("") + ")", "")
     e = e[e.series.isin(summary.series) & ~e.series.isin(SKIP_SERIES)].drop_duplicates(["series", "date"])
     e = _scales(e)
     et = pd.to_datetime(e.date).dt.tz_localize("UTC").dt.tz_convert("America/New_York").dt.tz_localize(None)
     e["date_et"] = et
-    win = e[(et >= today - pd.Timedelta(days=DAYS_BACK)) & (et < today + pd.Timedelta(days=DAYS_AHEAD + 1))].copy()
+    # the page's calendar: this month and the next one (and at least 7 days back / 14 ahead)
+    start = min(today - pd.Timedelta(days=DAYS_BACK), today.replace(day=1))
+    end = max(today + pd.Timedelta(days=DAYS_AHEAD + 1), (today.replace(day=1) + pd.DateOffset(months=2)))
+    win = e[(et >= start) & (et < end)].copy()
     win["importance"] = win.series.map(imp).fillna("low")
+    # a future row without "previous" (Nasdaq lists it before it fills it): the last actual
+    last_act = e[e.actual.notna()].sort_values("date").groupby("series").actual.last()
+    miss = win.actual.isna() & win.previous.isna()
+    win.loc[miss, "previous"] = win.loc[miss, "series"].map(last_act)
     win["released"] = win.actual.notna()
     win["surprise"] = win.actual - win.estimate
     win["surprise_z"] = np.clip(win.surprise / win.scale, -ms.CLIP_Z, ms.CLIP_Z)
@@ -242,7 +325,9 @@ def build_board(today: pd.Timestamp | None = None) -> tuple[pd.DataFrame, pd.Dat
                          f"ההשפעה באה מההודעה ומדברי יו\"ר הפד.")
             continue
         unit = _fmt(r.scale)
-        if not r.released:
+        if not r.released and not np.isfinite(r.estimate):
+            notes.append("עוד אין צפי (הצפי מתפרסם בדרך כלל כשבוע לפני ההודעה). " + _effect_text(r.series, eff))
+        elif not r.released:
             notes.append(f"השוק כבר מתמחר את הצפי. אם הנתון יצא גבוה מהצפי ב-{unit} (הפתעה רגילה): "
                          + _effect_text(r.series, eff) + ". אם יצא נמוך מהצפי, הכיוון הפוך.")
         else:
@@ -260,8 +345,10 @@ def build_board(today: pd.Timestamp | None = None) -> tuple[pd.DataFrame, pd.Dat
                 txt += f" בפועל S&P 500 זז {moves[i]['SPY']:+.2f}% ביום ההודעה."
             notes.append(txt)
     win["note_he"] = notes
+    win["date_source"] = win.source.astype("string").str.replace(r"^(nasdaq|eodhd).*$", "calendar", regex=True)
     cols = ["date_et", "series", "name_he", "period", "importance", "estimate", "previous", "actual",
-            "surprise", "surprise_z", "scale", "expected_change", "released", "reaction_day", "spy_move", "note_he"]
+            "surprise", "surprise_z", "scale", "expected_change", "released", "reaction_day", "spy_move", "note_he",
+            "date_source", "date_hit"]
     board = win.sort_values("date_et")[cols].reset_index(drop=True)
     return board, eff
 
@@ -279,7 +366,8 @@ def build_scores(board: pd.DataFrame, eff: pd.DataFrame, today: pd.Timestamp) ->
             rel = e.loc[(series, etf), "slope_z"]
         return mkt + rel
 
-    upcoming = board[~board.released & (board.date_et >= today) & board.importance.isin(["high", "medium"])]
+    upcoming = board[~board.released & (board.date_et >= today) & (board.date_et < today + pd.Timedelta(days=DAYS_AHEAD + 1))
+                     & board.importance.isin(["high", "medium"])]
     recent = board[board.released & (board.date_et >= today - pd.Timedelta(days=RECENT_DAYS))]
     up_series = upcoming.series.unique()
     rows = []

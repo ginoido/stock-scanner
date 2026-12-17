@@ -267,7 +267,7 @@ def cmd_check_yahoo(args):
 
 def cmd_econ(args):
     """Economic calendar without EODHD (Nasdaq consensus, Forex Factory,
-    Yahoo dates). econ [nasdaq|nasdaq-history|ff|yahoo|map|compare|all]."""
+    Yahoo dates, FRED official dates, FOMC). econ [nasdaq|nasdaq-history|ff|yahoo|fred|fomc|map|compare|build|all]."""
     from . import econ_calendar
     econ_calendar.run(args.action)
 

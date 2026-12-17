@@ -6,7 +6,7 @@
 ## עמודים (`data/site/`)
 | עמוד | מה יש בו | נבנה ב- |
 |---|---|---|
-| `macro_he.html` | מאקרו: הודעות קרובות, תרחישים לפי סקטור, השבוע האחרון, מצב הכלכלה | `macro-board` (בתוך `daily`) |
+| `macro_he.html` | מאקרו (עמוד 3, נבנה מחדש 17 בדצמבר): השבוע הקרוב, לוח חודשי (החודש + הבא, שעון ישראל, ימים מיוחדים, דוחות 20 הגדולות; לחיצה = פרטים ותרחישים לפי ענף), רגישות לפי ענף, השבוע האחרון, מצב הכלכלה | `macro-board` (בתוך `daily`) |
 | `news_he.html` | סקטורים חמים ולמה: נושאים, מסמכים רשמיים, חוזים, מניות עם חדשות חריגות | `news-themes build` (בתוך `daily`) |
 
 עמוד שווי עוד אין: הלוגיקה נבנתה (גרסה 5.1), והעמוד עצמו בשלב 7 (אתר). מבנה 5 העמודים: `docs/system_map_he.md`.
@@ -73,7 +73,7 @@
 | השקעות סחירות | `listed_investments` |
 | תוצאות Claude | `debt_extracted`, `captive_*`, `oil_reserves`, `interim_checks`, `kpi_latest`, `contingent_*` |
 | בדיקה על העבר | `bt_*` (ריצות ישנות `bt_valuations_v*` / `_prev` בארכיון של R2), `fundamentals_pit_bt`, `industry_mortality`, `growth_base_rates` |
-| מאקרו | `eodhd_econ_events`, `macro_event_*`, `macro_regime_study`, `macro_effects`, `macro_board`, `macro_scores` |
+| מאקרו | `eodhd_econ_events`, `econ_events`, `econ_fred_dates`, `macro_event_*`, `macro_regime_study`, `macro_effects`, `macro_board`, `macro_scores` |
 | חדשות | `news_fedreg`, `news_gov_contracts`, `news_contracts_matched`, `news_contract_news`, `news_sector_heat`, `news_themes`, `news_scores`, `news_official_recent`, `news_study_*` |
 
 כתבות: `data/clean/news/eodhd/YYYY-MM.parquet`. כותרות GDELT: `data/clean/news/gdelt/`.
@@ -96,4 +96,4 @@
 
 `docs/technical_research_he.md` = עמוד 2 (טכני): מחקר, ממצאים והצעות ראשוניות לפי טווחי זמן (16 בדצמבר 2026).
 
-`econ [nasdaq|nasdaq-history|ff|yahoo|map|compare|build|all]` = לוח ההודעות הכלכליות בלי EODHD (עמוד 3): Nasdaq (צפי, מ-2019), Forex Factory (צפי לשבוע), Yahoo (תאריכים). טבלאות `econ_nasdaq`, `econ_ff`, `econ_yahoo`, המשולבת `econ_events`; מיפוי שמות `config/econ_name_map.csv`; בקרה `data/raw/checks/econ_consensus_vs_eodhd.json`. רץ ב-`daily`.
+`econ [nasdaq|nasdaq-history|ff|yahoo|fred|fomc|map|compare|build|all]` = לוח ההודעות הכלכליות בלי EODHD (עמוד 3): Nasdaq (צפי, מ-2019), Forex Factory (צפי לשבוע), Yahoo (תאריכים), FRED (תאריכים רשמיים, `econ_schedule.py`, טבלה `econ_fred_dates`, מיפוי `config/econ_fred_map.csv`), הפד (`fomc`, קובץ `config/fomc_dates.csv`), ותאריכים משוערים לפי הדפוס של כל הודעה. טבלאות `econ_nasdaq`, `econ_ff`, `econ_yahoo`, המשולבת `econ_events` (עמודות `source`, `date_hit`); מיפוי שמות `config/econ_name_map.csv`; בקרה `data/raw/checks/econ_consensus_vs_eodhd.json`. רץ ב-`daily`.

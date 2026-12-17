@@ -833,3 +833,48 @@ this list in the same session whenever such a choice is made.
     Production yoy, Pending Home Sales yoy); after the cancel the study's
     surprise scale mixes two consensus sources; dates beyond ~2 weeks need
     an official calendar (FRED API key).
+
+50. **MONTHLY RELEASE DATES + THE NEW MACRO PAGE (2026-12-17, user: "connect
+    the official dates for a whole month, then build page 3 by the
+    definition").** `econ_schedule.py` + `macro_page.render_page`. Judgment
+    calls to verify:
+    - FRED key works (`fred/releases/dates`), but FRED holds the agencies'
+      future dates only to the END OF THE CURRENT YEAR (checked 2026-12-17:
+      no BLS / BEA / Census date in 2027). Re-check in January whether FRED
+      adds the 2027 schedule; until then most dates past ~2 weeks are
+      PROJECTED.
+    - FRED release per series is learned: >= 80% of the series' release days
+      since 2019 on the release's days AND >= 50% the other way (a weekly
+      release must not carry a monthly series: Kansas Fed / Challenger were
+      wrongly linked to jobless claims before this). ISM excluded by name
+      (private; its days match Construction Spending by coincidence). 63
+      series linked.
+    - Projected dates: four rules (n-th weekday, n-th business day, same
+      weekday a year before, median day of month); per series the rule with
+      the best exact-day hit over its last 18 releases, judged point in time.
+      Test 2023-2026 (EODHD dates): ISM 92% (n-th business day), payrolls
+      74%, Philly Fed 98%, NFIB 100%, CPI ~55%, PCE ~30% (BEA moved its
+      dates after the 2025 shutdown). The hit rate is shown in the pop-up.
+      A rule day on a holiday: n-th weekday -> the same weekday a week later
+      (payrolls on 1 January -> 8 January); other rules -> next business day.
+      Weekly: same weekday, a holiday -> a day earlier. Quarterly series are
+      not projected (GDP / PCE quarterly appear only from the calendars).
+    - A projected row is dropped when the series or a sibling (same FRED
+      release, or same name without mom / yoy) already has a date within 5
+      days; a FRED row when the series has one within 2 days.
+    - FOMC dates: `config/fomc_dates.csv` from federalreserve.gov (host needs
+      the user's network OK). Until then the Fed decision shows only from the
+      Nasdaq / EODHD calendars (~2 weeks ahead).
+    - NYSE holidays and early closes by the exchange's standing rules (not
+      from an official list): verify each new year against nyse.com. Monthly
+      options expiry = third Friday (Thursday when that Friday is a holiday);
+      March / June / September / December marked "quarterly (big)".
+    - Earnings of the 20 largest companies by our market cap (Yahoo dates;
+      Yahoo sometimes shows an estimated date until the company announces).
+    - Times: every time on the page is Israel time (`Asia/Jerusalem`,
+      converted from New York time with both daylight-saving rules).
+    - Sector sensitivity of the month: the important releases of the next 31
+      days with a clear sector effect (max 8 columns), each cell = the
+      sector's average past move for a WORSE-than-consensus release by one
+      usual surprise; "total" = sum of absolute moves.
+

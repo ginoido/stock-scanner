@@ -43,3 +43,13 @@ def test_page_worse_direction_and_moves():
     m = mp.moves("CPI x", mb.build_effects(s), -1.0)
     assert abs(m["SPY"] - 0.4) < 1e-9 and abs(m["sectors"]["XLK"] - 0.7) < 1e-9
     assert abs(m["sectors"]["XLU"] - 0.4) < 1e-9      # no own effect: moves with the market
+
+
+def test_calendar_israel_time_and_special_days():
+    from scanner import macro_page as mp
+    assert mp._il(pd.Timestamp("2027-01-13 08:30")) == pd.Timestamp("2027-01-13 15:30")
+    assert mp._il(pd.Timestamp("2027-03-17 08:30")) == pd.Timestamp("2027-03-17 14:30")   # US DST starts first
+    sp = mp._special_days(pd.Timestamp("2026-12-01"), pd.Timestamp("2027-01-31"))
+    assert any(k == "closed" for k, _ in sp[pd.Timestamp("2026-12-25")])
+    assert any(k == "opex" for k, _ in sp[pd.Timestamp("2026-12-18")])
+    assert any(k == "early" for k, _ in sp[pd.Timestamp("2026-12-24")])
