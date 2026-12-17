@@ -99,7 +99,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (145 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (146 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -420,6 +420,16 @@ python -m pytest -q
      opex (`econ_schedule.market_holidays|early_closes|opex_days`, standing
      rules), earnings of the 20 largest (Yahoo), pop-up per release, sector
      sensitivity of the month, last week, economy cards.
+     + (same day, checklist item 51) `econ_others.py`: Fed speeches /
+     testimony / minutes / Beige Book (Fed calendar JSON, table
+     `econ_fed_calendar`, `econ fed`) and Nasdaq regional speeches +
+     coupon auctions (projected beyond ~2 weeks); importance measured:
+     chair speech / testimony = medium (2y x1.5-1.7), the rest low.
+     Consensus exists only in the week before a release (Forex Factory's
+     week file from Sunday + Nasdaq a few days before); `cons_share` marks
+     series that almost never have one in the free sources; claims 4-week
+     average consensus computed. Weekly consensus needs a Sunday / Monday
+     refresh (stage 8 schedule).
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).

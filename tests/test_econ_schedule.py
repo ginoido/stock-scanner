@@ -43,3 +43,14 @@ def test_projection_weekly_and_first_friday():
     g = pd.DataFrame({"day": fri, "ny": [d + pd.Timedelta(hours=8, minutes=30) for d in fri]})
     p = S.project(g, T("2026-12-17"), T("2027-01-31"))
     assert p[0][0] == T("2027-01-08 08:30")
+
+
+def test_fed_speakers_and_times():
+    from scanner import econ_others as O
+    assert O._who("Fed Chair Warsh Speaks") == ("chair", "Warsh")
+    assert O._who("Testimony - Chair Jerome H. Powell")[0] == "chair"
+    assert O._who("Speech - Vice Chair for Supervision Michelle W. Bowman") == ("governor", "Michelle W. Bowman")
+    assert O._who("FOMC Member Williams Speaks") == ("president", "Williams")
+    assert O._surname("Lisa D. Cook") == "cook"
+    assert O._fed_time("2:15 p.m.") == (14, 15) and O._fed_time("12:00 p.m.") == (12, 0)
+    assert O._fed_time("9:00 a.m.") == (9, 0)

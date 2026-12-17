@@ -295,6 +295,23 @@ def build_board(today: pd.Timestamp | None = None) -> tuple[pd.DataFrame, pd.Dat
     end = max(today + pd.Timedelta(days=DAYS_AHEAD + 1), (today.replace(day=1) + pd.DateOffset(months=2)))
     win = e[(et >= start) & (et < end)].copy()
     win["importance"] = win.series.map(imp).fillna("low")
+    # the 4-week average of claims has no survey of its own: it follows exactly from
+    # the claims consensus and the three latest weeks
+    cl = e[e.series.eq("Initial Jobless Claims")].sort_values("date")
+    for i in win.index[win.series.eq("Jobless Claims 4-Week Average") & win.estimate.isna() & win.actual.isna()]:
+        same = win[win.series.eq("Initial Jobless Claims") & (win.date == win.at[i, "date"])].estimate.dropna()
+        past = cl[(cl.date < win.at[i, "date"]) & cl.actual.notna()].actual.tail(3)
+        if len(same) and len(past) == 3:
+            win.at[i, "estimate"] = (past.sum() + same.iloc[0]) / 4
+    # how often the free calendars carry a consensus for this series (2023-2026)
+    try:
+        from .econ_calendar import nasdaq_series
+        ns = nasdaq_series()
+        ns = ns[(ns.date >= "2023-01-01") & (ns.date < today - pd.Timedelta(days=14))]
+        win["cons_share"] = win.series.map(ns.groupby("series").consensus.apply(lambda x: x.notna().mean()))
+    except Exception as ex:   # noqa: BLE001
+        log.warning("consensus share: %s", ex)
+        win["cons_share"] = np.nan
     # a future row without "previous" (Nasdaq lists it before it fills it): the last actual
     last_act = e[e.actual.notna()].sort_values("date").groupby("series").actual.last()
     miss = win.actual.isna() & win.previous.isna()
@@ -329,7 +346,9 @@ def build_board(today: pd.Timestamp | None = None) -> tuple[pd.DataFrame, pd.Dat
             continue
         unit = _fmt(r.scale)
         if not r.released and not np.isfinite(r.estimate):
-            notes.append("עוד אין צפי (הצפי מתפרסם בדרך כלל כשבוע לפני ההודעה). " + _effect_text(r.series, eff))
+            why = ("במקורות החינמיים כמעט אף פעם אין צפי להודעה הזו. " if r.cons_share < 0.3 else
+                   "עוד אין צפי (הוא מתפרסם בשבוע של ההודעה). ")
+            notes.append(why + _effect_text(r.series, eff))
         elif not r.released:
             notes.append(f"השוק כבר מתמחר את הצפי. אם הנתון יצא גבוה מהצפי ב-{unit} (הפתעה רגילה): "
                          + _effect_text(r.series, eff) + ". אם יצא נמוך מהצפי, הכיוון הפוך.")
@@ -351,7 +370,7 @@ def build_board(today: pd.Timestamp | None = None) -> tuple[pd.DataFrame, pd.Dat
     win["date_source"] = win.source.astype("string").str.replace(r"^(nasdaq|eodhd).*$", "calendar", regex=True)
     cols = ["date_et", "series", "name_he", "period", "importance", "estimate", "previous", "actual",
             "surprise", "surprise_z", "scale", "expected_change", "released", "reaction_day", "spy_move", "note_he",
-            "date_source", "date_hit"]
+            "date_source", "date_hit", "cons_share"]
     board = win.sort_values("date_et")[cols].reset_index(drop=True)
     return board, eff
 

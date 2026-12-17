@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import html
 import logging
+import re
 
 import numpy as np
 import pandas as pd
@@ -643,6 +644,8 @@ def _ev_line(g: pd.DataFrame, eff: pd.DataFrame) -> str:
         cv = f'צפי <b>{_n(r.estimate)}</b> · קודם {_n(r.previous)}'
     else:
         cv = f'קודם {_n(r.previous)}' + (" · משוער" if est else "")
+        if not est and r.cons_share < 0.3:
+            cv += " · אין צפי"
     return (f'<button class="ev {imp} {est}" data-g="{_gid(r.date_et)}" title="{esc(name_he(key))}">'
             f'<span class="tm">{il:%H:%M}</span> {esc(_short(key))}{more}<span class="cv">{cv}</span></button>')
 
@@ -709,7 +712,9 @@ def _detail(g: pd.DataFrame, eff: pd.DataFrame, summary: pd.DataFrame, today) ->
         i = card.find('</div>', card.find('class="big"'))          # keep the scenarios, drop the repeated header
         body.append('<div>' + card[card.find('</div>', i + 6) + 6:] if i > 0 else card)
     else:
-        body.append(f'<div class="story">עוד אין צפי. {esc(_effect_text(key, eff))}.</div>')
+        why = ("במקורות החינמיים כמעט אף פעם אין צפי להודעה הזו (בעבר: ב-" + f"{r.cons_share:.0%}" + " מהפעמים)."
+               if r.cons_share < 0.3 else "הצפי עוד לא פורסם. הוא מגיע בשבוע של ההודעה (ראו ההערות למטה).")
+        body.append(f'<div class="story">{why} {esc(_effect_text(key, eff))}.</div>')
     if len(g) > 1:
         body.append('<details><summary>כל הנתונים שיוצאים באותה שעה (' + str(len(g)) + ')</summary><table class="rows">'
                     '<tr><th>נתון</th><th>צפי</th><th>קודם</th><th>יצא</th></tr>' + "".join(
@@ -751,7 +756,7 @@ def _special_days(start: pd.Timestamp, end: pd.Timestamp) -> dict[pd.Timestamp, 
 
 
 def _month(year: int, month: int, groups_by_day: dict, earn: pd.DataFrame, special: dict,
-           eff: pd.DataFrame, today: pd.Timestamp) -> str:
+           eff: pd.DataFrame, today: pd.Timestamp, others: dict | None = None) -> str:
     first = pd.Timestamp(year, month, 1)
     start = first - pd.Timedelta(days=(first.weekday() + 1) % 7)          # back to Sunday
     last = first + pd.offsets.MonthEnd(0)
@@ -764,6 +769,7 @@ def _month(year: int, month: int, groups_by_day: dict, earn: pd.DataFrame, speci
     cells = []
     for d in pd.date_range(start, end):
         evs = groups_by_day.get(d, [])
+        oth = (others or {}).get(d, [])
         er = earn[earn.ny.dt.normalize() == d] if len(earn) else earn
         sp = special.get(d, [])
         cls = ["day"]
@@ -779,14 +785,16 @@ def _month(year: int, month: int, groups_by_day: dict, earn: pd.DataFrame, speci
             cls.append("past")
         if any(k == "closed" for k, _ in sp) and d.weekday() < 5:
             cls.append("closed")
-        if evs or len(er) or sp:
+        if evs or len(er) or sp or oth:
             cls.append("has")
         c = [f'<div class="{" ".join(cls)}"><div class="num"><span>{d.day}</span>'
              f'<span class="sub">{WEEK_HE[(d.weekday() + 1) % 7]}{" · היום" if d == today else ""}</span></div>']
         for k, txt in sp:
             c.append(f'<span class="tag {k}">{esc(txt)}</span>')
         if d.month == month:
-            c += [_ev_line(g, eff) for g in evs]
+            items = [(g.date_et.iloc[0], _ev_line(g, eff)) for g in evs]
+            items += [(og.ny.iloc[0], _other_chip(gid, og)) for gid, og in oth]
+            c += [x for _, x in sorted(items, key=lambda kv: kv[0])]
             for x in er.itertuples():
                 c.append(f'<span class="er" title="{esc(str(x.name))}: דוח רבעוני, {x.when_he} '
                          f'({x.il:%H:%M} שעון ישראל)">📊 {esc(x.ticker)} · {x.when_he}</span>')
@@ -794,6 +802,72 @@ def _month(year: int, month: int, groups_by_day: dict, earn: pd.DataFrame, speci
         cells.append("".join(c))
     h.append("".join(cells) + "</div>")
     return "".join(h)
+
+
+OTHER_ICON = {"speech": "🎤", "testimony": "🏛️", "minutes": "📝", "beige": "📘", "auction": "💵"}
+
+
+def _other_groups(oth: pd.DataFrame) -> dict[pd.Timestamp, list[tuple[str, pd.DataFrame]]]:
+    """Per Israel day: chips of speeches / testimony / minutes / auctions.
+    The Fed chair gets its own chip; the other speakers of a day share one,
+    and so do the auctions of a day (minimal at first sight)."""
+    out: dict[pd.Timestamp, list[tuple[str, pd.DataFrame]]] = {}
+    if oth is None or oth.empty:
+        return out
+    o = oth.copy()
+    o["il"] = [_il(t) for t in o.ny]
+    o["day"] = o.il.dt.normalize()
+    o["grp"] = np.where(o.kind.isin(["speech", "testimony"]) & o.role.ne("chair"), "fed_talk",
+                        np.where(o.kind.isin(["speech", "testimony"]), "chair_" + o.index.astype(str), o.kind))
+    for (day, grp), g in o.groupby(["day", "grp"], sort=False):
+        out.setdefault(day, []).append((f"o{day:%Y%m%d}{grp}", g.sort_values("il")))
+    for day in out:
+        out[day].sort(key=lambda x: x[1].il.iloc[0])
+    return out
+
+
+def _other_chip(gid: str, g: pd.DataFrame) -> str:
+    from .econ_others import label_he
+    r = g.iloc[0]
+    imp = "medium" if (g.importance == "medium").any() else "low"
+    est = "est" if (g.src == "projected").all() else ""
+    if r.kind in ("speech", "testimony") and r.role != "chair":
+        txt = "נאומי פד" if len(g) > 1 else label_he(r).split(":")[0] + ": " + r.who.split()[-1]
+        more = f' <span class="more">({len(g)})</span>' if len(g) > 1 else ""
+    elif r.kind == "auction":
+        txt = "מכרז " + ", ".join(re.match(r"(\d+)", t).group(1) for t in g.tenor) + " שנים"
+        more = ""
+    else:
+        txt, more = label_he(r), ""
+    sub = " · משוער" if est else ""
+    return (f'<button class="ev {imp} {est}" data-g="{gid}"><span class="tm">{r.il:%H:%M}</span> '
+            f'{OTHER_ICON.get(r.kind, "")} {esc(txt)}{more}<span class="cv">{sub.strip(" ·")}</span></button>')
+
+
+def _other_detail(gid: str, g: pd.DataFrame) -> str:
+    from .econ_others import ABOUT_HE, EFFECT_HE, label_he
+    r0 = g.iloc[0]
+    h = [f'<div class="card"><p class="title">{OTHER_ICON.get(r0.kind, "")} '
+         f'{esc("נאומים של אנשי הפד" if len(g) > 1 and r0.kind in ("speech", "testimony") else label_he(r0))}</p>'
+         f'<div class="about">{esc(ABOUT_HE[r0.kind])}</div><table class="hist"><tr><th>שעה (ישראל)</th><th>מה</th><th>פרטים</th></tr>']
+    for r in g.itertuples():
+        det = []
+        if r.kind == "auction":
+            if np.isfinite(r.actual):
+                det.append(f'תשואה במכרז <b>{_n(r.actual, "%")}</b> (הקודם {_n(r.previous, "%")})')
+            elif np.isfinite(r.previous):
+                det.append(f'במכרז הקודם: {_n(r.previous, "%")}')
+        if r.topic:
+            det.append(esc(r.topic))
+        if r.where:
+            det.append(f'<span class="sub">{esc(r.where)}</span>')
+        if r.src == "projected":
+            det.append('<span class="sub">תאריך משוער' + (f' (פגע בעבר ב-{r.date_hit:.0%})' if np.isfinite(r.date_hit) else "")
+                       + '</span>')
+        h.append(f'<tr><td class="n">{r.il:%d/%m %H:%M}</td><td>{esc(label_he(r))}</td><td>{"<br>".join(det)}</td></tr>')
+    eff = EFFECT_HE["chair"] if (g.role == "chair").any() else EFFECT_HE["auction" if r0.kind == "auction" else "other"]
+    h.append(f'</table><div class="about"><b>איך השוק הגיב בעבר:</b> {esc(eff)}</div></div>')
+    return f'<template id="g{gid}">{"".join(h)}</template>'
 
 
 def _week_strip(board: pd.DataFrame, eff: pd.DataFrame, today: pd.Timestamp) -> str:
@@ -809,7 +883,8 @@ def _week_strip(board: pd.DataFrame, eff: pd.DataFrame, today: pd.Timestamp) -> 
         r = g[g.series == key].iloc[0]
         il = _il(r.date_et)
         rel = {0: "היום", 1: "מחר"}.get((r.date_et.normalize() - today).days, f"יום {DAY_HE[il.weekday()]}")
-        v = f'צפי <b>{_n(r.estimate)}</b> · קודם {_n(r.previous)}' if np.isfinite(r.estimate) else f'קודם {_n(r.previous)} · עוד אין צפי'
+        v = (f'צפי <b>{_n(r.estimate)}</b> · קודם {_n(r.previous)}' if np.isfinite(r.estimate) else
+             f'קודם {_n(r.previous)} · ' + ("אין צפי במקורות החינמיים" if r.cons_share < 0.3 else "הצפי עוד לא פורסם"))
         h.append(f'<button class="sc {_group_imp(g)}" data-g="{_gid(r.date_et)}"><div class="d">{rel} {il:%d/%m}, '
                  f'{il:%H:%M} שעון ישראל</div><div class="t">{esc(name_he(key))}</div><div class="v">{v}</div></button>')
     h.append('</div>')
@@ -870,6 +945,13 @@ def render_page(board: pd.DataFrame, scores: pd.DataFrame, today: pd.Timestamp,
         by_day.setdefault(_il(g.date_et.iloc[0]).normalize(), []).append(g)
     earn = top_earnings(m1, end)
     special = _special_days(m1, end)
+    try:
+        from .econ_others import events as other_events
+        oth = other_events(m1 - pd.Timedelta(days=7), end, today)
+    except Exception as e:   # noqa: BLE001
+        log.warning("speeches / auctions: %s", e)
+        oth = pd.DataFrame()
+    others = _other_groups(oth)
 
     out = [f'<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">'
            f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>מאקרו: לוח ההודעות</title>'
@@ -881,6 +963,7 @@ def render_page(board: pd.DataFrame, scores: pd.DataFrame, today: pd.Timestamp,
            '<span><i style="background:var(--warn)"></i>חשובה</span>'
            '<span><i style="background:var(--mid);border:1px solid var(--line)"></i>השפעה קטנה</span>'
            '<span>מסגרת מקווקוות = תאריך משוער</span><span>📊 = דוח של חברה ענקית</span>'
+           '<span>🎤 נאום · 🏛️ עדות · 📝 פרוטוקול · 💵 מכרז אג"ח</span>'
            '<span>לחיצה על הודעה = כל הפרטים</span></div>']
 
     out.append('<h2>השבוע הקרוב: ההודעות החשובות</h2>')
@@ -889,8 +972,8 @@ def render_page(board: pd.DataFrame, scores: pd.DataFrame, today: pd.Timestamp,
     out.append('<h2>הלוח החודשי</h2><p class="lead">בכל יום: ההודעות (שעה, שם, צפי וקודם; אחרי הפרסום: מה יצא, '
                'ואם זה "מחמיר" או "טוב" מהצפי), ימים מיוחדים בבורסה, ודוחות של '
                f'{TOP_COMPANIES} החברות הגדולות.</p>')
-    out.append(_month(m1.year, m1.month, by_day, earn, special, eff, today))
-    out.append(_month(m2.year, m2.month, by_day, earn, special, eff, today))
+    out.append(_month(m1.year, m1.month, by_day, earn, special, eff, today, others))
+    out.append(_month(m2.year, m2.month, by_day, earn, special, eff, today, others))
 
     out.append('<h2>רגישות לפי ענף: ההודעות של החודש הקרוב</h2>')
     out.append(_sector_month(board, eff, today))
@@ -931,7 +1014,13 @@ def render_page(board: pd.DataFrame, scores: pd.DataFrame, today: pd.Timestamp,
     out.append('<details><summary>הערות כנות (מה חשוב לדעת)</summary><ul>'
                '<li>השוק מתמחר את הצפי לפני ההודעה. ההפתעה נכנסת למחיר ביום ההודעה עצמו, ואחר כך בדרך כלל לא ממשיכה.</li>'
                '<li>"הפתעה רגילה" = הגודל הרגיל של ההפרש בין הנתון לצפי באותה הודעה. החשיבות (הצבע) נקבעה לפי הבדיקה על העבר.</li>'
-               '<li>הצפי הוא סקר של כלכלנים (Nasdaq, Forex Factory), ומופיע בדרך כלל רק כשבוע-שבועיים לפני ההודעה. אין צפי "רשמי".</li>'
+               '<li>הצפי הוא סקר של כלכלנים (Nasdaq, Forex Factory). <b>הוא נאסף רק בשבוע שלפני ההודעה</b>, ולכן אין צפי לשבועות רחוקים בשום מקור. '
+               'Forex Factory מפרסם ביום ראשון את הצפי לכל השבוע, ו-Nasdaq מוסיף צפי כמה ימים לפני כל הודעה; הריצה היומית מעדכנת. '
+               'לחלק מההודעות (מדדי הפד האזוריים, נתונים שנתיים) כמעט אף פעם אין צפי במקורות החינמיים. '
+               'הצפי לממוצע 4 השבועות של תביעות האבטלה מחושב מהצפי לתביעות ו-3 השבועות האחרונים. אין צפי "רשמי".</li>'
+               '<li>נאומים, עדויות ופרוטוקול: מלוח הפד (חברי המועצה, כשבוע קדימה) ומ-Nasdaq (נשיאי הסניפים, כמה ימים קדימה). '
+               'בבדיקה על העבר רק נאום או עדות של יו"ר הפד הזיזו את השוק יותר מיום רגיל. מכרזי אג"ח (בלי שטרות קצרים): מ-Nasdaq, '
+               'ומעבר לשבועיים משוערים.</li>'
                '<li>מקורות התאריכים: לוחות Nasdaq ו-Yahoo (כשבועיים-שלושה קדימה), הלוח הרשמי ב-FRED (רק עד סוף השנה הנוכחית), '
                'ולוח הפגישות של הפד. מה שעוד חסר מסומן <b>משוער</b>, לפי הדפוס של השנה האחרונה'
                + (f' (כרגע {n_proj} הודעות)' if n_proj else "") + '. ISM ושאר הסקרים הפרטיים אינם ב-FRED.</li>'
@@ -940,6 +1029,7 @@ def render_page(board: pd.DataFrame, scores: pd.DataFrame, today: pd.Timestamp,
                '<li>הרגישות היא של הסקטור. כל מניה יכולה להגיב אחרת. העמוד הוא מידע בלבד: הבדיקות על העבר לא מצאו יתרון למסחר לפיו.</li>'
                f'<li>מחירי השוק עד {last_px:%d/%m/%Y}.</li></ul></details>')
     out += [_detail(g, eff, summary, today) for g in groups]
+    out += [_other_detail(gid, og) for day in others.values() for gid, og in day]
     out.append('<dialog id="dlg"><button class="x-btn" aria-label="סגירה">×</button><div class="body"></div></dialog>')
     out.append(f'<script>{CAL_JS}</script></main></body></html>')
     return "".join(out)

@@ -18,7 +18,8 @@ equals EODHD's. `build` writes `econ_events` in the EODHD schema: EODHD rows
 while they exist, Nasdaq / Forex Factory rows for anything newer, so the
 study, board and page keep working after the cancel.
 
-`python -m scanner econ [nasdaq|ff|yahoo|fred|fomc|map|compare|build|all]`
+`python -m scanner econ [nasdaq|ff|yahoo|fred|fed|fomc|map|compare|build|all]`
+(`fed` = the Fed's calendar of speeches / minutes: `econ_others.py`)
 (`fred` / `fomc` / the projected dates: `econ_schedule.py`)
 """
 from __future__ import annotations
@@ -412,6 +413,9 @@ def run(action: str | None = "all") -> None:
     if action in ("fred", "all"):
         from . import econ_schedule
         econ_schedule.run("fred")
+    if action in ("fed", "all"):
+        from . import econ_others
+        econ_others.run()
     if action in ("fomc",):
         from . import econ_schedule
         econ_schedule.run("fomc")

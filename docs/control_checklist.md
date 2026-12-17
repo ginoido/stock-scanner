@@ -885,3 +885,35 @@ this list in the same session whenever such a choice is made.
       lost S&P Global Services / Composite PMI results (2026-12-16).
     - Board: two rows for one release -> the one with a result, then with
       a consensus.
+
+51. **FED SPEECHES, MINUTES, AUCTIONS + CONSENSUS COVERAGE (2026-12-17,
+    user: "add Fed speeches and bond auctions; how do we get a consensus
+    for every release of the coming week?").** `econ_others.py`,
+    `macro_board` (`cons_share`, claims 4-week average).
+    - Sources: the Fed's calendar JSON (Board members' speeches /
+      testimony with topic, FOMC minutes, Beige Book; ~1 week ahead) and
+      Nasdaq rows (regional presidents' speeches; coupon auctions with the
+      auction yield; ~2 weeks). Same day + same surname -> the Fed row
+      wins. Bills left out. Auctions beyond Nasdaq projected per tenor
+      (hit rate 67-83%).
+    - Importance measured on days WITHOUT an important release, 2019-2026,
+      mean |move| vs quiet days: chair speech / testimony (Fed calendar,
+      n=18) S&P 500 x1.30, 2y x1.74, 10y x1.26; Nasdaq "chair" n=48: 2y
+      x1.49, S&P x1.01 -> "medium". Other speakers (n=199) x0.94-1.00,
+      minutes (n=23) S&P x1.08 / 2y x0.72, Beige Book (n=6) < 1, coupon
+      auctions x0.6-1.1 (30y: n=7) -> "low". Small samples; re-measure.
+    - Consensus: surveys are collected only in the week before a release;
+      no source has them weeks ahead (EODHD's own snapshot of 2026-12-16
+      had 10 of 62 this week, 3 of 69 next week, 0 later). Forex Factory's
+      week file covers the whole week from Sunday (2026-12-16: 4/4 high,
+      2/3 medium, 17/24 low); Nasdaq adds a consensus a few days before.
+      Coming week on 2026-12-17: 7 of 19 important with consensus, 7 "not
+      yet", 5 "never in the free sources" (`cons_share` < 30% of the
+      series' releases 2023-2026 in the Nasdaq rows: Kansas / Richmond /
+      Dallas Fed surveys, yoy variants, export prices yoy...). EODHD had a
+      consensus for these (until the cancel); only a paid source keeps them.
+    - Claims 4-week average consensus = (3 latest weekly actuals + claims
+      consensus) / 4 (exact arithmetic, no survey exists).
+    - To have the week's consensus every week: run `econ` + `macro-board` on
+      Sunday evening / Monday (stage 8: a light scheduled refresh).
+
