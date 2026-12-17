@@ -64,6 +64,12 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
   fixed, or written down here ("Open issues") with what would fix it.
   Before ending a session, check every problem mentioned is in one state.
 - Do not start a new stage before the user agrees. Explain the plan first.
+- **Before building anything, restate in one sentence what the USER asked and
+  how the build answers it** (2026-12-17: the user asked about market-moving
+  statements by influential people / the government; Claude built and tested
+  themes in SEC company filings instead, its own idea, without saying clearly
+  that this was a different thing). Claude's own ideas are labelled as such and
+  never presented as answering the user's request.
 - No automatic scheduled runs yet: `daily` is run by hand; scheduling is
   stage 8.
 - **One summary only (2026-12-03; one file since 2026-12-13):** the summary
