@@ -303,6 +303,14 @@ def cmd_sec_themes(args):
     sec_themes.run(args.action)
 
 
+def cmd_news_speakers(args):
+    """Page 4: statements by influential people / institutions in the news
+    titles (2021+): reaction on day 0 and whether the move goes on, and the
+    cheap / fair stocks of the same industry. news-speakers [extract|test|all]."""
+    from . import news_speakers
+    news_speakers.run(args.action)
+
+
 def cmd_freshness(args):
     """When was each company's last report, when is the next due, which are
     late (company late, or filed at SEC and not in our numbers); and how
@@ -482,7 +490,7 @@ STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-
          "insider", "13f", "trials", "yahoo", "eodhd-interim", "yahoo-statements", "yahoo-interim", "fundamentals", "listed-investments", "analyze",
          "check-eodhd", "check-yahoo", "freshness", "journal"]
 COMMANDS = {
-    "value-page": cmd_value_page, "journal": cmd_journal, "econ": cmd_econ, "events": cmd_events, "sec-themes": cmd_sec_themes, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
+    "value-page": cmd_value_page, "journal": cmd_journal, "econ": cmd_econ, "events": cmd_events, "sec-themes": cmd_sec_themes, "news-speakers": cmd_news_speakers, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,

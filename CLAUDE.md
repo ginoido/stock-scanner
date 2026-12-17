@@ -105,7 +105,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (148 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (149 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -449,6 +449,12 @@ python -m pytest -q
      -> information only. The theme's INDUSTRY (top-lift SIC codes of the
      writers, point in time; `test-industry`) does not beat it either (episode
      starts 51.8 / 51.3%, not rising 51.0 / 52.3%). Not yet in `daily` / the page.
+   - **STATEMENTS BY INFLUENTIAL PEOPLE 2026-12-17** (the user's actual request for
+     page 4; `news_speakers.py`, `news-speakers extract|test`, checklist item 53):
+     22 speakers in EODHD titles 2021-2026 -> no continuation after day 0 (49-50%
+     same direction), Pentagon a weak hint (+0.8% days 1-5, t < 2); cheap / fair
+     peers of the discussed industry beat the median LESS than all cheap / fair
+     (51-54% vs 56-57%). Daily sources checked (`docs/news_sources_he.md`).
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).

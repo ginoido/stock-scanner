@@ -941,3 +941,18 @@ this list in the same session whenever such a choice is made.
       SIC codes are coarse (3674 = every chip maker).
     - Re-test idea: beneficiaries chosen by Claude instead of "who writes" (but
       Claude knows what happened later: hindsight risk in any past test).
+
+53. **Statements by influential people / institutions (2026-12-17, `news_speakers.py`,
+    `news-speakers extract|test`).**
+    - 22 speakers (`SPEAKERS`: Trump, Biden, White House, Pentagon, Commerce,
+      Treasury, Energy, HHS, Musk, Huang, Altman, ... Buffett, Burry) by TITLE regex
+      in EODHD articles 2021-2026 tagged with 1-5 universe stocks; event = first
+      article per (speaker, stock) in 30 days; day 0 = first trading day (after
+      16:00 NY -> next); abnormal = stock - SPY; continuation = sign(day 0) x days
+      1-5 / 6-20 / 21-60; baseline = 60k random ordinary articles.
+    - Result: no continuation (same direction 49-50%, t within +/-1.6), also for
+      day-0 moves >= 5%; Pentagon days 1-5 +0.8% / 54-56% in both periods, t 1.6-1.9
+      (hint only, 22 speakers tested -> multiple testing). Cheap / fair peers of the
+      same sub-industry (bt_returns, month of the event): 51.0-54.2% beat the median
+      (6 / 12 m) vs 55.6-57.1% for all cheap / fair that month -> worse.
+    - Bug fixed before the result: duplicate index after explode counted events 2x+.

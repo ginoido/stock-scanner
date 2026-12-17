@@ -37,6 +37,7 @@
 | `news history\|daily\|fedreg\|contracts` | איסוף כתבות, מסמכים רשמיים וחוזים |
 | `news-gdelt` | כותרות GDELT |
 | `news-contracts match\|study` | התאמה של חוזים לחברות, ומחקר |
+| `news-speakers extract\|test` | אמירות של אנשים ומוסדות חשובים בכותרות (2021+): תנועה ביום 0, האם ממשיכה, והמניות הזולות או ההוגנות באותו ענף. טבלאות `news_speaker_articles`, `news_speaker_events` |
 | `sec-themes fetch\|build\|test` | נושאים בדוחות של החברות (חיפוש בטקסט המלא של SEC, חינם): כמה חברות כותבות על כל נושא בכל חודש, נושאים עולים, בדיקה על העבר. טבלאות `sec_theme_hits`, `sec_theme_counts`, `sec_theme_monthly` |
 | `news-themes build\|study` | סקטורים חמים, נושאים, ציון, העמוד, ומחקר |
 | `news-claude test\|on\|off\|daily` | קריאה של Claude (**בתשלום**; כרגע כבויה) |
