@@ -97,3 +97,5 @@
 `docs/technical_research_he.md` = עמוד 2 (טכני): מחקר, ממצאים והצעות ראשוניות לפי טווחי זמן (16 בדצמבר 2026).
 
 `econ [nasdaq|nasdaq-history|ff|yahoo|fred|fomc|map|compare|build|all]` = לוח ההודעות הכלכליות בלי EODHD (עמוד 3): Nasdaq (צפי, מ-2019), Forex Factory (צפי לשבוע), Yahoo (תאריכים), FRED (תאריכים רשמיים, `econ_schedule.py`, טבלה `econ_fred_dates`, מיפוי `config/econ_fred_map.csv`), הפד (`fomc`, קובץ `config/fomc_dates.csv`; `fed` = לוח הפד: נאומים, עדויות, פרוטוקול, טבלה `econ_fed_calendar`, `econ_others.py`, כולל מכרזי אג"ח מ-Nasdaq), ותאריכים משוערים לפי הדפוס של כל הודעה. טבלאות `econ_nasdaq`, `econ_ff`, `econ_yahoo`, המשולבת `econ_events` (עמודות `source`, `date_hit`); מיפוי שמות `config/econ_name_map.csv`; בקרה `data/raw/checks/econ_consensus_vs_eodhd.json`. רץ ב-`daily`.
+
+- `docs/news_sources_he.md`: עמוד 4, סקר מקורות חדשות והצעה לסיווג ולסדר בנייה (17 בדצמבר 2026).

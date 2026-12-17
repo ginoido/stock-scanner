@@ -22,7 +22,7 @@ price per horizon; click opens the full analysis) — plus a CONTROL page
 stage numbers (technical = page 2 = stage 4). Layered filters: quant screen
 -> Claude deep read -> timing -> combined score per horizon -> live tracking.
 DESIGN RULE for every page (user 2026-12-17): at first sight everything is clear and MINIMAL; details open only on a click; the final design of all pages is done together at the end. Rewrite page by page. Value page CLOSED 2026-12-16 (only paid January items
-left); next = page 2, technical, when the user defines it. Ideas for the final weighting: `docs/main_page_ideas_he.md`. Old
+left); macro page (3) closed 2026-12-17. CONTROL page = BUILT, NOT closed (no results before 2026-12-16 + 1 year; will cover pages 2 / 5; defined with the user after the main page). Page 2 waits for the user; page 4 (news) STARTED 2026-12-17 with a survey of news sources (`docs/news_sources_he.md`). Ideas for the final weighting: `docs/main_page_ideas_he.md`. Old
 plan / walkthrough / page logic / map: `docs/archive/` (2026-12-07..15).
 **Control checklist** (every judgment call to verify in the control step):
 `docs/control_checklist.md` — add to it whenever such a choice is made.
