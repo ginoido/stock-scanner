@@ -1,4 +1,4 @@
-# Handoff: how to start a session (updated 2026-12-16)
+# Handoff: how to start a session (updated 2026-12-17)
 
 This file holds ONLY how to start and where things are. **The one summary
 of where we stand and what is open is `docs/open_items_he.md`** (Hebrew;
@@ -30,6 +30,7 @@ python -m scanner analyze                  # "Valued ~2500 of 3080" + decisions 
 ```
 - Long jobs detached: `setsid nohup python -m scanner <cmd> > x.log 2>&1 &`.
 - After any data change: `python -m scanner push`.
+- FRED key in the env (`SCANNER_FRED_API_KEY`, query param `api_key`, saved 2026-12-17; never print or log it).
 - EODHD key is in the env (`SCANNER_EODHD_API_KEY`); `scanner/sources/eodhd.py`
   masks the token in every error; limiter 800 calls/min.
 
