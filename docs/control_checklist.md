@@ -932,5 +932,12 @@ this list in the same session whenever such a choice is made.
       47.5 / 48.5% (worse); without hindsight themes the same; only press
       releases (EX-99): 51.5 / 52.7 vs 49.2 / 50.2, per theme 46.8 / 47.3;
       first-time writers 50.1 / 50.4. -> NO edge; information only (page 4).
+    - Industry test (user: a theme influential people talk about gets hot;
+      `sec-themes test-industry`, table `sec_theme_industry_test`): the theme's
+      industry = up to 2 SIC codes with the highest lift of writers in the 12
+      months before (>= 3 writers, >= 5 companies, lift >= 3; point in time).
+      Episode starts (73): industry beat the median 51.8 / 51.3% (6 / 12 m),
+      without hindsight themes 53.6 / 51.6%; not rising 51.0 / 52.3%. NO edge.
+      SIC codes are coarse (3674 = every chip maker).
     - Re-test idea: beneficiaries chosen by Claude instead of "who writes" (but
       Claude knows what happened later: hindsight risk in any past test).

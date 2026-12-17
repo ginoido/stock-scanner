@@ -24,3 +24,10 @@ def test_build_marks_rising(monkeypatch):
     r = d.loc["2016-03"]
     assert r.cos_3m == 14 and r.cos_3m_prev == 2     # 12 new + the 2 old
     assert r.rising and r.new_3m == 12
+
+
+def test_theme_industries_by_lift():
+    u = pd.DataFrame({"cik": range(40), "sic": [3674] * 10 + [6021] * 30})
+    writers = {0, 1, 2, 3, 30}            # 4 of 10 chip makers, 1 of 30 banks
+    assert sec_themes.theme_industries(writers, u) == [3674]
+    assert sec_themes.theme_industries({0, 1}, u) == []   # too few writers

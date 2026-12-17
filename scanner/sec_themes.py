@@ -263,3 +263,100 @@ def run(action: str | None) -> None:
         build()
     if action in ("test", "all"):
         test()
+        test_industry()
+    if action == "test-industry":
+        test_industry()
+
+
+# --- The theme's INDUSTRY (user 2026-12-17: "if people who know talk about a
+# theme, the theme gets hot"; the question is not whether the writers rise,
+# but whether the theme's industry does). Point in time: the industry is the
+# SIC code where, in the 12 months up to the month, the share of companies
+# writing about the theme is highest (lift vs all companies), no hindsight.
+IND_MIN_WRITERS = 3     # at least 3 companies of the industry wrote about it
+IND_MIN_SIZE = 5        # an industry of at least 5 companies
+IND_MIN_LIFT = 3.0      # writing about it at least 3x the usual share
+IND_TOP = 2             # the 2 industries with the highest lift
+EPISODE_GAP = 6         # an episode starts when not rising in the 6 months before
+
+
+def _sic() -> pd.Series:
+    p = pd.concat([store.load_table("sec_profiles_bt")[["cik", "sic"]],
+                   store.load_table("sec_profiles")[["cik", "sic"]]])
+    p = p.dropna().drop_duplicates("cik", keep="last")
+    return pd.to_numeric(p.set_index("cik")["sic"], errors="coerce").dropna().astype(int)
+
+
+def theme_industries(writers: set[int], universe: pd.DataFrame) -> list[int]:
+    """The SIC codes most tied to a theme (by lift), from the writers of the
+    last 12 months among the companies of that month."""
+    u = universe.dropna(subset=["sic"])
+    w = u[u.cik.isin(writers)]
+    if len(w) < IND_MIN_WRITERS or not len(u):
+        return []
+    base = len(w) / len(u)
+    g = pd.DataFrame({"n": u.groupby("sic").size(), "k": w.groupby("sic").size()}).fillna(0)
+    g = g[(g.k >= IND_MIN_WRITERS) & (g.n >= IND_MIN_SIZE)]
+    g["lift"] = (g.k / g.n) / base
+    g = g[g.lift >= IND_MIN_LIFT].sort_values(["lift", "k"], ascending=False)
+    return [int(x) for x in g.index[:IND_TOP]]
+
+
+def test_industry() -> dict:
+    """On the past: after a theme starts rising in filings, does ITS INDUSTRY
+    beat the month's median stock over 6 / 12 months, more than the theme's
+    industry in months it is not rising?"""
+    hits = store.load_table("sec_theme_hits")
+    hits["m"] = pd.PeriodIndex(hits["month"], freq="M")
+    mon = store.load_table("sec_theme_monthly")
+    mon["m"] = pd.PeriodIndex(mon["month"], freq="M")
+    ret = store.load_table("bt_returns")[["as_of", "cik", "vs_median_6m", "vs_median_12m"]]
+    ret["m"] = pd.PeriodIndex(ret["as_of"], freq="M")
+    ret = ret[ret.m >= pd.Period(TEST_FROM, "M")]
+    ret["sic"] = ret.cik.map(_sic())
+    by_m = dict(tuple(ret.groupby("m")))
+    mon = mon.sort_values(["theme", "m"])
+    mon["prev_rising"] = (mon.groupby("theme").rising
+                          .transform(lambda s: s.shift(1).rolling(EPISODE_GAP, min_periods=1).max())
+                          .fillna(0).astype(bool))
+    mon["start"] = mon.rising & ~mon.prev_rising
+    rows = []
+    cand = mon[(mon.m >= pd.Period(TEST_FROM, "M")) & (mon.cos_3m >= MIN_COS) & ~mon.capped]
+    th_hits = dict(tuple(hits.groupby("theme")))
+    for r in cand.itertuples():
+        u = by_m.get(r.m)
+        if u is None:
+            continue
+        h = th_hits[r.theme]
+        writers = set(h.cik[(h.m <= r.m) & (h.m > r.m - 12)])
+        sics = theme_industries(writers, u)
+        if not sics:
+            continue
+        s = u[u.sic.isin(sics)]
+        rows.append({"theme": r.theme, "m": r.m, "rising": r.rising, "start": r.start,
+                     "sics": ",".join(map(str, sics)), "n": len(s),
+                     "beat6": (s.vs_median_6m.dropna() > 0).mean(),
+                     "beat12": (s.vs_median_12m.dropna() > 0).mean(),
+                     "med6": s.vs_median_6m.median(), "med12": s.vs_median_12m.median()})
+    p = pd.DataFrame(rows)
+    p["period"] = np.where(p.m < pd.Period("2021-01", "M"), "2017-2020", "2021-2026")
+    store.save_table(p.assign(m=p.m.astype(str)), "sec_theme_industry_test")
+
+    def summary(x: pd.DataFrame) -> dict:
+        return {"theme_months": int(len(x)), "themes": int(x.theme.nunique()),
+                "beat_6m": round(float(x.beat6.mean()) * 100, 1) if len(x) else None,
+                "beat_12m": round(float(x.beat12.mean()) * 100, 1) if x.beat12.notna().any() else None,
+                "median_vs_median_12m": round(float(x.med12.median()) * 100, 1) if x.med12.notna().any() else None}
+
+    res: dict = {}
+    for name, sub in [("all", p), ("without_hindsight", p[~p.theme.isin(HINDSIGHT)])]:
+        res[name] = {}
+        for per in ["2017-2020", "2021-2026", "all"]:
+            s = sub if per == "all" else sub[sub.period == per]
+            res[name][per] = {"episode_start": summary(s[s.start]), "rising": summary(s[s.rising]),
+                              "not_rising": summary(s[~s.rising])}
+    res["starts"] = (p[p.start].assign(m=lambda d: d.m.astype(str))
+                     [["theme", "m", "sics", "n", "beat12"]].to_dict("records"))
+    store.raw_path("checks", "sec_themes_industry_test.json").write_text(
+        json.dumps(res, ensure_ascii=False, indent=1, default=str))
+    return res
