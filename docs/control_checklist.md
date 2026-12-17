@@ -917,3 +917,20 @@ this list in the same session whenever such a choice is made.
     - To have the week's consensus every week: run `econ` + `macro-board` on
       Sunday evening / Monday (stage 8: a light scheduled refresh).
 
+
+52. **Themes in SEC filings (2026-12-17, `sec_themes.py`, `sec-themes fetch|build|test`).**
+    - Source: SEC full-text search (efts.sec.gov), forms 10-K, 10-Q, 8-K, 20-F,
+      6-K incl. exhibits, monthly 2015-01.., 117 themes in `config/sec_themes.csv`
+      (hot and faded themes; the list itself was written in 2026 = some hindsight;
+      `HINDSIGHT` set = themes known to have become market stories, test run
+      also without them).
+    - Rising = companies in the last 3 months >= 2x the same 3 months a year
+      before (+5 prior each side) and >= 10 companies; months with > 3,000
+      documents are capped (company list partial) and never rising (COVID).
+    - Test 2017-2026 (bt_returns, beat the month's median, 6 / 12 m): rising
+      writers 51.0 / 51.6% vs not rising 49.3 / 50.1%; one vote per theme-month
+      47.5 / 48.5% (worse); without hindsight themes the same; only press
+      releases (EX-99): 51.5 / 52.7 vs 49.2 / 50.2, per theme 46.8 / 47.3;
+      first-time writers 50.1 / 50.4. -> NO edge; information only (page 4).
+    - Re-test idea: beneficiaries chosen by Claude instead of "who writes" (but
+      Claude knows what happened later: hindsight risk in any past test).

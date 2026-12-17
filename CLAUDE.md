@@ -99,7 +99,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (146 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (147 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -430,6 +430,14 @@ python -m pytest -q
      series that almost never have one in the free sources; claims 4-week
      average consensus computed. Weekly consensus needs a Sunday / Monday
      refresh (stage 8 schedule).
+   - **SEC FILING THEMES 2026-12-17** (page 4 rewrite, first step; `sec_themes.py`,
+     `sec-themes fetch|build|test`, checklist item 52): SEC full-text search,
+     117 themes (`config/sec_themes.csv`), monthly companies per theme 2015+,
+     rising = 3-month writers >= 2x a year before and >= 10. Detection works
+     (liquid cooling 2022-01, generative AI 2023-02, GLP-1 2023-11); writers of a
+     rising theme do NOT beat the median (51 / 52% vs 49 / 50%, per theme 47-48%;
+     same without hindsight themes, press releases only, first-time writers)
+     -> information only. Not yet in `daily` / the page.
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).
