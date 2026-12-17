@@ -295,6 +295,14 @@ def cmd_events(args):
         mark_done("events")   # the freshness control sees a manual run too
 
 
+def cmd_sec_themes(args):
+    """Page 4: themes in company filings (SEC full-text search, free):
+    companies writing about each theme per month, rising themes, test on
+    the past. sec-themes [fetch|build|test|all]."""
+    from . import sec_themes
+    sec_themes.run(args.action)
+
+
 def cmd_freshness(args):
     """When was each company's last report, when is the next due, which are
     late (company late, or filed at SEC and not in our numbers); and how
@@ -474,7 +482,7 @@ STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-
          "insider", "13f", "trials", "yahoo", "eodhd-interim", "yahoo-statements", "yahoo-interim", "fundamentals", "listed-investments", "analyze",
          "check-eodhd", "check-yahoo", "freshness", "journal"]
 COMMANDS = {
-    "value-page": cmd_value_page, "journal": cmd_journal, "econ": cmd_econ, "events": cmd_events, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
+    "value-page": cmd_value_page, "journal": cmd_journal, "econ": cmd_econ, "events": cmd_events, "sec-themes": cmd_sec_themes, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,
