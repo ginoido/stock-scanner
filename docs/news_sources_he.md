@@ -94,6 +94,24 @@
 
 כל מקור ייבדק על העבר לפני שהוא מקבל משקל, ובמשקל קטן (החלטת המשתמש).
 
+## מקורות יומיים לאמירות של אנשים ומוסדות חשובים (17 בדצמבר, בדיקה מהשרת)
+**הבקשה של המשתמש:** מקורות טובים, מהירים ומדויקים, שהמערכת תבדוק כל יום כדי לתפוס כותרות ואמירות של אנשים ומוסדות חשובים (טראמפ, הממשל, מאסק, הואנג ועוד), ולהפנות תשומת לב לשווי של המניות בסקטור שלהם ובשרשרת הספקים.
+
+| מקור | מהירות | נגיש מהשרת היום? | הערות |
+|---|---|---|---|
+| חדשות EODHD לפי מניה (Yahoo Finance, Seeking Alpha) | דקות (נבדק: כתבות מלפני פחות משעה) | ✅ כבר משולם | החיפוש לפי מילה (Trump, Musk) לא מעודכן; לפי מניה וקרן סל כן |
+| הוראות נשיאותיות (הבית הלבן, RSS) | מיד עם הפרסום | ✅ | |
+| Federal Register "לפני פרסום" | יום לפני הפרסום הרשמי | ✅ | |
+| YouTube: ערוצים (CNBC, Bloomberg, Fox Business, פודקאסטים) + כתוביות | שעות אחרי השידור | ✅ | הכתוביות ירדו ב-2 מתוך 3 סרטונים; YouTube חוסם חלק מהבקשות משרתים |
+| Google News (חיפוש כותרות לפי שם ונושא) | דקות | ❌ צריך אישור | הכי רחב: כל אתרי החדשות |
+| CNBC, MarketWatch (RSS) | דקות | ❌ צריך אישור | |
+| Truth Social (טראמפ) | מיד | ❌ צריך אישור | ייתכן שחוסם שרתים |
+| משרד המסחר, משרד האנרגיה | מיד | ❌ צריך אישור | |
+| X (מאסק ועוד) | מיד | ❌ בתשלום | כ-0.005 דולר לפוסט; החלטה נפרדת |
+
+**ההמלצה:** כל המקורות נאספים כל יום. Claude קורא את הכותרות ואת קטעי התמלול, וקובע: מי אמר, כמה זה רשמי, על איזה נושא, ואילו מניות (כולל ספקים). אחר כך המערכת מציגה את המניות הזולות או ההוגנות בשרשרת לפי עמוד השווי.
+**הערה כנה:** מערכת שרצה פעם ביום תתפוס אמירה אחרי שהמניות המרכזיות כבר הגיבו. התועלת היא בשרשרת (ספקים שעוד לא הגיבו) ובנושא שחוזר אצל כמה אנשים. את זה בודקים קודם על הכותרות שכבר יש לנו (2021-2026).
+
 ## מקורות לסקר הזה
 - [Musk / Huang, power stocks rally (StockTwits)](https://stocktwits.com/news-articles/markets/equity/be-vrt-vst-and-other-power-stocks-rally-after-jensen-huang-elon-musk-point-to-power-as-the-major-bottleneck-in-ai-buildout/cZxM3w5RBvl), [Musk on power (NBC)](https://www.nbcchicago.com/news/business/money-report/elon-musk-says-ai-could-run-into-power-capacity-issues-by-middle-of-next-year/3750482/), [Musk 15GW post (24/7 Wall St.)](https://247wallst.com/cards/xpost-01m17pydcft8z890gj36hmt3t9)
 - [Earnings-call text as data (St. Louis Fed)](https://s3.amazonaws.com/real.stlouisfed.org/wp/2024/2024-022.pdf), [ROIC.ai transcripts](https://www.roic.ai/api/docs/earnings-calls), [Business Quant](https://businessquant.com/docs/api/transcripts), [Motley Fool transcripts](https://www.fool.com/earnings-call-transcripts/page/31)
