@@ -270,12 +270,45 @@ def _ff_fill(rows: pd.DataFrame) -> pd.DataFrame:
     return rows
 
 
+def _exact_names(mp: pd.DataFrame) -> pd.DataFrame:
+    """A Nasdaq name that IS a study series' name belongs to that series only
+    (the learned map also linked "S&P Global Services PMI" to the composite and
+    flash series by coincidence of values, and the real releases were lost)."""
+    if not (store.has_table("macro_event_summary") and store.has_table("econ_nasdaq")):
+        return mp
+    names = store.load_table("econ_nasdaq", columns=["name", "pct"]).drop_duplicates()
+    summ = {x.lower(): x for x in store.load_table("macro_event_summary").series}
+    ex = names[names.name.str.lower().isin(summ)].copy()
+    if ex.empty:
+        return mp
+    ex["series"] = ex.name.str.lower().map(summ)
+    # keep an exact-name link only when the values agree with EODHD (unit factor
+    # found, >= 80% of >= 5 shared releases equal); "Housing Starts" is in
+    # millions at Nasdaq and the same-name row can be another measure
+    n = store.load_table("econ_nasdaq").dropna(subset=["actual"])
+    n["day"] = n.date.dt.normalize()
+    e = _eodhd_us().dropna(subset=["actual"])
+    e["day"] = e.date.dt.normalize()
+    keep = []
+    for i, r in ex.iterrows():
+        a = n[(n.name == r["name"]) & (n.pct == r.pct)].merge(
+            e[e.series == r.series][["day", "actual"]].rename(columns={"actual": "a_e"}), on="day")
+        best = max(((f, float(np.mean(_close(a.actual * f, a.a_e)))) for f in FACTORS), key=lambda x: x[1]) \
+            if len(a) >= 5 else (None, 0.0)
+        if best[1] >= 0.8:
+            ex.at[i, "factor"] = best[0]
+            keep.append(i)
+    ex = ex.loc[keep]
+    mp = mp[~mp.name.isin(ex.name) & ~mp.series.isin(ex.series)]
+    return pd.concat([mp, ex], ignore_index=True)
+
+
 def nasdaq_series() -> pd.DataFrame:
     """Nasdaq rows named as the study series, in EODHD units. A name shared
     by two series (CPI mom / yoy) is resolved by the previous value."""
     if not MAP_PATH.exists() or not store.has_table("econ_nasdaq"):
         return pd.DataFrame()
-    mp = pd.read_csv(MAP_PATH)
+    mp = _exact_names(pd.read_csv(MAP_PATH))
     n = store.load_table("econ_nasdaq").sort_values("fetched")
     # the latest view of every release (actual / consensus filled in later)
     n = n.drop_duplicates(["date", "name", "pct", "previous"], keep="last")

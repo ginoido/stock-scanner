@@ -283,7 +283,10 @@ def build_board(today: pd.Timestamp | None = None) -> tuple[pd.DataFrame, pd.Dat
         e["date_hit"] = np.nan
     e["type"] = e.type.str.replace("ISM Non-Manufacturing", "ISM Services", regex=False)
     e["series"] = e.type + np.where(e.comparison.notna(), " (" + e.comparison.fillna("") + ")", "")
-    e = e[e.series.isin(summary.series) & ~e.series.isin(SKIP_SERIES)].drop_duplicates(["series", "date"])
+    # two rows for the same release (EODHD without the result yet, Nasdaq with it): keep the one with a result
+    e = e[e.series.isin(summary.series) & ~e.series.isin(SKIP_SERIES)]
+    e = e.assign(_has=e.actual.notna(), _est=e.estimate.notna()).sort_values(["_has", "_est"], ascending=False)
+    e = e.drop_duplicates(["series", "date"]).drop(columns=["_has", "_est"])
     e = _scales(e)
     et = pd.to_datetime(e.date).dt.tz_localize("UTC").dt.tz_convert("America/New_York").dt.tz_localize(None)
     e["date_et"] = et

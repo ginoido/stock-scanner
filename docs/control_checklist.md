@@ -877,4 +877,11 @@ this list in the same session whenever such a choice is made.
       days with a clear sector effect (max 8 columns), each cell = the
       sector's average past move for a WORSE-than-consensus release by one
       usual surprise; "total" = sum of absolute moves.
-
+    - Nasdaq name map: a Nasdaq name equal to a study series' name wins
+      (other learned links of that name / series dropped), but only when
+      >= 80% of >= 5 shared releases equal EODHD after a unit factor
+      (`econ_calendar._exact_names`; same-name Housing Starts / CPI / New
+      Home Sales failed this test and keep the learned link). Fixed the
+      lost S&P Global Services / Composite PMI results (2026-12-16).
+    - Board: two rows for one release -> the one with a result, then with
+      a consensus.
