@@ -412,7 +412,10 @@ python -m pytest -q
      system runs every day (stage 8). History is never read by Claude.
    - Network hosts added (user OK): federalregister, defense, war.gov,
      whitehouse, gdeltproject (api + data), api.usaspending.gov,
-     www.federalreserve.gov (2026-12-17, FOMC meeting dates).
+     www.federalreserve.gov (2026-12-17, FOMC meeting dates); news.google.com,
+     feeds.content.dowjones.io (MarketWatch), www.cnbc.com, truthsocial.com,
+     www.commerce.gov (2026-12-17, statements of influential people; the last
+     three block servers with 403, use Google News instead).
    - **PAGE 3 REBUILT 2026-12-17** (user definition at the top of
      `docs/rules_macro_he.md`; checklist item 50): `econ_schedule.py` adds
      to `econ_events` the FRED official dates (only to the end of the
