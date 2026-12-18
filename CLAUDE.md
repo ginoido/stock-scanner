@@ -415,7 +415,12 @@ python -m pytest -q
      www.federalreserve.gov (2026-12-17, FOMC meeting dates); news.google.com,
      feeds.content.dowjones.io (MarketWatch), www.cnbc.com, truthsocial.com,
      www.commerce.gov (2026-12-17, statements of influential people; the last
-     three block servers with 403, use Google News instead).
+     three block servers with 403, use Google News instead);
+     2026-12-18: www.govinfo.gov, home.treasury.gov, www.energy.gov, ustr.gov,
+     trumpstruth.org + www.trumpstruth.org (Truth Social archive RSS), www.utilitydive.com,
+     www.datacenterdynamics.com, breakingdefense.com, www.defensenews.com,
+     www.fiercebiotech.com (blocks servers), www.google.com (YouTube captions work since).
+     Sources for the 3 gaps: `docs/news_sources_he.md` section "השלמה".
    - **PAGE 3 REBUILT 2026-12-17** (user definition at the top of
      `docs/rules_macro_he.md`; checklist item 50): `econ_schedule.py` adds
      to `econ_events` the FRED official dates (only to the end of the

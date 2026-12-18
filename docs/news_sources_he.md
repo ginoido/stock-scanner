@@ -113,6 +113,40 @@
 **ההמלצה:** כל המקורות נאספים כל יום. Claude קורא את הכותרות ואת קטעי התמלול, וקובע: מי אמר, כמה זה רשמי, על איזה נושא, ואילו מניות (כולל ספקים). אחר כך המערכת מציגה את המניות הזולות או ההוגנות בשרשרת לפי עמוד השווי.
 **הערה כנה:** מערכת שרצה פעם ביום תתפוס אמירה אחרי שהמניות המרכזיות כבר הגיבו. התועלת היא בשרשרת (ספקים שעוד לא הגיבו) ובנושא שחוזר אצל כמה אנשים. את זה בודקים קודם על הכותרות שכבר יש לנו (2021-2026).
 
+## השלמה: שלושת החסרים (18 בדצמבר, נבדק מהשרת)
+**הבקשה של המשתמש:** למצוא מקורות לשלושה דברים שחסרו בבדיקה על העבר: (1) מקורות ממשלתיים ישירים, (2) ראיונות, פודקאסטים, YouTube ו-X, (3) חדשות על סקטור שלם ולא על מניה אחת.
+אתרים חדשים אושרו על ידי המשתמש (18 בדצמבר): govinfo, האוצר, משרד האנרגיה, USTR, ארכיון Truth Social (trumpstruth.org), Utility Dive, DCD, Breaking Defense, Defense News, Fierce Biotech, google.com (לכתוביות של YouTube).
+
+### 1. ממשלה, ישירות
+| מקור | מה | נבדק |
+|---|---|---|
+| Truth Social של טראמפ: ארכיון trumpstruth.org (RSS) | כל פוסט, טקסט מלא, דקות אחרי | ✅ 100 פוסטים אחרונים. היסטוריה: יש דפים ישנים, עוד לא וידאתי עד מתי |
+| Truth Social דרך Google News (`site:truthsocial.com`) | הפוסטים עצמם | ✅ 23 פוסטים ביומיים (גיבוי) |
+| הבית הלבן: הודעות, הצהרות, נאומים, הוראות (RSS) | טקסט מלא, כולל תמלילי נאומים | ✅ |
+| govinfo: אוסף המסמכים הנשיאותיים (DCPD, RSS) | **תמלילים של כל נאום וראיון של הנשיא**, מ-2009 | ✅ אבל באיחור של שבועות. טוב לבדיקה על העבר, לא ליומי |
+| משרד ההגנה (war.gov): חדשות + הודעות רשמיות (RSS) | הצהרות, הלוואות, חוזים גדולים | ✅ |
+| האוצר, משרד האנרגיה, USTR (מכסים) | הודעות לעיתונות | ✅ דפי HTML (צריך לקרוא את הדף, אין RSS) |
+| Federal Register (כולל "לפני פרסום") | הוראות ותקנות | ✅ כבר |
+| משרד המסחר, CNBC | | ⛔ האתרים חוסמים שרתים. דרך Google News |
+
+### 2. ראיונות, פודקאסטים, YouTube, X
+| מקור | מה | נבדק |
+|---|---|---|
+| YouTube: רשימת סרטונים חדשים לכל ערוץ (RSS, בחינם, בלי מפתח) | CNBC, Bloomberg, All-In, BG2, Acquired ועוד. **רוב הפודקאסטים הגדולים נמצאים גם ב-YouTube** | ✅ |
+| YouTube: כתוביות (תמלול) | הטקסט של הראיון | ✅ עובד מאז שאושר google.com |
+| X דרך Google News (`site:x.com`) | הפוסטים עצמם של מאסק, Nvidia ועוד, בחינם | ✅ 100 פוסטים של מאסק ב-3 ימים. לא כל פוסט נכנס, ובאיחור קטן |
+| X ישירות (API) | הכול, מיד | 💲 כ-0.005 דולר לפוסט. לא צריך כרגע |
+| פודקאסטים שלא ב-YouTube (קובץ קול) | | לא נבדק: צריך לתמלל קול, זה כבד. נדחה |
+
+### 3. חדשות על סקטור שלם
+| מקור | מה | נבדק |
+|---|---|---|
+| Google News לפי נושא (`"data center" power`, `tariffs semiconductors` וכו') | כל אתרי החדשות, לפי נושא ולא לפי מניה | ✅ 100 כתבות ביום על חשמל למרכזי נתונים |
+| אתרים מקצועיים (RSS): Utility Dive (חשמל), DCD (מרכזי נתונים), Breaking Defense, Defense News (ביטחון) | חדשות ענף לפני העיתונות הכללית | ✅. Fierce Biotech ⛔ חוסם שרתים |
+| חדשות EODHD לקרנות סל של סקטור (XLK, SMH, XLU...) | כתבות על הסקטור | ✅ כבר משולם |
+
+**הערה כנה:** Google News ו-YouTube הם שירותים לא רשמיים לשימוש כזה. הם עלולים לחסום או לשנות מבנה. ההיסטוריה הארוכה (לבדיקה על העבר) קיימת רק ב-govinfo (נאומי הנשיא) ואולי בארכיון Truth Social. ב-YouTube, X ו-Google News יש בעיקר מהשבועות האחרונים, ולכן אותם נוכל לבדוק רק קדימה (ביומן).
+
 ## מקורות לסקר הזה
 - [Musk / Huang, power stocks rally (StockTwits)](https://stocktwits.com/news-articles/markets/equity/be-vrt-vst-and-other-power-stocks-rally-after-jensen-huang-elon-musk-point-to-power-as-the-major-bottleneck-in-ai-buildout/cZxM3w5RBvl), [Musk on power (NBC)](https://www.nbcchicago.com/news/business/money-report/elon-musk-says-ai-could-run-into-power-capacity-issues-by-middle-of-next-year/3750482/), [Musk 15GW post (24/7 Wall St.)](https://247wallst.com/cards/xpost-01m17pydcft8z890gj36hmt3t9)
 - [Earnings-call text as data (St. Louis Fed)](https://s3.amazonaws.com/real.stlouisfed.org/wp/2024/2024-022.pdf), [ROIC.ai transcripts](https://www.roic.ai/api/docs/earnings-calls), [Business Quant](https://businessquant.com/docs/api/transcripts), [Motley Fool transcripts](https://www.fool.com/earnings-call-transcripts/page/31)
