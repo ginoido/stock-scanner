@@ -105,7 +105,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (149 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (152 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -460,6 +460,13 @@ python -m pytest -q
      same direction), Pentagon a weak hint (+0.8% days 1-5, t < 2); cheap / fair
      peers of the discussed industry beat the median LESS than all cheap / fair
      (51-54% vs 56-57%). Daily sources checked (`docs/news_sources_he.md`).
+   - **STATEMENTS FROM THE SOURCE 2026-12-20** (user: speeches / posts of influential
+     people, does the sector keep moving; `statements_history.py`, `statements ...`,
+     checklist item 54): Trump Truth Social 2022+ (37,629 posts) + presidential
+     documents 2009+ (17,931), sector by keywords -> sector ETF: NO continuation
+     (posts 50 / 45 / 53% same direction, documents 51 / 52 / 48%), day 0 no bigger
+     than usual -> information only. YouTube interviews blocked (bot check, not
+     bypassed); Trump's 2017-2021 tweets and Claude classification not done.
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).

@@ -38,6 +38,7 @@
 | `news-gdelt` | כותרות GDELT |
 | `news-contracts match\|study` | התאמה של חוזים לחברות, ומחקר |
 | `news-speakers extract\|test` | אמירות של אנשים ומוסדות חשובים בכותרות (2021+): תנועה ביום 0, האם ממשיכה, והמניות הזולות או ההוגנות באותו ענף. טבלאות `news_speaker_articles`, `news_speaker_events` |
+| `statements truth\|presdocs\|interviews\|prices\|test` | אמירות מהמקור עצמו: פוסטים של טראמפ (2022+) ומסמכים נשיאותיים (2009+), האם הסקטור ממשיך לזוז אחרי אמירה. טבלאות `stmt_truth`, `stmt_presdocs`, `stmt_etf_prices`, `stmt_events`; דוח `data/raw/checks/statements_test.json` |
 | `sec-themes fetch\|build\|test` | נושאים בדוחות של החברות (חיפוש בטקסט המלא של SEC, חינם): כמה חברות כותבות על כל נושא בכל חודש, נושאים עולים, בדיקה על העבר. טבלאות `sec_theme_hits`, `sec_theme_counts`, `sec_theme_monthly` |
 | `news-themes build\|study` | סקטורים חמים, נושאים, ציון, העמוד, ומחקר |
 | `news-claude test\|on\|off\|daily` | קריאה של Claude (**בתשלום**; כרגע כבויה) |

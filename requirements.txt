@@ -8,3 +8,5 @@ openpyxl>=3.1
 pytest>=8
 anthropic>=0.75
 scikit-learn>=1.4
+youtube-transcript-api
+yt-dlp

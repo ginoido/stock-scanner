@@ -303,6 +303,15 @@ def cmd_sec_themes(args):
     sec_themes.run(args.action)
 
 
+def cmd_statements(args):
+    """Page 4: statements from the source itself (Trump's Truth Social posts,
+    presidential documents 2009+, YouTube interviews of influential people):
+    after a statement on a sector, does the sector ETF go on moving?
+    statements [truth|presdocs|interviews|prices|test|all]."""
+    from . import statements_history
+    statements_history.run(args.action)
+
+
 def cmd_news_speakers(args):
     """Page 4: statements by influential people / institutions in the news
     titles (2021+): reaction on day 0 and whether the move goes on, and the
@@ -490,7 +499,7 @@ STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-
          "insider", "13f", "trials", "yahoo", "eodhd-interim", "yahoo-statements", "yahoo-interim", "fundamentals", "listed-investments", "analyze",
          "check-eodhd", "check-yahoo", "freshness", "journal"]
 COMMANDS = {
-    "value-page": cmd_value_page, "journal": cmd_journal, "econ": cmd_econ, "events": cmd_events, "sec-themes": cmd_sec_themes, "news-speakers": cmd_news_speakers, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
+    "value-page": cmd_value_page, "journal": cmd_journal, "econ": cmd_econ, "events": cmd_events, "sec-themes": cmd_sec_themes, "news-speakers": cmd_news_speakers, "statements": cmd_statements, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,

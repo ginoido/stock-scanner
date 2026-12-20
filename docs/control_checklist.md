@@ -956,3 +956,23 @@ this list in the same session whenever such a choice is made.
       same sub-industry (bt_returns, month of the event): 51.0-54.2% beat the median
       (6 / 12 m) vs 55.6-57.1% for all cheap / fair that month -> worse.
     - Bug fixed before the result: duplicate index after explode counted events 2x+.
+54. **Statements from the source itself (2026-12-20, `statements_history.py`,
+    `statements truth|presdocs|interviews|prices|test`):**
+    - Data: Trump's Truth Social posts 2022-02..2026-12 (trumpstruth.org archive,
+      37,629 posts, `stmt_truth`), presidential documents 2009-2026 (govinfo DCPD
+      sitemaps + MODS + HTML, 17,931, `stmt_presdocs`; president by date), sector ETFs
+      from EODHD (`stmt_etf_prices`). YouTube interviews NOT collected: YouTube asks
+      the server to "confirm you're not a bot" for video details; not bypassed.
+    - Sector by keyword regex (`config/stmt_sectors.csv`, 25 sectors / ETFs);
+      posts >= 1 match, documents >= 3. New talk = first per (source, speaker,
+      sector) after 20 quiet trading days. Day 0: posts by NY time (after 16:00 ->
+      next); documents date-only -> day 0 = days 0-1. Continuation = sign(day 0) x
+      ETF - SPY over 1-5 / 6-20 / 21-60; baseline = all days of the same ETFs.
+    - Result: no continuation. Truth new talk n=254: 49.6% / 44.6% / 52.7% same
+      direction (6-20 reverses, 21-60 +1.1%, opposite signs); documents n=981:
+      51.5 / 52.3 / 47.9%, nothing significant per president / period / sector
+      (25 sectors tested -> multiple testing). Day-0 move no larger than an
+      ordinary day. Big day-0 subset: no consistent continuation.
+    - Limits: keyword tagging is noisy, statement direction unknown (taken from the
+      day-0 move); Claude classification would clean it (paid, needs OK).
+
