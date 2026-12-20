@@ -318,7 +318,9 @@ def _statements() -> pd.DataFrame:
         parts.append(pd.DataFrame({"source": "interviews", "speaker": v["person"].values,
                                    "day": pd.to_datetime(v["date"], format="%Y%m%d").values, "exact": False,
                                    "text": (v["title"] + " . " + v["text"]).values, "title": v["title"].values}))
-    return pd.concat(parts, ignore_index=True)
+    out = pd.concat(parts, ignore_index=True)
+    out["sid"] = np.arange(len(out))
+    return out
 
 
 def tag(st: pd.DataFrame) -> pd.DataFrame:
@@ -471,3 +473,181 @@ def run(action: str = "all") -> None:
         fetch_prices()
     if action in ("test", "all"):
         test()
+    if action == "claude-sample":
+        claude_set(50)
+        claude_submit("stmt_claude_sample")
+        claude_collect("stmt_claude_sample")
+    if action == "claude-all":
+        claude_set(None)
+        claude_submit("stmt_claude_all")
+        claude_collect("stmt_claude_all")
+    if action == "claude-test":
+        claude_test()
+
+
+# ------------------------------------------- Claude sorting (paid, user OK 2026-12-20)
+# Keyword tagging is rough and says nothing about direction. Claude reads each
+# "new talk" statement (only the passages that mention the sector, for long
+# documents) and says: is it really about the sector's businesses, good or bad
+# for them, and what kind of statement. It is told NOT to use what happened
+# later in markets. Then the test is run again with the STATEMENT's direction
+# (not the day-0 move).
+from .news_claude import MODEL, PRICE_IN, PRICE_OUT  # noqa: E402
+
+CL_SYSTEM = (
+    "You classify a statement by a politician or business leader about one business sector. "
+    "Judge ONLY from the text given. Do NOT use any knowledge of what markets or stocks did "
+    "afterwards. Fields: about_sector = true only if the text really talks about the business "
+    "of companies in that sector (not a passing word, a name, a metaphor or another meaning); "
+    "direction = what the statement means for the sector's listed companies: positive, negative, "
+    "neutral or mixed; kind = policy_action (an order, rule, tariff, contract, law, signed deal), "
+    "plan_or_threat (a promise, plan or threat of a future action), opinion (view, praise, "
+    "criticism, forecast), or other; strength 1-3 (3 = clearly market moving for the sector); "
+    "why = at most 15 words in English.")
+CL_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "about_sector": {"type": "boolean"},
+        "direction": {"type": "string", "enum": ["positive", "negative", "neutral", "mixed"]},
+        "kind": {"type": "string", "enum": ["policy_action", "plan_or_threat", "opinion", "other"]},
+        "strength": {"type": "integer", "enum": [1, 2, 3]},
+        "why": {"type": "string"},
+    },
+    "required": ["about_sector", "direction", "kind", "strength", "why"],
+    "additionalProperties": False,
+}
+SNIPPET = 350      # characters on each side of a match in long texts
+MAX_SNIPPETS = 4
+
+
+def _passages(text: str, rx: re.Pattern) -> str:
+    if len(text) <= 2500:
+        return text
+    spans, last = [], -1
+    for m in rx.finditer(text):
+        if m.start() < last:
+            continue
+        a, b = max(0, m.start() - SNIPPET), min(len(text), m.end() + SNIPPET)
+        spans.append(text[a:b])
+        last = b
+        if len(spans) >= MAX_SNIPPETS:
+            break
+    return " ... ".join(spans)
+
+
+def claude_set(n: int | None, seed: int = 7) -> pd.DataFrame:
+    ev = store.load_table("stmt_events")
+    ev = ev[ev["new"]].copy()
+    st = _statements().set_index("sid")
+    sec = sectors().set_index("sector")
+    if n:
+        ev = ev.sample(n, random_state=seed)
+    ev["passage"] = [_passages(st.at[sid, "text"], re.compile(sec.at[sc, "regex"]))
+                     for sid, sc in zip(ev["sid"], ev["sector"])]
+    ev["sector_he"] = ev["sector"].map(sec["name_he"])
+    ev["custom_id"] = [f"s{i:05d}" for i in range(len(ev))]
+    name = "stmt_claude_sample" if n else "stmt_claude_all"
+    store.save_table(ev.reset_index(drop=True), f"{name}_set")
+    return ev
+
+
+def _cl_prompt(r) -> str:
+    who = {"truth": "Donald Trump, post on Truth Social",
+           "presdocs": f"US President ({r.speaker.title()}), official presidential document",
+           "interviews": f"{r.speaker}, interview"}[r.source]
+    secname = {"ai": "artificial intelligence / data centers", "big_tech": "big technology platforms",
+               "health_ins": "health insurers", "oil_gas": "oil and gas"}.get(r.sector, r.sector.replace("_", " "))
+    return (f"Speaker: {who}\nDate: {pd.Timestamp(r.day).date()}\nSector: {secname} (ETF {r.etf})\n"
+            f"Title: {r.title}\nText: {r.passage}")
+
+
+def claude_submit(name: str) -> str:
+    from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
+    from anthropic.types.messages.batch_create_params import Request
+    from .extract import _anthropic
+    s = store.load_table(f"{name}_set")
+    reqs = [Request(custom_id=r.custom_id, params=MessageCreateParamsNonStreaming(
+        model=MODEL, max_tokens=1000,
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": CL_SCHEMA}},
+        system=CL_SYSTEM, messages=[{"role": "user", "content": _cl_prompt(r)}]))
+        for r in s.itertuples()]
+    batch = _anthropic().messages.batches.create(requests=reqs)
+    store.save_json({"batch_id": batch.id}, "claude", f"{name}_batch.json")
+    log.info("statements batch %s: %d requests", batch.id, len(reqs))
+    return batch.id
+
+
+def claude_collect(name: str) -> pd.DataFrame:
+    from .extract import _anthropic
+    c = _anthropic()
+    bid = json.loads(store.raw_path("claude", f"{name}_batch.json").read_text())["batch_id"]
+    while c.messages.batches.retrieve(bid).processing_status != "ended":
+        time.sleep(20)
+    rows, tok = [], [0, 0]
+    for res in c.messages.batches.results(bid):
+        base = {"custom_id": res.custom_id, "status": res.result.type}
+        if res.result.type == "succeeded":
+            m = res.result.message
+            tok[0] += m.usage.input_tokens
+            tok[1] += m.usage.output_tokens
+            txt = next((b.text for b in m.content if b.type == "text"), "")
+            try:
+                base.update(json.loads(txt))
+            except json.JSONDecodeError:
+                base["status"] = "bad_json"
+        rows.append(base)
+    out = store.load_table(f"{name}_set").merge(pd.DataFrame(rows), on="custom_id", how="left")
+    cost = tok[0] / 1e6 * PRICE_IN + tok[1] / 1e6 * PRICE_OUT
+    log.info("statements claude %s: %d results, tokens %d in / %d out, cost ~$%.4f", name, len(out), *tok, cost)
+    store.save_json({"input_tokens": tok[0], "output_tokens": tok[1], "cost": cost}, "claude", f"{name}_usage.json")
+    store.save_table(out, f"{name}_results")
+    try:  # count it in the month's Claude budget
+        from .claude_daily import Budget
+        Budget().spend(cost)
+    except Exception as ex:  # pragma: no cover
+        log.warning("budget not updated: %s", ex)
+    return out
+
+
+def _dir_stats(df: pd.DataFrame) -> dict:
+    """Signed by the STATEMENT's direction: > 0 = the sector moved the way the
+    statement pointed."""
+    out = {"events": int(len(df))}
+    if len(df) < 10:
+        return out
+    sgn = np.where(df["direction"] == "positive", 1.0, -1.0)
+    for w in ("d0", "d1_5", "d6_20", "d21_60"):
+        c = pd.Series(sgn * df[w].values).dropna()
+        if len(c) < 10:
+            continue
+        out[f"{w}_mean_pct"] = round(float(c.mean() * 100), 3)
+        out[f"{w}_right_dir_pct"] = round(float((c > 0).mean() * 100), 1)
+        out[f"{w}_t"] = round(float(c.mean() / (c.std(ddof=1) / np.sqrt(len(c)))), 2)
+    return out
+
+
+def claude_test(name: str = "stmt_claude_all") -> dict:
+    r = store.load_table(f"{name}_results")
+    ok = r[r["status"] == "succeeded"]
+    real = ok[ok["about_sector"] & ok["direction"].isin(["positive", "negative"])]
+    rep = {"results": int(len(r)), "succeeded": int(len(ok)),
+           "about_sector_pct": round(float(ok["about_sector"].mean() * 100), 1),
+           "directional": int(len(real)),
+           "direction_counts": ok.loc[ok["about_sector"], "direction"].value_counts().to_dict(),
+           "kind_counts": ok.loc[ok["about_sector"], "kind"].value_counts().to_dict(),
+           "note": "signed by the statement's direction; > 0 = sector moved the way the statement "
+                   "pointed (ETF minus SPY); d0 for documents = the day and the next one",
+           "all": _dir_stats(real), "by_source": {}, "by_kind": {}, "by_strength": {},
+           "by_period": {}, "not_about_sector_dayzero": _stats(ok[~ok["about_sector"]])}
+    for k, col in (("by_source", "source"), ("by_kind", "kind"), ("by_strength", "strength")):
+        for v, g in real.groupby(col):
+            rep[k][str(v)] = _dir_stats(g)
+    for nm, a, z in PERIODS:
+        g = real[(real["day0"] >= a) & (real["day0"] <= z)]
+        rep["by_period"][nm] = _dir_stats(g)
+    for v, g in real.groupby(["source", "direction"]):
+        rep.setdefault("by_source_direction", {})["/".join(v)] = _dir_stats(g)
+    path = store.raw_path("checks", "statements_claude_test.json")
+    path.write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=str))
+    log.info("statements claude test -> %s", path)
+    return rep

@@ -466,7 +466,11 @@ python -m pytest -q
      documents 2009+ (17,931), sector by keywords -> sector ETF: NO continuation
      (posts 50 / 45 / 53% same direction, documents 51 / 52 / 48%), day 0 no bigger
      than usual -> information only. YouTube interviews blocked (bot check, not
-     bypassed); Trump's 2017-2021 tweets and Claude classification not done.
+     bypassed); Trump's 2017-2021 tweets not done. Claude sorting of the 1,235 new-talk
+     statements (about the sector? positive / negative? kind) BUILT and APPROVED by the user
+     (2026-12-20, ~$0.15; `statements claude-sample|claude-all|claude-test`), NOT RUN: the
+     Anthropic API answers 403 "Access restricted by network policy" (api.anthropic.com is
+     allowed in the environment; the block is on the API account side) -> user to check.
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).

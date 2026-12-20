@@ -307,7 +307,8 @@ def cmd_statements(args):
     """Page 4: statements from the source itself (Trump's Truth Social posts,
     presidential documents 2009+, YouTube interviews of influential people):
     after a statement on a sector, does the sector ETF go on moving?
-    statements [truth|presdocs|interviews|prices|test|all]."""
+    statements [truth|presdocs|interviews|prices|test|all|
+    claude-sample|claude-all|claude-test] (claude-* are PAID)."""
     from . import statements_history
     statements_history.run(args.action)
 
