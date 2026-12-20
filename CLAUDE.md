@@ -46,6 +46,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 | 4 | **תקציב Claude של ינואר (כ-7.5 עד 11 דולר):** (א) החלטה 7: החזרי ביטוח מול תביעות (PG&E) והחלק לטווח ארוך בהסדר של Chemours, כ-4 דולר; (ב) היסטוריית מדדי פעילות (תפוסה, צבר, NRR) לתנאי 4 של החפיר ול-REIT, כ-3.5 עד 7 דולר, קודם בדיקה על 30 חברות; (ג) מחזור חוב בריבית של היום ל-REIT, ואז בדיקה היסטורית אם להחזיר להן "זולה" (תפוסה + מחזור חוב כתובים בדוחות כטקסט: הדרך היחידה היא קריאה ב-Claude); (ד) Centerra (CGAU): הדוחות השנתיים 2024-2025 בלי XBRL, קריאה ב-Claude, כ-0.02 דולר; (ה) Copel (ELPC): ניסיון חוזר על דוח הרבעון (תשובה לא תקינה ב-7 בדצמבר) | מ-1 בינואר 2027 (התקציב מתחדש) | בשיחה הראשונה בינואר, לקבל אישור לכל הוצאה |
 | 5 | **11 חברות זרות עם דוחות ישנים.** WSE, AZUL, EMBJ: אין דוח ביניים בדוחות 6-K מאז הדוח השנתי. HUBG: הגישה באיחור את הדוח הרבעוני (NT 10-Q), סימן אזהרה אמיתי. TJGC: צו עצירה של ה-SEC. CSHR, IVA, NFGC, SLGL, LKFT: נדחו בבדיקות, ובצדק. ELPC: ראו שורה 4 | הריצה היומית בודקת לבד כל 6-K חדש. לבדוק שוב באמצע ינואר 2027 | 15 בינואר 2027 |
 | 6 | **מודעות למה שקורה בעולם** (המשתמש, 16 בדצמבר). **17 בדצמבר: לפני שכתוב עמוד 4 לדבר יחד על סיווג החדשות והמשקל שלהן** (המשתמש: משקל כן, אבל קטן אם בכלל; סוג / תוכן / שמועות עוד לא נבדקו על העבר; `docs/open_items_he.md` "החלטות לזכור"). מקורות נוספים לעמוד החדשות, רשימה ב-`docs/system_map_he.md` סעיף "לדעת מה קורה בעולם", כולל "הערה לאחר כך: שמועות" (לתפוס שמועה לפני החדשות ולהעריך כמה היא מבוססת). כל מקור חדש = אישור רשת מהמשתמש | בשכתוב עמוד 4 | - |
+| 6א | **Claude בתשלום לא רץ משיחות בענן** (נמצא 20 בדצמבר: המפתח שייך לחשבון ה-Console, ארגון אחר, והשיחה חוסמת אותו). כל ההרצות בתשלום (סיווג האמירות, קריאת חדשות, משימות ינואר) ירוצו מהמחשב של המשתמש או ב-GitHub Actions; החלטת המשתמש: לדחות לשלב 8. **המפתח `stocks-scanner` פג ב-30 בדצמבר 2026**: ליצור מפתח חדש לפני הרצה בתשלום | שלב 8; לגבי שורה 4: לפני ההרצות של ינואר | להזכיר בשורה 4 בינואר |
 | 7 | **פחת חסר ב-12 חברות לא פיננסיות** (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP): אין שום תג, גם לא פרטי. אפשר לקרוא מהטקסט עם Claude (כ-0.05 דולר) | ינואר 2027, עם התקציב | עם שורה 4 |
 | 8 | **שלבים 6-9:** 6 עמוד ראשי ושקלול; 7 אתר; 8 אוטומציה (GitHub Actions), טלגרם, הגנה על ענפי הקוד, בדיקה אם Yahoo חוסם שרתים של GitHub; 9 מסחר על הנייר. מפה: `docs/system_map_he.md` | אחרי שלבים 4-5, כל אחד רק באישור | לשאול בסוף כל שלב |
 | 9 | **מגבלות ידועות (לא תקלות):** מאז גרסה 5.0 השווי ניטרלי (חציון שווי / מחיר 70%, השוק במדד באפט 255%); "יקרה" היא מידע בלבד; בבדיקה ההיסטורית אין קונצנזוס עבר ואין התחייבויות תלויות; Stellantis בלי שווי (הפסדים); First Republic חסרה; אין סוג נכס ל-REIT | לבחון בשלב הבקרה (`docs/control_checklist.md`) | - |
@@ -138,6 +139,13 @@ is NEUTRAL since v5.0 (best estimate); strictness only in the cheap call.
   cyclicals, pre-revenue biotech each have their own model).
 - Data: SEC (free), Yahoo (free, unofficial; prices, estimates, earnings dates, statements), FRED, FINRA, Damodaran, FDIC,
   ClinicalTrials.gov, EIA (optional key), EODHD (paid).
+- **Claude API from cloud sessions is BLOCKED (found 2026-12-20):** the API answers 403
+  "Access restricted by network policy" because the Console key belongs to another
+  organization than this claude.ai session (a security protection; the Console IP allowlist
+  is OFF, not the cause). So NO paid Claude step runs from these sessions: `claude-daily`,
+  `news-claude`, `statements claude-*`, the January budget items. They run on the user's
+  own computer or in GitHub Actions (stage 8). User decision: postpone to stage 8. The
+  Console key `stocks-scanner` EXPIRES 2026-12-30 -> a new key is needed before any paid run.
 - Paid services:
   | Service | Status | Cost |
   |---|---|---|
@@ -468,9 +476,8 @@ python -m pytest -q
      than usual -> information only. YouTube interviews blocked (bot check, not
      bypassed); Trump's 2017-2021 tweets not done. Claude sorting of the 1,235 new-talk
      statements (about the sector? positive / negative? kind) BUILT and APPROVED by the user
-     (2026-12-20, ~$0.15; `statements claude-sample|claude-all|claude-test`), NOT RUN: the
-     Anthropic API answers 403 "Access restricted by network policy" (api.anthropic.com is
-     allowed in the environment; the block is on the API account side) -> user to check.
+     (2026-12-20, ~$0.15; `statements claude-sample|claude-all|claude-test`), NOT RUN:
+     POSTPONED TO STAGE 8 (user 2026-12-20; see "Claude API from cloud sessions").
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).
