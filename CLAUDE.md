@@ -478,6 +478,14 @@ python -m pytest -q
      statements (about the sector? positive / negative? kind) BUILT and APPROVED by the user
      (2026-12-20, ~$0.15; `statements claude-sample|claude-all|claude-test`), NOT RUN:
      POSTPONED TO STAGE 8 (user 2026-12-20; see "Claude API from cloud sessions").
+   - **NEWS CLASSIFICATION DECIDED 2026-12-21** (user agreed to all of Claude's proposals;
+     `docs/rules_news_he.md`): purpose = filter, point to the value of cheap / fair stocks of
+     the discussed sector and its suppliers, warn of wider moves (NOT to predict direction).
+     5 questions: who (official gov > company > influential person > trade site > general
+     press > social / rumor), kind (action > plan / threat > opinion > rumor), breadth
+     (market / sector / company), new or repeat, direction -> importance high / medium / low.
+     Rules until stage 8, Claude after. Page: high + medium at first sight, the rest on click.
+     WEIGHT ZERO for now; every classified item logged in the journal and tested live.
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).
