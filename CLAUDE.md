@@ -106,7 +106,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (152 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (155 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -486,6 +486,12 @@ python -m pytest -q
      (market / sector / company), new or repeat, direction -> importance high / medium / low.
      Rules until stage 8, Claude after. Page: high + medium at first sight, the rest on click.
      WEIGHT ZERO for now; every classified item logged in the journal and tested live.
+   - **PAGE 4 BUILT 2026-12-21** (`news_feed.py`, `news-feed collect|classify|page|all`, in `daily`
+     after news-themes; checklist item 55): direct sources (Truth archive, White House, war.gov,
+     Treasury, Energy, USTR, Federal Register, company wire releases, trade sites, MarketWatch,
+     YouTube titles, Google News) -> rule classification -> page `news_he.html` (feed first,
+     old sections collapsed), linked cheap / fair stocks, journal `news_feed_journal`.
+     First run 2026-12-21: 1,364 items, high 29 / medium 313. Rule noise accepted until stage 8.
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).

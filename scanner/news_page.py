@@ -235,20 +235,116 @@ def _study() -> str:
             '<p class="sub">t של 2 ומעלה = כנראה לא מקרי. גם אז זה מידע בלבד עד שנראה את זה מחזיק גם בשנים האחרונות.</p></div>')
 
 
+FEED_CSS = """
+.nf{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:0}
+.nf>summary{list-style:none;cursor:pointer;padding:10px 14px;display:grid;grid-template-columns:14px 92px 1fr;gap:4px 10px;align-items:start}
+.nf>summary::-webkit-details-marker{display:none}
+.nf .dot{width:10px;height:10px;border-radius:50%;margin-top:6px}
+.nf .dot.high{background:var(--dn)} .nf .dot.medium{background:var(--warn)} .nf .dot.low{background:var(--line)}
+.nf .when{font-size:12px;color:var(--ink2)}
+.nf .meta{font-size:13px;color:var(--ink2)}
+.nf .ttl{font-size:15px;direction:ltr;text-align:left;unicode-bidi:plaintext}
+.nf .arr{font-weight:700} .nf .arr.positive{color:var(--good)} .nf .arr.negative{color:var(--dn)}
+.nf .body{padding:4px 14px 12px;border-top:1px solid var(--line);font-size:13px}
+.nf table{border-collapse:collapse;margin-top:6px;font-size:13px}
+.nf td,.nf th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:right}
+"""
+ARROW = {"positive": "▲", "negative": "▼", "unclear": "●"}
+DEC_HE = {"cheap": "זולה", "fair": "הוגנת"}
+
+
+def _il(t) -> str:
+    try:
+        return pd.Timestamp(t).tz_localize("UTC").tz_convert("Asia/Jerusalem").strftime("%d/%m %H:%M")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _stock_table(m: pd.DataFrame) -> str:
+    if m.empty:
+        return "<p>אין מניות זולות או הוגנות מקושרות לסקטור הזה.</p>"
+    rows = "".join(
+        f"<tr><td>{esc(r.ticker)}</td><td>{esc(str(r.name or '').title()[:32])}</td><td>{DEC_HE.get(r.decision, r.decision)}</td>"
+        f"<td>{r.price:,.2f}</td><td>{r.value_per_share_weighted:,.2f}</td><td>{r.gap * 100:+.0f}%</td></tr>"
+        for r in m.itertuples())
+    return ("<table><tr><th>מניה</th><th>שם</th><th>החלטה</th><th>מחיר</th><th>שווי למניה</th><th>פער</th></tr>"
+            f"{rows}</table>")
+
+
+def _feed_item(r, v, sec_he, nf) -> str:
+    keys = [k for k in str(r.sectors or "").split(";") if k]
+    sec_txt = ", ".join(sec_he.get(k, k) for k in keys) or nf.BREADTH_HE.get(r.breadth, "")
+    who = nf.WHO_HE.get(r.who, r.who) + (f" ({esc(r.speaker)})" if r.speaker else "")
+    if keys:
+        stocks = _stock_table(nf.linked_stocks(keys, v))
+        head = "המניות הזולות וההוגנות בסקטור (לפי עמוד השווי):"
+    elif r.who == "company" and str(getattr(r, "symbols", "") or ""):
+        t = [x.split(".")[0].replace(".", "-") for x in str(r.symbols).split(",") if x.endswith(".US")]
+        m = v[v["ticker"].isin(t)].copy()
+        m["gap"] = m["value_per_share_weighted"] / m["price"] - 1
+        stocks = _stock_table(m[m["decision"].isin(["cheap", "fair"])])
+        head = "החברה בעמוד השווי:"
+    else:
+        stocks, head = "", ""
+    pts = (f"מי: {nf.POINTS_WHO[r.who]}, סוג: {nf.POINTS_KIND[r.kind]}, רוחב: {nf.POINTS_BREADTH[r.breadth]}, "
+           f"חדש: {int(r.new)} = {r.points} נקודות")
+    return (f'<details class="nf"><summary><i class="dot {r.importance}"></i>'
+            f'<span class="when">{_il(r.time) if r.time_known is not False else "נאסף " + _il(r.time)[:5]}</span>'
+            f'<span><span class="meta">{who} · {esc(sec_txt)} · '
+            f'<b class="arr {r.direction}">{ARROW[r.direction]}</b> {nf.DIR_HE[r.direction]}</span><br>'
+            f'<span class="ttl">{esc(r.title)}</span></span></summary><div class="body">'
+            f'<p>מקור: <a href="{esc(r.link)}" target="_blank" rel="noopener">{esc(nf.SOURCE_HE.get(r.source, r.source))}</a> · '
+            f'סוג: {nf.KIND_HE[r.kind]} · רוחב: {nf.BREADTH_HE[r.breadth]} · '
+            f'{"פעם ראשונה ב-20 יום" if r.new else "חזרה על נושא"}</p>'
+            f'<p class="meta">חשיבות לפי כללים: {pts}</p>'
+            f'{"<p>" + head + "</p>" + stocks if head else ""}</div></details>')
+
+
+def _feed(asof: pd.Timestamp) -> str:
+    from . import news_feed as nf
+    if not store.has_table("news_feed_classified"):
+        return "<p>עוד אין חדשות. הרץ: python -m scanner news-feed</p>"
+    c = store.load_table("news_feed_classified")
+    c = c[c["time"] >= asof - pd.Timedelta(days=nf.PAGE_DAYS)].sort_values("time", ascending=False)
+    v = store.load_table("valuation_latest", columns=["ticker", "name", "sub_industry", "decision", "price",
+                                                       "value_per_share_weighted"])
+    sec_he = dict(zip(nf.sectors()["sector"], nf.sectors()["name_he"]))
+    top = c[c["importance"].isin(["high", "medium"])]
+    low = c[c["importance"] == "low"]
+    n_high = int((top["importance"] == "high").sum())
+    parts = [f'<p class="lead">{n_high} בחשיבות גבוהה ו-{len(top) - n_high} בבינונית, '
+             f'ב-{nf.PAGE_DAYS} הימים האחרונים. לחיצה פותחת את המקור ואת המניות הזולות וההוגנות בסקטור.</p>',
+             '<div class="legend"><span><i style="background:var(--dn)"></i>חשיבות גבוהה</span>'
+             '<span><i style="background:var(--warn)"></i>בינונית</span>'
+             '<span>▲ טוב לסקטור ▼ רע לסקטור ● לא ברור</span></div>']
+    parts += [_feed_item(r, v, sec_he, nf) for r in top.head(150).itertuples()]
+    parts.append(f'<details><summary>חדשות בחשיבות נמוכה ({len(low)})</summary>'
+                 + "".join(_feed_item(r, v, sec_he, nf) for r in low.head(300).itertuples()) + "</details>")
+    return "".join(parts)
+
+
+def run() -> None:
+    from .settings import DATA_DIR
+    asof = pd.Timestamp.today().normalize()
+    page = DATA_DIR / "site" / "news_he.html"
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text(render(asof), encoding="utf-8")
+
+
 def render(asof: pd.Timestamp) -> str:
     heat = store.load_table("news_sector_heat")
     th = store.load_table("news_themes") if store.has_table("news_themes") else pd.DataFrame()
     sc = store.load_table("news_scores")
     off = store.load_table("news_official_recent") if store.has_table("news_official_recent") else pd.DataFrame()
     out = [f'<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">'
-           f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>סקטורים חמים</title>'
-           f'<style>{CSS}{EXTRA_CSS}</style></head><body><main>',
-           '<h1>סקטורים חמים ולמה</h1>'
-           f'<p class="lead">על מה מדברים השבוע (7 ימים עד {asof:%d/%m/%Y}) לעומת 3 החודשים שלפני. '
-           'מידע בלבד, לא המלצת השקעה.</p>'
-           '<div class="legend"><span><i style="background:var(--up)"></i>יותר חדשות מהרגיל</span>'
-           '<span><i style="background:var(--dn)"></i>פחות מהרגיל</span>'
-           '<span>"חם" = יותר חדשות, לא בהכרח חדשות טובות. הטון מוצג בנפרד.</span></div>',
+           f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>חדשות</title>'
+           f'<style>{CSS}{EXTRA_CSS}{FEED_CSS}</style></head><body><main>',
+           '<h1>חדשות</h1>'
+           '<p class="lead">החדשות החשובות של השבוע: ממשלה, אנשים משפיעים, חברות ואתרים מקצועיים. '
+           'מידע בלבד, משקל אפס בציון (בבדיקות על העבר לא נמצא יתרון). לא המלצת השקעה.</p>',
+           _feed(pd.Timestamp.today().normalize()),
+           '<details><summary>עוד מידע: סקטורים חמים, נושאים, חוזים ובדיקה על העבר</summary>'
+           f'<p class="lead">7 ימים עד {asof:%d/%m/%Y} לעומת 3 החודשים שלפני.</p>',
            '<h2>1. הסקטורים, מהחם לקר</h2>'
            '<p class="lead">החלק של הסקטור מכל החדשות השבוע, לעומת החלק הרגיל שלו. מסמך רשמי של הממשל מקבל משקל גבוה.</p>',
            _sector_rows(heat, th, sc, off),
@@ -271,6 +367,12 @@ def render(asof: pd.Timestamp) -> str:
            '<li>זיהוי "ציטוט של בכיר" כרגע לפי מילים בלבד. הקריאה של Claude (אושרה) תופעל כשהמערכת תרוץ כל יום.</li>'
            '<li>התגיות של EODHD לא בשימוש: בסוף נובמבר 2026 הן השתנו (יותר תגיות ובכתיב אחר), וזה היה נראה כמו נושאים חמים מזויפים.</li>'
            '<li>חוזי משרד ההגנה (USAspending) מתפרסמים באיחור של כ-90 יום, ולכן משמשים רק לבדיקה על העבר.</li>'
-           '<li>הקישור ממסמך רשמי לסקטור הוא לפי מילות מפתח, קירוב בלבד.</li></ul></details>',
+           '<li>הקישור ממסמך רשמי לסקטור הוא לפי מילות מפתח, קירוב בלבד.</li></ul></details></details>',
+           '<details><summary>איך מסווגים חדשה (הערות כנות)</summary><ul>'
+           '<li>לכל חדשה 5 שאלות: מי אמר, סוג (פעולה, תוכנית או איום, דעה, שמועה), רוחב (שוק, סקטור, חברה), האם חדש (פעם ראשונה ב-20 יום), וכיוון. מהן נקודות וחשיבות.</li>'
+           '<li>הסיווג כרגע לפי כללים (מקור, מילים, שמות), ולכן טועה לפעמים, בעיקר בכיוון. קריאה של Claude תתווסף בשלב 8.</li>'
+           '<li>הכותרות באנגלית, כמו במקור.</li>'
+           '<li>המניות המקושרות לפי ענף ורשימת מניות לכל סקטור, לא לפי קשרי ספק-לקוח מדויקים.</li>'
+           '<li>כל חדשה נרשמת ביומן, כדי לבדוק בזמן אמת אם היא עוזרת. עד אז משקל אפס.</li></ul></details>',
            '</main></body></html>']
     return "".join(out)

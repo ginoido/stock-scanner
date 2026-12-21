@@ -975,4 +975,16 @@ this list in the same session whenever such a choice is made.
       ordinary day. Big day-0 subset: no consistent continuation.
     - Limits: keyword tagging is noisy, statement direction unknown (taken from the
       day-0 move); Claude classification would clean it (paid, needs OK).
+55. **Page 4 news feed classification (2026-12-21, `news_feed.py`)** — judgment
+    calls to verify live:
+    - Sources and who-labels: search / video items are "official" only when an
+      official actor is in the title; Musk / Huang upgrade social to person.
+    - Points: who 3/2/2/1/1/0, kind 3/2/1/1, breadth 2/2/1/0, new +1;
+      high >= 8, medium >= 6; company items capped at medium.
+    - Sector tagging by keywords (`config/stmt_sectors.csv`), 2 hits in text
+      > 300 chars; NOISE (endorsements) -> no sector. NEW_DAYS = 20.
+    - Direction by positive vs negative word counts (crude).
+    - Weight zero; `news_feed_journal` logs medium+high with the sector ETF:
+      test whether high items move the sector more than usual (range, not
+      direction) before giving any weight.
 

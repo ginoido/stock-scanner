@@ -1,25 +1,25 @@
-sector,name_he,etf,regex
-chips,שבבים,SMH,(?i)\bsemiconductors?\b|\bchips?\b|chipmakers?|\bTSMC\b|\bNvidia\b|\bIntel\b|CHIPS Act
-ai,בינה מלאכותית ומרכזי נתונים,AIQ,(?i:artificial intelligence|data cent(?:er|re)s?|superintelligence|machine learning)|\bA\.?I\.?\b
-oil_gas,נפט וגז,XLE,(?i)\boil\b|\bdrilling\b|\bcrude\b|gasoline|gas prices|fracking|\bOPEC\b|natural gas|\bLNG\b|pipelines?\b|Keystone
-utilities,חשמל ורשת,XLU,(?i)electricity|power grid|electric grid|power plants?|\butilities\b|power prices
-nuclear,גרעין ואורניום,URA,(?i)nuclear (?:power|energy|plants?|reactors?)|uranium|small modular reactors?
-clean,אנרגיה ירוקה,ICLN,(?i)\bsolar\b|wind (?:farms?|turbines?|power)|windmills?|green new (?:deal|scam)|renewables?|clean energy
-steel,פלדה ואלומיניום,SLX,(?i)\bsteel\b|aluminum|aluminium
-metals,מתכות וכרייה,XME,(?i)rare earths?|critical minerals|lithium|\bcopper\b|\bmining\b|\bminers\b
-defense,ביטחון,ITA,(?i)defense contractors?|\bmilitary\b|\bPentagon\b|Department of War|\bmissiles?\b|\bdrones?\b|fighter jets?|\bF-35\b|shipbuilding|Golden Dome|\bweapons\b
-banks,בנקים,KBE,(?i)\bbanks?\b|\bbanking\b|\bbankers\b
-crypto,קריפטו,BTC-USD.CC,(?i)\bcrypto\b|cryptocurrency|bitcoin|blockchain|stablecoins?
-pharma,תרופות,XPH,(?i)drug prices|pharmaceutical|\bpharma\b|prescription drugs?|most favored nation|\binsulin\b
-vaccines,חיסונים וביוטק,XBI,(?i)\bvaccines?\b|vaccination|\bbiotech\b|mRNA
-health_ins,ביטוח בריאות,IHF,(?i)health insurance|insurance companies|Obamacare|Affordable Care Act|Medicare Advantage|health insurers?
-autos,רכב,CARZ,(?i)\bautos?\b|automobiles?|car ?makers?|automakers?|auto industry|electric vehicles?|\bEVs?\b|\bTesla\b
-housing,דיור ובנייה,XHB,(?i)\bhousing\b|homebuilders?|mortgage rates?|home prices|\blumber\b|Fannie Mae|Freddie Mac
-airlines,תעופה,JETS,(?i)\bairlines?\b|air travel|air traffic
-transport,תחבורה ומשלוחים,IYT,(?i)railroads?|\btrucking\b|\btruckers\b|\bshipping\b|freight
-farm,חקלאות,MOO,(?i)\bfarmers?\b|soybeans?|agriculture|\bcrops?\b|\bbeef\b|\bcattle\b|fertilizer
-retail,קמעונאות,XRT,(?i)\bretailers?\b|\bretail\b|Walmart|Target stores
-big_tech,ענקיות טכנולוגיה,QQQ,(?i)Big Tech|social media|\bFacebook\b|\bGoogle\b|\bApple\b|\bMicrosoft\b|\bAmazon\b
-telecom,תקשורת ו-5G,IYZ,(?i)\b5G\b|\bHuawei\b|\btelecom\b|broadband
-quantum,מחשוב קוונטי,QTUM,(?i)quantum (?:computing|computers?|technology)
-cannabis,קנאביס,MSOS,(?i)marijuana|cannabis
+sector,name_he,etf,regex,sub_industries,tickers
+chips,שבבים,SMH,(?i)\bsemiconductors?\b|\bchips?\b|chipmakers?|\bTSMC\b|\bNvidia\b|\bIntel\b|CHIPS Act,semiconductors;semiconductor_equipment,
+ai,בינה מלאכותית ומרכזי נתונים,AIQ,(?i:artificial intelligence|data cent(?:er|re)s?|superintelligence|machine learning)|\bA\.?I\.?\b,semiconductors;software,NVDA;AMD;AVGO;VRT;ANET;SMCI;MSFT;GOOGL;META;AMZN;ORCL;PLTR;DELL;MU
+oil_gas,נפט וגז,XLE,(?i)\boil\b|\bdrilling\b|\bcrude\b|gasoline|gas prices|fracking|\bOPEC\b|natural gas|\bLNG\b|pipelines?\b|Keystone,oil_gas_exploration_production;oil_gas_midstream;oil_gas_services;oil_integrated_or_refining,
+utilities,חשמל ורשת,XLU,(?i)electricity|power grid|electric grid|power plants?|\butilities\b|power prices,utility;utility_merchant,CEG;VST;NRG;TLN
+nuclear,גרעין ואורניום,URA,(?i)nuclear (?:power|energy|plants?|reactors?)|uranium|small modular reactors?,,CCJ;LEU;OKLO;SMR;BWXT;CEG;VST;NNE;UEC;URG
+clean,אנרגיה ירוקה,ICLN,(?i)\bsolar\b|wind (?:farms?|turbines?|power)|windmills?|green new (?:deal|scam)|renewables?|clean energy,,FSLR;ENPH;RUN;SEDG;NEE;BE;PLUG;ARRY;NXT;SHLS
+steel,פלדה ואלומיניום,SLX,(?i)\bsteel\b|aluminum|aluminium,,NUE;STLD;CLF;CMC;AA;CENX;KALU;RS;WS
+metals,מתכות וכרייה,XME,(?i)rare earths?|critical minerals|lithium|\bcopper\b|\bmining\b|\bminers\b,metals_mining,
+defense,ביטחון,ITA,(?i)defense contractors?|\bmilitary\b|\bPentagon\b|Department of War|\bmissiles?\b|\bdrones?\b|fighter jets?|\bF-35\b|shipbuilding|Golden Dome|\bweapons\b,aerospace_defense,
+banks,בנקים,KBE,(?i)\bbanks?\b|\bbanking\b|\bbankers\b,bank,
+crypto,קריפטו,BTC-USD.CC,(?i)\bcrypto\b|cryptocurrency|bitcoin|blockchain|stablecoins?,,COIN;MSTR;MARA;RIOT;HOOD;CLSK;HUT;CORZ;GLXY
+pharma,תרופות,XPH,(?i)drug prices|pharmaceutical|\bpharma\b|prescription drugs?|most favored nation|\binsulin\b,pharma_biotech,
+vaccines,חיסונים וביוטק,XBI,(?i)\bvaccines?\b|vaccination|\bbiotech\b|mRNA,pharma_biotech,
+health_ins,ביטוח בריאות,IHF,(?i)health insurance|insurance companies|Obamacare|Affordable Care Act|Medicare Advantage|health insurers?,managed_care,
+autos,רכב,CARZ,(?i)\bautos?\b|automobiles?|car ?makers?|automakers?|auto industry|electric vehicles?|\bEVs?\b|\bTesla\b,auto_manufacturers;automotive,
+housing,דיור ובנייה,XHB,(?i)\bhousing\b|homebuilders?|mortgage rates?|home prices|\blumber\b|Fannie Mae|Freddie Mac,homebuilder;construction_materials;forest_products,
+airlines,תעופה,JETS,(?i)\bairlines?\b|air travel|air traffic,,DAL;UAL;AAL;LUV;ALK;JBLU;SKYW;ULCC
+transport,תחבורה ומשלוחים,IYT,(?i)railroads?|\btrucking\b|\btruckers\b|\bshipping\b|freight,transportation;marine_transport,
+farm,חקלאות,MOO,(?i)\bfarmers?\b|soybeans?|agriculture|\bcrops?\b|\bbeef\b|\bcattle\b|fertilizer,agriculture,
+retail,קמעונאות,XRT,(?i)\bretailers?\b|\bretail\b|Walmart|Target stores,retail;staples_retail,
+big_tech,ענקיות טכנולוגיה,QQQ,(?i)Big Tech|social media|\bFacebook\b|\bGoogle\b|\bApple\b|\bMicrosoft\b|\bAmazon\b,internet,AAPL;MSFT;GOOGL;AMZN;META;NFLX
+telecom,תקשורת ו-5G,IYZ,(?i)\b5G\b|\bHuawei\b|\btelecom\b|broadband,telecom_media,
+quantum,מחשוב קוונטי,QTUM,(?i)quantum (?:computing|computers?|technology),,IONQ;RGTI;QBTS;QUBT;IBM;HON
+cannabis,קנאביס,MSOS,(?i)marijuana|cannabis,,TLRY;CGC;CRON;SNDL

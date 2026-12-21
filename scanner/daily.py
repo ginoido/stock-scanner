@@ -376,6 +376,8 @@ def run(push: bool = True) -> None:
     step("news-gdelt", lambda: __import__("scanner.news_gdelt", fromlist=["update"]).update())
     step("news-contract-news", lambda: __import__("scanner.news_contracts", fromlist=["from_news"]).from_news())
     step("news-themes", lambda: __import__("scanner.news_themes", fromlist=["build"]).build())
+    # page 4 (2026-12-21): the classified news feed; rewrites news_he.html with it on top
+    step("news-feed", lambda: __import__("scanner.news_feed", fromlist=["run"]).run("all"))
     if is_due("events", 7):      # company events (8-K items + FDA approvals): weekly
         step("events", lambda: (__import__("scanner.events", fromlist=["run"]).run("update"), mark_done("events")))
     if push:
