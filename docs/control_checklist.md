@@ -987,4 +987,15 @@ this list in the same session whenever such a choice is made.
     - Weight zero; `news_feed_journal` logs medium+high with the sector ETF:
       test whether high items move the sector more than usual (range, not
       direction) before giving any weight.
+56. **Statement impact on the day itself (2026-12-22, `statement_impact.py`)** —
+    judgment calls: 48 speakers (`SPEAKERS`) found in titles only with a
+    statement verb within 80 characters (`SAY`); company targets = EODHD tags
+    (1-5) or `COMPANIES` names; niche basket = 15 top SEC writers in the 12
+    months before; usual move = std of days -126..-6; big = |z| >= 2; placebo =
+    5 random days within a year; dedup 3 days per speaker / target; own company
+    excluded. Results: speakers on companies ~ ordinary news (lift ~2 both);
+    sectors / niches mostly ~1; consistent exceptions: cannabis, nuclear,
+    steel, quantum, gene / cell (FDA), crypto. Confounds: big days attract
+    statements; some titles follow the move (day -1 big 6-8%). Re-check with
+    Claude classification (stage 8) and live in the journal.
 

@@ -303,6 +303,14 @@ def cmd_sec_themes(args):
     sec_themes.run(args.action)
 
 
+def cmd_statement_impact(args):
+    """Which statements (any influential person / body, any subject) moved the
+    stocks they were about on the day itself, vs ordinary days.
+    statement-impact [extract|measure|report|all]."""
+    from . import statement_impact
+    statement_impact.run(args.action)
+
+
 def cmd_news_feed(args):
     """Page 4: the daily news feed (government, influential people, companies,
     trade sites), classified by rules, linked to cheap / fair stocks, journaled
@@ -508,7 +516,7 @@ STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-
          "insider", "13f", "trials", "yahoo", "eodhd-interim", "yahoo-statements", "yahoo-interim", "fundamentals", "listed-investments", "analyze",
          "check-eodhd", "check-yahoo", "freshness", "journal"]
 COMMANDS = {
-    "value-page": cmd_value_page, "journal": cmd_journal, "econ": cmd_econ, "events": cmd_events, "sec-themes": cmd_sec_themes, "news-speakers": cmd_news_speakers, "statements": cmd_statements, "news-feed": cmd_news_feed, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
+    "value-page": cmd_value_page, "journal": cmd_journal, "econ": cmd_econ, "events": cmd_events, "sec-themes": cmd_sec_themes, "news-speakers": cmd_news_speakers, "statements": cmd_statements, "news-feed": cmd_news_feed, "statement-impact": cmd_statement_impact, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
     "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,

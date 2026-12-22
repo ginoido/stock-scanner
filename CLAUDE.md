@@ -106,7 +106,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (155 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (157 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -492,6 +492,14 @@ python -m pytest -q
      YouTube titles, Google News) -> rule classification -> page `news_he.html` (feed first,
      old sections collapsed), linked cheap / fair stocks, journal `news_feed_journal`.
      First run 2026-12-21: 1,364 items, high 29 / medium 313. Rule noise accepted until stage 8.
+   - **STATEMENT IMPACT TEST 2026-12-22** (user: ANY statement, official or a passing remark, by
+     any influential person / body, on any subject; which really moved the stocks it was about,
+     which sectors more / less; `statement_impact.py`, `statement-impact`, checklist item 56):
+     size of the day-0 move vs usual (|z| >= 2 vs 5 placebo days), no direction. 48 speakers.
+     Speakers on companies ~ ordinary news (lift ~2); sectors / niches mostly ~1; consistent
+     exceptions: cannabis x6, nuclear x2.4, steel x1.7, quantum x2-3.5, gene / cell (FDA) x3.8,
+     crypto x1.7. Next (user's OK): impact table -> weights on page 4; remove the word-count arrow;
+     speaker cards; supplier chains.
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).
