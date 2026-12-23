@@ -129,7 +129,15 @@ def run_interim(budget: Budget, dry: bool) -> None:
         c["interim_checked"] = [a for a in c["interim_checked"] if a not in set(s["accessionNumber"])]
         _save_state(c)
         return
-    interim.submit(name)
+    try:
+        interim.submit(name)
+    except Exception:   # nothing was sent (e.g. 403): these reports must come back next time
+        c = _state()
+        c["interim_checked"] = [a for a in c["interim_checked"] if a not in set(s["accessionNumber"])]
+        _save_state(c)
+        from .settings import CLEAN_DIR
+        (CLEAN_DIR / f"{name}_set.parquet").unlink(missing_ok=True)   # counts as "checked" too
+        raise
     interim.collect(name)
     budget.spend(cost)
     c = _state()
@@ -178,7 +186,13 @@ def run_debt(budget: Budget, dry: bool) -> None:
         c["debt_tried"] = [a for a in c["debt_tried"] if a not in accns]
         _save_state(c)
         return
-    extract.submit(name, run="v1")
+    try:
+        extract.submit(name, run="v1")
+    except Exception:   # nothing was sent: try these filings again next time
+        c = _state()
+        c["debt_tried"] = [a for a in c["debt_tried"] if a not in accns]
+        _save_state(c)
+        raise
     extract.collect(name, run="v1")
     budget.spend(cost)
     c = _state()
@@ -235,8 +249,12 @@ def run_captive(budget: Budget, dry: bool) -> None:
                   ignore_index=True)
     store.save_table(s, "captive_set")
     only = set(new["accessionNumber"])
-    for k in range(1, captive.RUNS + 1):
-        captive.submit(k, only=only)
+    try:
+        for k in range(1, captive.RUNS + 1):
+            captive.submit(k, only=only)
+    except Exception:   # not sent: the old set back, so the new filings are found again
+        store.save_table(old, "captive_set")
+        raise
     for k in range(1, captive.RUNS + 1):
         captive.collect(k, build_after=False)
     budget.spend(cost)

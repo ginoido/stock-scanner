@@ -20,3 +20,29 @@ def test_estimate_scales_with_runs():
     one = cd._estimate(320_000, 1)
     assert abs(cd._estimate(320_000, 1, runs=3) - 3 * one) < 1e-12
     assert one > 0
+
+
+def test_interim_reports_come_back_when_the_send_fails(monkeypatch, tmp_path):
+    """A refused submit (403) must not leave the reports marked as checked."""
+    import pandas as pd
+    import pytest
+    from scanner import interim, settings
+    state = {}
+    monkeypatch.setattr(cd, "load_state", lambda: state)
+    monkeypatch.setattr(cd, "mark_done", lambda step, **kw: state.__setitem__(step, kw))
+    monkeypatch.setattr(settings, "CLEAN_DIR", tmp_path)
+    k = pd.DataFrame({"accessionNumber": ["with-statements", "press-release"]})
+    monkeypatch.setattr(cd, "interim_candidates", lambda: k)
+
+    def prepare(name, _):
+        (tmp_path / f"{name}_set.parquet").write_bytes(b"x")
+        return pd.DataFrame({"accessionNumber": ["with-statements"], "chars": [1000]})
+
+    def refuse(name):
+        raise RuntimeError("403")
+    monkeypatch.setattr(interim, "prepare_new", prepare)
+    monkeypatch.setattr(interim, "submit", refuse)
+    with pytest.raises(RuntimeError):
+        cd.run_interim(cd.Budget(), dry=False)
+    assert state["claude"]["interim_checked"] == ["press-release"]
+    assert not list(tmp_path.glob("*_set.parquet"))

@@ -47,7 +47,7 @@ In every new conversation check the dates and remind the user.
 | January Claude budget (~$7.5-11), each item on the user's OK, not from cloud sessions | first conversation in January |
 | Monthly full run `all`; FRED release dates of 2027 | January |
 | 11 stale foreign filers (WSE, AZUL, EMBJ, HUBG, TJGC, CSHR, IVA, NFGC, SLGL, LKFT, ELPC) | 2027-01-15 |
-| R2 size (free 10 GB): after every push; above 10 GB keep 5 days | every push |
+| R2 size (free 10 GB): after every push. Passed 10 GB on 2026-12-23 -> 5 days kept; `pull usage` lags behind a push, sum the manifests for the true size | every push |
 
 ## Working with the user (rules — do not break them)
 - Reply in **Hebrew only** — every message, including short progress notes
@@ -101,7 +101,7 @@ In every new conversation check the dates and remind the user.
    the paid Claude results from `snapshots/claude/` first, so do NOT re-run `extract-debt`, `captive`,
    `oil`, `interim`, `kpi`, `contingent` — they cost money). If it stops in Yahoo: `yahoo` (resumes),
    then `fundamentals` and `analyze`.
-4. `python -m pytest -q` (166 pass).
+4. `python -m pytest -q` (167 pass).
 5. After any data change: `python -m scanner push`. After any paid Claude run: `python -m scanner
    snapshot`, commit and push `snapshots/`.
 - Long jobs run detached (`setsid nohup ... &`): background commands are killed after 2 hours.
@@ -163,7 +163,7 @@ is NEUTRAL since v5.0 (best estimate); strictness only in the cheap call.
   800 calls/min, 100,000/day).
 - Data in `data/` (git-ignored, ~6 GB), lost when the machine is reclaimed. Permanent home: private
   Cloudflare R2 bucket `stock-scanner-data` (`scanner/cloud.py`): `push` uploads changed files
-  (content-addressed), keeps the last snapshot of each of the last 7 days (>= 3),
+  (content-addressed), keeps the last snapshot of each of the last 5 days (>= 3; 7 until it passed 10 GB, 2026-12-23),
   `history/valuation/<date>.parquet` forever, `archive/<path>` never pruned (`archive put|list|get`; old
   backtest runs). `pull` / `pull list` / `pull usage` / `pull <manifest>`. Beyond the free 10 GB: ~$0.015
   per GB-month.
@@ -235,7 +235,12 @@ python -m pytest -q
 9. **Results tracking and paper trading** before real money.
 
 ## Open issues / known limitations (what it is -> what would fix it)
-- 11 stale foreign filers -> checked daily; again 2027-01-15.
+- 11 stale foreign filers -> checked daily; again 2027-01-15. New on 2026-12-23: 7 with a report missing at ours, 4 late (list in
+  `docs/open_items_he.md`), no "cheap" call meanwhile.
+- CIG "cheap" at 3.4x price is probably wrong: our capex ~0.7B BRL vs ~6.5B at EODHD (concession investments, 2025) -> check against
+  the report, together with other concession companies. WTM revenue 40% above EODHD (not an input of its model) -> check the definition.
+- 5 foreign interim 6-Ks (GIB, IPX, ICLR, MFG, BMA) wait for a paid Claude run; they leave the 30-day window from 2027-01-15
+  (`INTERIM_LOOKBACK_DAYS`). A refused send no longer marks filings as checked (fixed 2026-12-23).
 - 12 non-financial companies without D&A (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP), listed
   investees of companies without the tag, insurance receivables (PCG), Chemours' long-term settlement, REIT
   occupancy / refinancing, KPI history, Centerra, Copel -> paid Claude reads, January.
