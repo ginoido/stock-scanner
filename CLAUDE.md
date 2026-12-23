@@ -237,8 +237,13 @@ python -m pytest -q
 ## Open issues / known limitations (what it is -> what would fix it)
 - 11 stale foreign filers -> checked daily; again 2027-01-15. New on 2026-12-23: 7 with a report missing at ours, 4 late (list in
   `docs/open_items_he.md`), no "cheap" call meanwhile.
-- CIG "cheap" at 3.4x price is probably wrong: our capex ~0.7B BRL vs ~6.5B at EODHD (concession investments, 2025) -> check against
-  the report, together with other concession companies. WTM revenue 40% above EODHD (not an input of its model) -> check the definition.
+- CIG "cheap" at 3.4x price checked against its 2025 20-F (2026-12-23): NOT reliable. Nothing changed in code yet:
+  (1) the method has no COUNTRY RISK premium (CIG WACC 7.3%); touches at least 16 of the 119 cheap (CNY, BRL, ARS, MXN, COP, KZT
+  reporters) -> Damodaran country premiums, method change, user's OK; (2) `refine_sub_industry` finds regulated utilities only by US GAAP
+  tags, so IFRS ones (CIG; check ELPC, SBS, EDN, CEPU, KEP) are `utility_merchant` -> rule change, user's OK; (3) concession investments
+  ("contract assets", 5,386M BRL, custom tag) missing from capex; (4) EBIT missing -> pretax + finance expense, finance income
+  (982M BRL) not taken off -> check how many foreign filers.
+- WTM revenue 40% above EODHD (not an input of its model) -> check the definition. HPK capex 6M vs 395M at EODHD -> check.
 - 5 foreign interim 6-Ks (GIB, IPX, ICLR, MFG, BMA) wait for a paid Claude run; they leave the 30-day window from 2027-01-15
   (`INTERIM_LOOKBACK_DAYS`). A refused send no longer marks filings as checked (fixed 2026-12-23).
 - 12 non-financial companies without D&A (NWPX, INVA, AGI, FENC, OBE, LKFT, PMT, AUGO, SITE, MTA, IVA, MRP), listed
