@@ -498,7 +498,7 @@ python -m pytest -q
      size of the day-0 move vs usual (|z| >= 2 vs 5 placebo days), no direction. 48 speakers.
      Speakers on companies ~ ordinary news (lift ~2); sectors / niches mostly ~1; consistent
      exceptions: cannabis x6, nuclear x2.4, steel x1.7, quantum x2-3.5, gene / cell (FDA) x3.8,
-     crypto x1.7. Next (user's OK): impact table -> weights on page 4; remove the word-count arrow;
+     crypto x1.7. APPROVED by the user 2026-12-23, BUILD NEXT: impact table -> weights on page 4; remove the word-count arrow;
      speaker cards; supplier chains.
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
