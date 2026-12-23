@@ -314,7 +314,8 @@ def cmd_statement_impact(args):
 def cmd_news_feed(args):
     """Page 4: the daily news feed (government, influential people, companies,
     trade sites), classified by rules, linked to cheap / fair stocks, journaled
-    (weight zero). news-feed [collect|classify|page|all]."""
+    (weight zero), with past impact power, outcomes at the end of the day, key
+    figures and suppliers. news-feed [collect|classify|weights|outcomes|page|all]."""
     from . import news_feed
     news_feed.run(args.action)
 

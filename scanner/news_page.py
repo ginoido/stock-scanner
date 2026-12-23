@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 
 import numpy as np
 import pandas as pd
@@ -244,12 +245,14 @@ FEED_CSS = """
 .nf .when{font-size:12px;color:var(--ink2)}
 .nf .meta{font-size:13px;color:var(--ink2)}
 .nf .ttl{font-size:15px;direction:ltr;text-align:left;unicode-bidi:plaintext}
-.nf .arr{font-weight:700} .nf .arr.positive{color:var(--good)} .nf .arr.negative{color:var(--dn)}
+.nf .pw{font-weight:700;color:var(--ink)}
+.kf{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:8px 0}
+.kf .card{margin:0;font-size:13px} .kf h3{margin:0 0 4px;font-size:16px}
+.kf .ttl{direction:ltr;text-align:left;unicode-bidi:plaintext} .kf ul{margin:4px 0;padding-inline-start:18px}
 .nf .body{padding:4px 14px 12px;border-top:1px solid var(--line);font-size:13px}
 .nf table{border-collapse:collapse;margin-top:6px;font-size:13px}
 .nf td,.nf th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:right}
 """
-ARROW = {"positive": "▲", "negative": "▼", "unclear": "●"}
 DEC_HE = {"cheap": "זולה", "fair": "הוגנת"}
 
 
@@ -271,55 +274,219 @@ def _stock_table(m: pd.DataFrame) -> str:
             f"{rows}</table>")
 
 
-def _feed_item(r, v, sec_he, nf) -> str:
+def _names() -> dict:
+    """(level, key) -> Hebrew name of a subject."""
+    from . import statement_impact as si
+    sec, nic = si._sector_table(), si._niche_table()
+    n = {("niche", k): v for k, v in zip(nic["theme"], nic["name_he"])} | {("market", "SPY"): "כל השוק (S&P 500)"}
+    for k, v in zip(sec["sector"], sec["name_he"]):
+        n[("sector", k)] = v
+        n[("sector_pure", k)] = f"{v}, מניות מרכזיות"
+    return n
+
+
+def _times(p: float) -> str:
+    return f'פי <bdi dir="ltr">{p:.1f}</bdi>'
+
+
+def _pct(m: float) -> str:
+    return f'<bdi dir="ltr">{(np.exp(m) - 1) * 100:+.1f}%</bdi>'
+
+
+def _power_text(r, names: dict) -> str:
+    """What the past test says about this statement, in one sentence."""
+    b, p = str(r.impact_basis or ""), r.impact
+    if not b or p != p:
+        return "כוח השפעה: לא ידוע (אין מספיק מקרים בעבר, או שהדובר אינו ממשלה או אדם משפיע)."
+    subj = esc(names.get(("sector", r.impact_subject)) or names.get(("niche", r.impact_subject))
+               or names.get(("market", r.impact_subject), ""))
+    if b == "speaker_subject":
+        return f"כוח השפעה: כשהדובר הזה דיבר על {subj}, תנועה גדולה הייתה שכיחה {_times(p)} מביום רגיל ({r.impact_n} מקרים)."
+    if b == "subject":
+        return f"כוח השפעה: אמירות על {subj} הגיעו עם תנועה גדולה {_times(p)} מביום רגיל ({r.impact_n} מקרים)."
+    if b == "no_effect":
+        return f"כוח השפעה: אמירות על {subj} לא הזיזו יותר מיום רגיל ({r.impact_n} מקרים)."
+    if b == "one_period":
+        return f"כוח השפעה: על {subj} אין מספיק מקרים בשתי התקופות, ולכן בלי תוספת ({r.impact_n} מקרים)."
+    if b == "company":
+        return f"כוח השפעה על חברה: {_times(p)} מכתבה רגילה ({r.impact_n} מקרים)."
+    return f"כוח השפעה על חברה: כמו כתבה רגילה ({r.impact_n} מקרים)."
+
+
+def _happened(o: pd.DataFrame, names: dict) -> str:
+    """What the related stocks did, against their usual day."""
+    if o is None or o.empty:
+        return "<p>מה המניות עשו: יימדד אחרי סגירת המסחר.</p>"
+    rows = "".join(
+        f'<tr><td>{esc(names.get((r.level, r.target), r.target))}</td><td>{r.day0:%d/%m}</td><td>{_pct(r.move)}</td>'
+        f'<td>{_times(abs(r.z))}{" <b>(חריג)</b>" if r.big else ""}</td></tr>' for r in o.itertuples())
+    return ("<p>מה המניות עשו באותו יום, מעל או מתחת לשוק:</p><table><tr><th>על מה</th><th>יום</th><th>תנועה</th>"
+            f"<th>לעומת יום רגיל</th></tr>{rows}</table>")
+
+
+def _chain_table(m: pd.DataFrame) -> str:
+    if m.empty:
+        return "<p>אין ספקים זולים או הוגנים ברשימה של הסקטור הזה.</p>"
+    rows = "".join(f"<tr><td>{esc(r.ticker)}</td><td>{esc(r.link)}</td><td>{DEC_HE[r.decision]}</td>"
+                   f'<td>{r.price:,.2f}</td><td>{r.value_per_share_weighted:,.2f}</td>'
+                   f'<td><bdi dir="ltr">{r.gap * 100:+.0f}%</bdi></td></tr>' for r in m.itertuples())
+    return ("<table><tr><th>מניה</th><th>מה היא מספקת</th><th>החלטה</th><th>מחיר</th><th>שווי למניה</th><th>פער</th></tr>"
+            f"{rows}</table>")
+
+
+def _stories(c: pd.DataFrame) -> pd.DataFrame:
+    """One line per story: a later title on the same subject that shares half its words with an
+    earlier one within 3 days is the same story from another site (kept in `more`)."""
+    stop = {"the", "for", "and", "with", "from", "says", "after", "news", "that", "this", "into", "will", "its"}
+
+    def words(t):
+        t = re.sub(r"\s+[-|]\s+[^-|]{2,60}$", "", str(t))          # the site name at the end
+        return {w for w in re.findall(r"[a-z0-9]{3,}", t.lower()) if w not in stop}
+    c = c.sort_values("time")
+    heads, more = [], {}
+    for r in c.itertuples():
+        w = words(r.title)
+        for h in heads:
+            if r.time - h[2] <= pd.Timedelta(days=3) and h[3] == r.importance and min(len(w), len(h[1])) >= 4 \
+                    and len(w & h[1]) >= 0.5 * len(w | h[1]):
+                more[h[0]].append((r.title, r.link))
+                break
+        else:
+            heads.append((r.id, w, r.time, r.importance))
+            more[r.id] = []
+    c = c[c["id"].isin(more)]
+    return c.assign(more=c["id"].map(more)).sort_values("time", ascending=False)
+
+
+def _feed_item(r, v, names, nf, out: dict, cache: dict) -> str:
+    from . import news_impact as ni
     keys = [k for k in str(r.sectors or "").split(";") if k]
-    sec_txt = ", ".join(sec_he.get(k, k) for k in keys) or nf.BREADTH_HE.get(r.breadth, "")
+    nich = [k for k in str(r.niches or "").split(";") if k]
+    sec_txt = (", ".join(names.get(("sector", k), k) for k in keys) or ", ".join(names.get(("niche", k), k) for k in nich)
+               or nf.BREADTH_HE.get(r.breadth, ""))
     who = nf.WHO_HE.get(r.who, r.who) + (f" ({esc(r.speaker)})" if r.speaker else "")
-    if keys:
-        stocks = _stock_table(nf.linked_stocks(keys, v))
-        head = "המניות הזולות וההוגנות בסקטור (לפי עמוד השווי):"
-    elif r.who == "company" and str(getattr(r, "symbols", "") or ""):
-        t = [x.split(".")[0].replace(".", "-") for x in str(r.symbols).split(",") if x.endswith(".US")]
-        m = v[v["ticker"].isin(t)].copy()
+    comp = [k for k in str(r.companies or "").split(";") if k]
+    if keys and tuple(keys) in cache:
+        stocks = cache[tuple(keys)]
+    elif keys:
+        stocks = cache[tuple(keys)] = ("<p>המניות הזולות וההוגנות בסקטור (לפי עמוד השווי):</p>" + _stock_table(nf.linked_stocks(keys, v))
+                  + "<p>הספקים של הסקטור, הזולים וההוגנים:</p>" + _chain_table(ni.chain_stocks(keys, v)))
+    elif comp:
+        m = v[v["ticker"].isin(comp)].copy()
         m["gap"] = m["value_per_share_weighted"] / m["price"] - 1
-        stocks = _stock_table(m[m["decision"].isin(["cheap", "fair"])])
-        head = "החברה בעמוד השווי:"
+        m = m[m["decision"].isin(["cheap", "fair"])]
+        stocks = "<p>החברה בעמוד השווי:</p>" + _stock_table(m) if len(m) else "<p>החברה לא זולה ולא הוגנת בעמוד השווי.</p>"
     else:
-        stocks, head = "", ""
+        stocks = ""
+    ip = int(r.impact_points)
     pts = (f"מי: {nf.POINTS_WHO[r.who]}, סוג: {nf.POINTS_KIND[r.kind]}, רוחב: {nf.POINTS_BREADTH[r.breadth]}, "
-           f"חדש: {int(r.new)} = {r.points} נקודות")
+           f'חדש: {int(r.new)}, כוח השפעה: <bdi dir="ltr">{ip:+d}</bdi> = {r.points} נקודות')
+    strong = f' · <span class="pw">בעבר הזיז {_times(r.impact)}</span>' if r.impact == r.impact and r.impact >= ni.SOME else ""
+    o = out.get(r.id)
+    moved = ' · <span class="pw">זז חריג</span>' if o is not None and o.big.any() else ""
+    more = getattr(r, "more", None) or []
+    if more:
+        rep = f' · {len(more) + 1} כתבות'
+        more = "<p>עוד כתבות על אותו סיפור:</p><ul>" + "".join(
+            f'<li><a class="ttl" href="{esc(k)}" target="_blank" rel="noopener">{esc(t)}</a></li>' for t, k in more[:8]) + "</ul>"
+    else:
+        rep = more = ""
+    measurable = bool(keys or nich or comp or r.breadth == "market")
     return (f'<details class="nf"><summary><i class="dot {r.importance}"></i>'
             f'<span class="when">{_il(r.time) if r.time_known is not False else "נאסף " + _il(r.time)[:5]}</span>'
-            f'<span><span class="meta">{who} · {esc(sec_txt)} · '
-            f'<b class="arr {r.direction}">{ARROW[r.direction]}</b> {nf.DIR_HE[r.direction]}</span><br>'
+            f'<span><span class="meta">{who} · {esc(sec_txt)}{strong}{moved}{rep}</span><br>'
             f'<span class="ttl">{esc(r.title)}</span></span></summary><div class="body">'
             f'<p>מקור: <a href="{esc(r.link)}" target="_blank" rel="noopener">{esc(nf.SOURCE_HE.get(r.source, r.source))}</a> · '
             f'סוג: {nf.KIND_HE[r.kind]} · רוחב: {nf.BREADTH_HE[r.breadth]} · '
             f'{"פעם ראשונה ב-20 יום" if r.new else "חזרה על נושא"}</p>'
-            f'<p class="meta">חשיבות לפי כללים: {pts}</p>'
-            f'{"<p>" + head + "</p>" + stocks if head else ""}</div></details>')
+            f'<p>{_power_text(r, names)}</p>'
+            f'{_happened(o, names) if measurable else ""}{stocks}{more}'
+            f'<p class="meta">חשיבות לפי כללים: {pts}</p></div></details>')
+
+
+def _cards(c: pd.DataFrame, asof: pd.Timestamp, names: dict) -> str:
+    from . import news_impact as ni
+    cs = ni.cards(c, asof)
+    if not cs:
+        return ""
+    h = ni.threat_study()
+    out = [f'<details><summary>דמויות וגופים שדיברו ב-{ni.CARD_DAYS} הימים האחרונים ({len(cs)})</summary>']
+    if "followed" in h:
+        out.append(f'<p class="lead">איום של טראמפ על סקטור: בתוך {ni.THREAT_DAYS} יום יצא מסמך רשמי על אותו סקטור '
+                   f'ב-{h["followed"] * 100:.0f}% מהמקרים ({h["n"]} איומים מינואר 2025). בתאריך אקראי: '
+                   f'{h["any_date"] * 100:.0f}%. כלומר, האיום עצמו כמעט לא מלמד אם תבוא פעולה.</p>')
+    out.append('<div class="kf">')
+    for d in cs:
+        if d["moved"]:
+            past = "הזיז בעבר: " + ", ".join(f'{esc(names.get((lv, t), t))} ({_times(p)}, {n} מקרים)' for lv, t, p, n in d["moved"])
+        elif d["tested"]:
+            past = ("נבדק על נושא אחד: לא הזיז יותר מיום רגיל." if d["tested"] == 1 else
+                    f'נבדק על {d["tested"]} נושאים: באף אחד לא הזיז יותר מיום רגיל.')
+        else:
+            past = "אין מספיק אמירות בעבר על סקטור כדי לבדוק."
+        if d["company"]:
+            p, n, rep = d["company"]
+            past += (f'<br>על חברות: {_times(p)} מכתבה רגילה ({n} מקרים).' if rep and p > 1 else
+                     f'<br>על חברות: פחות מכתבה רגילה ({n} מקרים).' if rep else f'<br>על חברות: כמו כתבה רגילה ({n} מקרים).')
+        rec = "".join(f'<li><span class="meta">{_il(r.time)[:5]}</span> <a class="ttl" href="{esc(r.link)}" target="_blank" '
+                      f'rel="noopener">{esc(r.title[:140])}</a></li>' for r in _stories(d["recent"]).sort_values(
+                          "time", ascending=False).head(4).itertuples())
+        thr = "".join(
+            f'<li>{esc(names.get(("sector", s), s))}, {t:%d/%m}: <span class="ttl">{esc(ti[:110])}</span>. '
+            + (f'יצא אחר כך מסמך רשמי על הסקטור: <a class="ttl" href="{esc(l)}" target="_blank" rel="noopener">{esc(a[:110])}</a>'
+               if a else "עוד לא יצא מסמך רשמי") + "</li>" for s, t, ti, a, l in d["threats"])
+        out.append(f'<div class="card"><h3>{esc(d["name"])}</h3><p>{past}</p><p>אמר לאחרונה ({d["n"]}):</p><ul>{rec}</ul>'
+                   + (f"<p>תוכניות ואיומים פתוחים:</p><ul>{thr}</ul>" if thr else "") + "</div>")
+    out.append("</div></details>")
+    return "".join(out)
+
+
+def _day_summary(o: pd.DataFrame, names: dict) -> str:
+    """The last measured session: what the discussed subjects did, the unusual first."""
+    if o.empty:
+        return ""
+    day = o["last_day"].max()
+    d = o[o["last_day"] == day].groupby(["level", "target"]).agg(
+        n=("id", "nunique"), move=("move", "last"), z=("z", "last"), big=("big", "last")).reset_index()
+    d = d.sort_values("z", key=abs, ascending=False)
+    big = d[d.big]
+    top = ", ".join(f"<bdi>{esc(names.get((r.level, r.target), r.target))} {_pct(r.move)}</bdi>" for r in big.head(5).itertuples())
+    rows = "".join(f"<tr><td>{esc(names.get((r.level, r.target), r.target))}</td><td>{r.n}</td><td>{_pct(r.move)}</td>"
+                   f'<td>{_times(abs(r.z))}{" <b>(חריג)</b>" if r.big else ""}</td></tr>' for r in d.head(60).itertuples())
+    return (f'<details><summary>מה המניות עשו ב-{day:%d/%m}: {len(big)} מתוך {len(d)} הנושאים והחברות שדובר בהם זזו חריג'
+            f'{" (" + top + ")" if top else ""}</summary><p class="lead">"חריג" = לפחות פי 2 מיום רגיל. ביום רגיל זה קורה '
+            f'בכ-{o["usual_big"].mean() * 100:.0f}% מהמקרים. התנועה היא מעל או מתחת לשוק. זה לא אומר שהאמירה היא הסיבה.</p>'
+            f"<table class='rows'><tr><th>על מה</th><th>אמירות</th><th>תנועה</th><th>לעומת יום רגיל</th></tr>{rows}</table></details>")
 
 
 def _feed(asof: pd.Timestamp) -> str:
     from . import news_feed as nf
     if not store.has_table("news_feed_classified"):
         return "<p>עוד אין חדשות. הרץ: python -m scanner news-feed</p>"
-    c = store.load_table("news_feed_classified")
-    c = c[c["time"] >= asof - pd.Timedelta(days=nf.PAGE_DAYS)].sort_values("time", ascending=False)
+    allc = store.load_table("news_feed_classified")
+    c = allc[allc["time"] >= asof - pd.Timedelta(days=nf.PAGE_DAYS)].sort_values("time", ascending=False)
     v = store.load_table("valuation_latest", columns=["ticker", "name", "sub_industry", "decision", "price",
                                                        "value_per_share_weighted"])
-    sec_he = dict(zip(nf.sectors()["sector"], nf.sectors()["name_he"]))
-    top = c[c["importance"].isin(["high", "medium"])]
+    names = _names()
+    o = store.load_table("news_feed_outcomes") if store.has_table("news_feed_outcomes") else pd.DataFrame()
+    out = {k: g for k, g in o.groupby("id")} if len(o) else {}
+    cache: dict = {}             # stock tables by sectors
+    top = _stories(c[c["importance"].isin(["high", "medium"])])
     low = c[c["importance"] == "low"]
-    n_high = int((top["importance"] == "high").sum())
+    n_high = int((top["importance"] == "high").sum())       # stories, not articles
     parts = [f'<p class="lead">{n_high} בחשיבות גבוהה ו-{len(top) - n_high} בבינונית, '
-             f'ב-{nf.PAGE_DAYS} הימים האחרונים. לחיצה פותחת את המקור ואת המניות הזולות וההוגנות בסקטור.</p>',
+             f'ב-{nf.PAGE_DAYS} הימים האחרונים. לחיצה פותחת את המקור, מה המניות עשו, והמניות הזולות וההוגנות בסקטור ואצל הספקים שלו.</p>',
+             _day_summary(o, names), _cards(allc, asof, names),
              '<div class="legend"><span><i style="background:var(--dn)"></i>חשיבות גבוהה</span>'
-             '<span><i style="background:var(--warn)"></i>בינונית</span>'
-             '<span>▲ טוב לסקטור ▼ רע לסקטור ● לא ברור</span></div>']
-    parts += [_feed_item(r, v, sec_he, nf) for r in top.head(150).itertuples()]
+             '<span><i style="background:var(--warn)"></i>בינונית</span></div>']
+    hi, med = top[top["importance"] == "high"], top[top["importance"] == "medium"]
+    parts += [_feed_item(r, v, names, nf, out, cache) for r in hi.itertuples()]
+    parts += [_feed_item(r, v, names, nf, out, cache) for r in med.head(100).itertuples()]
+    if len(med) > 100:
+        parts.append(f'<details><summary>עוד חדשות בחשיבות בינונית ({len(med) - 100})</summary>'
+                     + "".join(_feed_item(r, v, names, nf, out, cache) for r in med.iloc[100:].itertuples()) + "</details>")
     parts.append(f'<details><summary>חדשות בחשיבות נמוכה ({len(low)})</summary>'
-                 + "".join(_feed_item(r, v, sec_he, nf) for r in low.head(300).itertuples()) + "</details>")
+                 + "".join(_feed_item(r, v, names, nf, out, cache) for r in low.head(300).itertuples()) + "</details>")
     return "".join(parts)
 
 
@@ -369,10 +536,12 @@ def render(asof: pd.Timestamp) -> str:
            '<li>חוזי משרד ההגנה (USAspending) מתפרסמים באיחור של כ-90 יום, ולכן משמשים רק לבדיקה על העבר.</li>'
            '<li>הקישור ממסמך רשמי לסקטור הוא לפי מילות מפתח, קירוב בלבד.</li></ul></details></details>',
            '<details><summary>איך מסווגים חדשה (הערות כנות)</summary><ul>'
-           '<li>לכל חדשה 5 שאלות: מי אמר, סוג (פעולה, תוכנית או איום, דעה, שמועה), רוחב (שוק, סקטור, חברה), האם חדש (פעם ראשונה ב-20 יום), וכיוון. מהן נקודות וחשיבות.</li>'
-           '<li>הסיווג כרגע לפי כללים (מקור, מילים, שמות), ולכן טועה לפעמים, בעיקר בכיוון. קריאה של Claude תתווסף בשלב 8.</li>'
+           '<li>לכל חדשה 5 שאלות: מי אמר, סוג (פעולה, תוכנית או איום, דעה, שמועה), רוחב (שוק, סקטור, חברה), האם חדש (פעם ראשונה ב-20 יום), וכמה אמירות כאלה הזיזו מניות בעבר. מהן נקודות וחשיבות.</li>'
+           '<li>כוח ההשפעה מודד גודל של תנועה, לא כיוון, ולא מוכיח שהאמירה היא הסיבה. נספר רק מה שחזר גם לפני 2024 וגם מאז, וכנראה לא במקרה. רוב הנושאים לא עברו את הסף.</li>'
+           '<li>אין חץ טוב / רע: ספירת מילים טעתה בו יותר מדי.</li>'
+           '<li>הסיווג כרגע לפי כללים (מקור, מילים, שמות), ולכן טועה לפעמים. קריאה של Claude תתווסף בשלב 8.</li>'
            '<li>הכותרות באנגלית, כמו במקור.</li>'
-           '<li>המניות המקושרות לפי ענף ורשימת מניות לכל סקטור, לא לפי קשרי ספק-לקוח מדויקים.</li>'
+           '<li>המניות המקושרות לפי ענף ורשימת מניות לכל סקטור. רשימת הספקים נכתבה ביד לפי תחום הפעילות, לא לפי חוזים ידועים בין החברות.</li>'
            '<li>כל חדשה נרשמת ביומן, כדי לבדוק בזמן אמת אם היא עוזרת. עד אז משקל אפס.</li></ul></details>',
            '</main></body></html>']
     return "".join(out)

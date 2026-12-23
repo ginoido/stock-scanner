@@ -12,15 +12,17 @@
      kind  action > plan_or_threat > opinion > rumor
      breadth market / sector / company / other
      new   first item on that sector from that kind of speaker in 20 days
-     direction positive / negative / unclear (for the sector's companies)
-   -> importance high / medium / low (points, see `importance`).
+     power how strongly such statements moved these stocks in the past
+           (`news_impact.py`; replaces the word-count direction, 2026-12-23)
+   -> importance high / medium / low (points, see `classify`).
 3. link each item to the cheap / fair stocks of its sector (valuation_latest,
    sub-industries and tickers of `config/stmt_sectors.csv`).
 4. journal: every classified item is appended to `news_feed_journal` with the
    sector ETF price of that day, to be tested live later. WEIGHT ZERO: nothing
    here enters any score.
+5. end of day: what the related stocks really did (`news_impact.outcomes`).
 
-python -m scanner news-feed [collect|classify|page|all]
+python -m scanner news-feed [collect|classify|weights|outcomes|page|all]
 """
 from __future__ import annotations
 
@@ -30,6 +32,7 @@ import logging
 import re
 import time
 import xml.etree.ElementTree as ET
+from functools import lru_cache
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
 
@@ -102,7 +105,6 @@ WHO_HE = {"official": "ממשלה רשמית", "company": "החברה עצמה",
           "trade": "אתר מקצועי", "press": "עיתון כללי", "social": "רשת חברתית"}
 KIND_HE = {"action": "פעולה", "plan_or_threat": "תוכנית או איום", "opinion": "דעה או תחזית", "rumor": "שמועה"}
 BREADTH_HE = {"market": "כל השוק", "sector": "סקטור", "company": "חברה", "other": "כללי"}
-DIR_HE = {"positive": "טוב לסקטור", "negative": "רע לסקטור", "unclear": "לא ברור"}
 
 # ------------------------------------------------------------- the rules
 RUMOR = re.compile(r"(?i)\breportedly\b|people familiar|sources (?:say|said)|according to sources|\brumou?rs?\b|"
@@ -115,12 +117,6 @@ PLAN = re.compile(r"(?i)\bwill\b|\bplans?\b|\bplanning\b|\bthreat(?:en|ens|ened)
                   r"\bto (?:impose|ban|cut|raise|end|launch)\b|\bintends?\b|\bcalls? for\b|\bvows?\b|\bpledges?\b|\bwants?\b")
 MARKET = re.compile(r"(?i)\bstock market\b|\bstocks\b|\bS&P 500\b|\bDow\b|\bNasdaq\b|\bWall Street\b|\binflation\b|"
                     r"\brecession\b|\binterest rates?\b|\bthe Fed\b|\bFederal Reserve\b|\beconomy\b|\btariffs?\b")
-POS = re.compile(r"(?i)\bboost|\bapprov|\bawards?\b|\bawarded\b|\bwins?\b|\bsurge|\brecord\b|\bexpand|\binvest|"
-                 r"\bsubsid|\bincentive|\bdereg|\blift(?:s|ed)? (?:the )?ban|\bbuy(?:s|ing)?\b|\bdemand\b|\bloan\b|"
-                 r"\bgrant|\bfunding\b|\bback(?:s|ed|ing)? |\bpraise|\bbullish|\bunleash|\bstrengthen")
-NEG = re.compile(r"(?i)\bban(?:s|ned)?\b|\bprobe\b|\binvestigat|\blawsuit|\bsues?\b|\bcancel|\bsanction|\bpenalt|"
-                 r"\bcrackdown|\bprice caps?\b|\blower (?:drug )?prices\b|\bcut(?:s|ting)? (?:funding|spending)|"
-                 r"\bslash|\bwarns?\b|\bplunge|\bfraud|\bbubble\b|\bbearish|\bthreat|\bfine[sd]?\b|\bblock(?:s|ed)?\b")
 OFFICIAL = re.compile(r"\bTrump\b|\bVance\b|\bBessent\b|\bLutnick\b|\bHegseth\b|\bGreer\b|\bChris Wright\b|"
                       r"White House|\bPentagon\b|Department of (?:War|Defense|Energy|Commerce|the Treasury|Justice)|"
                       r"\bTreasury\b|Commerce Department|Energy Department|\bFDA\b|\bFTC\b|\bSEC\b|\bUSTR\b|"
@@ -133,6 +129,7 @@ POINTS_BREADTH = {"market": 2, "sector": 2, "company": 1, "other": 0}
 HIGH, MEDIUM = 8, 6
 
 
+@lru_cache(maxsize=1)
 def sectors() -> pd.DataFrame:
     s = pd.read_csv(ROOT / "config" / "stmt_sectors.csv").fillna("")
     s["rx"] = s["regex"].map(re.compile)
@@ -287,7 +284,7 @@ def _who(r) -> str:
     returns press articles)."""
     if r.source not in ("gnews", "youtube") and r.who_hint in ("official", "company", "trade", "press"):
         return r.who_hint
-    t = r.title
+    t = _headline(r)
     if r.who_hint == "social":
         return "person" if (PEOPLE_RX["\\bMusk\\b"].search(t) or "elonmusk" in (r.text or "")
                             or PEOPLE_RX["Jensen Huang|\\bHuang\\b"].search(t)) else "social"
@@ -302,6 +299,18 @@ def _speaker(t: str) -> str:
     return ", ".join(he for k, he in PEOPLE.items() if PEOPLE_RX[k].search(t))
 
 
+def _source_speaker(source: str, keys: list[str]) -> str:
+    """An official page has no name in the title: the speaker is the source."""
+    from .statement_impact import SPEAKERS
+    known = [k for k in keys if k in SPEAKERS]
+    return SPEAKERS[known[0]][0] if known and source not in ("gnews", "youtube") else ""
+
+
+def _is_rule(title: str) -> bool:
+    """Federal Register: an agency rule (its title starts with the type), not a presidential document."""
+    return bool(re.match(r"(?i)(?:proposed )?rule\b|notice of", title))
+
+
 def _kind(t: str) -> str:
     if RUMOR.search(t):
         return "rumor"
@@ -312,36 +321,56 @@ def _kind(t: str) -> str:
     return "opinion"
 
 
-def _direction(t: str) -> str:
-    p, n = len(POS.findall(t)), len(NEG.findall(t))
-    return "positive" if p > n else "negative" if n > p else "unclear"
+def _headline(r) -> str:
+    """The title without the site's name ("... - ABC News" is not about Disney)."""
+    m = re.match(r"source: (.+)", str(r.text or "")) if r.source == "gnews" else None
+    t = str(r.title)
+    if m and t.endswith(m.group(1).strip()):
+        return t[: -len(m.group(1).strip())].rstrip(" -|")
+    return re.sub(r"\s*\[[^\]]+\]$", "", t) if r.source == "youtube" else t
 
 
 def classify(feed: pd.DataFrame | None = None) -> pd.DataFrame:
     f = store.load_table("news_feed") if feed is None else feed
-    sec = sectors()
+    from . import news_impact as ni
+    from . import statement_impact as si
+    sec, nic, weights = sectors(), si._niche_table(), ni.Weights()
+    universe = set(store.load_table("universe", columns=["ticker"])["ticker"])
     out = []
     for r in f.itertuples():
-        t = f"{r.title} {r.text if r.source not in ('gnews',) else ''}"
+        title = _headline(r)
+        # searches and videos: the title only (a video's description is about the whole channel)
+        t = title if r.source in ("gnews", "youtube") else f"{title} {r.text}"
         need = 2 if len(t) > LONG_TEXT else 1
         hits = [s.sector for s in sec.itertuples() if len(s.rx.findall(t)) >= need]
         who = _who(r)
-        kind = _kind(r.title)
+        kind = _kind(title)
+        niches = [x.theme for x in nic.itertuples() if len(x.rx.findall(t)) >= need]
         noise = bool(NOISE.search(t))  # political endorsements mention many sectors in passing
         if noise:
-            hits = []
+            hits, niches = [], []
+        tagged = [x.strip()[:-3].replace(".", "-") for x in str(getattr(r, "symbols", "") or "").split(",")
+                  if x.strip().endswith(".US")]
+        companies = sorted(set(tagged if len(tagged) <= si.MAX_SYMBOLS else []) | set(si._named(title)))
+        companies = [] if noise else [x for x in companies if x in universe]
+        keys = ni.speaker_keys(r.source, title, r.source == "fedreg" and _is_rule(title))
+        market = not noise and bool(MARKET.search(title))
+        power, basis, cases, subject = weights.score(keys, who, hits[:3], niches, market, bool(companies))
         if noise:
             breadth = "other"
-        elif hits:
+        elif hits or (subject in niches and power >= ni.SOME):
             breadth = "sector"
-        elif MARKET.search(r.title):
+        elif market:
             breadth = "market"
-        elif who == "company":
+        elif who == "company" or companies:
             breadth = "company"
         else:
             breadth = "other"
-        out.append({"id": r.id, "who": who, "speaker": _speaker(r.title), "kind": kind, "breadth": breadth,
-                     "sectors": ";".join(hits[:3]), "direction": _direction(r.title)})
+        out.append({"id": r.id, "who": who, "speaker": _speaker(title) or _source_speaker(r.source, keys),
+                    "speaker_keys": ";".join(keys), "kind": kind, "breadth": breadth, "sectors": ";".join(hits[:3]),
+                    "niches": ";".join(niches[:3]), "companies": ";".join(companies), "impact": power,
+                    "impact_basis": basis, "impact_n": cases, "impact_subject": subject,
+                    "impact_points": ni.adjust(power, basis, cases)})
     if "time_known" not in f:
         f = f.assign(time_known=True)
     c = f[["id", "source", "title", "link", "time", "time_known"] + (["symbols"] if "symbols" in f else [])].merge(
@@ -355,7 +384,7 @@ def classify(feed: pd.DataFrame | None = None) -> pd.DataFrame:
         gap = g["time"].diff().dt.days
         c.loc[g.index, "new"] = gap.isna() | (gap > NEW_DAYS)
     c["points"] = (c["who"].map(POINTS_WHO) + c["kind"].map(POINTS_KIND) + c["breadth"].map(POINTS_BREADTH)
-                   + c["new"].astype(int))
+                   + c["new"].astype(int) + c["impact_points"])
     c["importance"] = np.select([c["points"] >= HIGH, c["points"] >= MEDIUM], ["high", "medium"], "low")
     # a company item matters only for its own stock: never above medium
     c.loc[(c["who"] == "company") & (c["importance"] == "high"), "importance"] = "medium"
@@ -388,17 +417,30 @@ def journal(c: pd.DataFrame) -> None:
     etf = sectors().set_index("sector")["etf"]
     new = new.assign(etf=new["first_sector"].map(etf), logged=pd.Timestamp.today().normalize())
     keep = ["id", "time", "logged", "source", "who", "speaker", "kind", "breadth", "sectors", "first_sector",
-            "direction", "new", "points", "importance", "etf", "title", "link"]
+            "niches", "companies", "speaker_keys", "impact", "impact_basis", "impact_points", "new", "points",
+            "importance", "etf", "title", "link"]
     store.save_table(pd.concat([have, new[keep]], ignore_index=True), "news_feed_journal")
     log.info("news-feed journal: %d new items", len(new))
 
 
 def run(action: str | None = "all") -> None:
     action = action or "all"
+    from . import news_impact
+    if action == "weights":            # only after a new run of the past test
+        news_impact.build_weights()
+        log.info("false alarms: %s", news_impact.false_alarms())
     if action in ("collect", "all"):
         collect()
     if action in ("classify", "all"):
         journal(classify())
+    if action in ("outcomes", "all"):
+        try:
+            news_impact.outcomes()
+            news_impact.live_check()
+        except Exception as ex:  # noqa: BLE001
+            if action == "outcomes":
+                raise
+            log.warning("news outcomes failed, measured on the next run: %s", ex)      # the page still comes out
     if action in ("page", "all"):
         from . import news_page
         news_page.run()

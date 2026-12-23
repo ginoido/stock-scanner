@@ -106,7 +106,7 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
    `contingent` — they cost money). If it stops in Yahoo:
    `setsid nohup python -m scanner yahoo > y.log 2>&1 &` (resumes), then
    `fundamentals` and `analyze`.
-4. `python -m pytest -q` (157 pass), `python -m scanner analyze`.
+4. `python -m pytest -q` (166 pass), `python -m scanner analyze`.
 5. After any data change: `python -m scanner push`. After any paid Claude
    run: `python -m scanner snapshot`, commit and push `snapshots/`.
 - Long jobs must run detached (`setsid nohup ... &`): background commands
@@ -498,8 +498,15 @@ python -m pytest -q
      size of the day-0 move vs usual (|z| >= 2 vs 5 placebo days), no direction. 48 speakers.
      Speakers on companies ~ ordinary news (lift ~2); sectors / niches mostly ~1; consistent
      exceptions: cannabis x6, nuclear x2.4, steel x1.7, quantum x2-3.5, gene / cell (FDA) x3.8,
-     crypto x1.7. APPROVED by the user 2026-12-23, BUILD NEXT: impact table -> weights on page 4; remove the word-count arrow;
-     speaker cards; supplier chains.
+     crypto x1.7 (corrected the next day, see below).
+   - **PAGE 4 IMPACT BUILT 2026-12-23** (user OK; `news_impact.py`, `news-feed weights|outcomes`,
+     checklist item 57): `statement_weights` (one case per target and day, both periods, p < 0.01,
+     shrunk) -> +2 / +1 / -1 importance points; what passes: cannabis, nuclear, telehealth, Trump on
+     steel, FDA on gene / cell, Zuckerberg on big tech, Cramer on crypto (7 vs ~1.4 on random days);
+     quantum and crypto as subjects FAIL. Word-count direction removed. Key-figure cards (threat ->
+     official act 40% vs 38% from any date: no information), suppliers `config/supply_chains.csv`
+     (hand-made), `news_feed_outcomes` (what the stocks did, after the close, once; in `daily`),
+     live check `news_live.json`. Weight in the score still zero. Waiting for the user's look.
    - Still open in 5b (accepted limits): war.gov daily contract list blocked
      (not bypassed); name matching misses private firms / unknown
      subsidiaries; GDELT history only ~3 months (not needed).

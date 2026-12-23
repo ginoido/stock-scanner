@@ -998,4 +998,21 @@ this list in the same session whenever such a choice is made.
     steel, quantum, gene / cell (FDA), crypto. Confounds: big days attract
     statements; some titles follow the move (day -1 big 6-8%). Re-check with
     Claude classification (stage 8) and live in the journal.
-
+57. **Impact power, cards, suppliers, outcomes on page 4 (2026-12-23, `news_impact.py`)** —
+    corrects item 56: one case per target and DAY (several speakers on one day were
+    counted several times: cannabis 6.2 -> 3.8 raw). Judgment calls:
+    - Power counts only with >= 10 cases before AND since 2024, both >= 10% off 1 on
+      the same side, Poisson p < 0.01; shrunk with 5 expected big moves; >= 20 cases
+      per subject, >= 30 per speaker + subject; the better of ETF / pure plays.
+      p < 0.01 was ADDED after a control with random days (`false_alarms`): without
+      it 17 real vs ~16 random speaker + subject powers >= 1.2; with it subjects +
+      speaker-subjects 7 real vs ~1.4 random. Quantum (2 early days) and crypto fail.
+    - Speaker type + kind: computed, NOT used (1 real vs ~0.6 random).
+    - Points +2 (>= 1.5) / +1 (>= 1.2) / -1 (tested >= 60 cases, no effect).
+    - Threat -> official act: keywords; Trump 40% vs 38% from any date (n = 114).
+    - `config/supply_chains.csv` written by hand from business lines: check yearly
+      (tickers leave the universe).
+    - Outcomes: Yahoo closes, members clipped at 0.4 log, a single stock > 1.1 log
+      = data error, not measured. Live check by the power journaled in advance:
+      `data/raw/checks/news_live.json`; needs months. Rows journaled before
+      2026-12-23 have no power.

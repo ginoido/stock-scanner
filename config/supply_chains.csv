@@ -1,0 +1,84 @@
+sector,link,tickers
+chips,ציוד לייצור שבבים,ASML;AMAT;LRCX;KLAC;TER;ONTO;ACLS;ACMR;VECO;MKSI
+chips,חומרים וגזים,ENTG;LIN;APD;MKSI;ESI
+chips,ייצור ואריזה (קבלנים),TSM;GFS;UMC;ASX;AMKR
+chips,תוכנה לתכנון שבבים,CDNS;SNPS;ARM
+ai,שבבים,NVDA;AMD;AVGO;MRVL;TSM
+ai,זיכרון ואחסון,MU;SNDK;WDC;STX
+ai,שרתים והרכבה,DELL;HPE;SMCI;CLS;FLEX;JBL
+ai,רשת ואופטיקה,ANET;CRDO;COHR;LITE;CIEN;GLW;APH;FN;AAOI
+ai,קירור,VRT;MOD;TT;JCI;CARR;NVT;AAON
+ai,ציוד חשמל,ETN;GEV;HUBB;POWL;VRT;GNRC;BE
+ai,בנייה וחשמלאות,PWR;EME;FIX;IESC;STRL;MTZ;PRIM
+ai,ייצור חשמל,CEG;VST;NRG;TLN
+ai,מרכזי נתונים,EQIX;DLR;IREN;CORZ;APLD;NBIS;CRWV
+oil_gas,שירותי קידוח,SLB;HAL;BKR;LBRT;PTEN;HP;NBR
+oil_gas,ציוד וצינורות,FTI;NOV;WHD;XYL;TS;OII
+oil_gas,דחיסת גז,AROC;KGS
+oil_gas,הולכה וגז נוזלי,WMB;KMI;TRGP;LNG;OKE
+utilities,ציוד לרשת החשמל,GEV;ETN;HUBB;POWL;NVT;ITRI
+utilities,בניית קווי חשמל,PWR;MYRG;MTZ;PRIM;EME
+utilities,אגירה וגיבוי,FLNC;EOSE;ENS;BE;GNRC
+nuclear,אורניום,CCJ;UEC;NXE;DNN;UUUU
+nuclear,העשרה ודלק,LEU;CCJ
+nuclear,רכיבים וכורים,BWXT;GEV;CW;MIR
+nuclear,הנדסה ובנייה,FLR;J
+clean,פאנלים וממירים,FSLR;ENPH;SEDG
+clean,מתקנים וחיבורים,NXT;ARRY;SHLS
+clean,אגירה,FLNC;EOSE;TSLA
+clean,בנייה,PWR;MTZ;PRIM;AMRC
+steel,עפרות ברזל ופחם לפלדה,RIO;BHP;VALE;HCC;AMR
+steel,אלומינה ואלומיניום,AA;CENX;KALU
+steel,הפצה ועיבוד,RS;WS;CMC
+metals,ציוד לכרייה,CAT;TEX;KMT
+metals,עפרות נדירות ומינרלים קריטיים,MP;USAR;ALB;SQM;LAC
+metals,נחושת,FCX;SCCO;TECK
+defense,מנועים וחלקי מטוסים,GE;HWM;TDG;HXL;ATI;CRS;CW
+defense,אלקטרוניקה ביטחונית,TTMI;MRCY;DRS;LHX
+defense,רחפנים ותחמושת,AVAV;KTOS;KRMN
+defense,בניית ספינות,HII;GD
+defense,תוכנה ושירותים,PLTR;LDOS;CACI;BAH;SAIC
+banks,תוכנה ותשלומים לבנקים,JKHY;FIS;NCNO;ALKT
+banks,נתונים ודירוג,SPGI;MCO;FICO
+crypto,בורסות ומתווכים,COIN;HOOD;CME;CBOE
+crypto,כורים,MARA;RIOT;CLSK;HUT;CORZ
+crypto,מטבעות יציבים,CRCL
+pharma,מחקר וייצור בקבלנות,ICLR;IQV;MEDP;CRL
+pharma,ציוד מעבדה וייצור,TMO;DHR;A;WAT;RVTY;AVTR;RGEN
+pharma,אריזה למזרקים ותרופות,WST;STVN
+pharma,הפצה,MCK;COR;CAH
+vaccines,ציוד לייצור ביולוגי,TMO;DHR;RGEN;AVTR
+vaccines,מחקר בקבלנות,ICLR;IQV;MEDP;CRL
+vaccines,גנטיקה וריצוף,ILMN;TWST;TXG;PACB
+health_ins,בתי חולים,HCA;THC;UHS;CHE
+health_ins,בתי מרקחת והפצה,CVS;MCK;COR;CAH
+autos,חלקים,APTV;BWA;LEA;ALV;MGA;GNTX
+autos,שבבים לרכב,ON;NXPI;STM;TXN
+autos,ליתיום וסוללות,ALB;SQM;LAC
+autos,הפצה וחלפים,AZO;ORLY;GPC
+housing,חומרי בניין,CRH;JHX;OC;TREX;MAS;FBIN
+housing,עץ,WY;WFG;LPX;UFPI
+housing,הפצה והתקנה,BLDR;IBP;POOL;HD;LOW
+housing,מיזוג וגימור,CARR;LII;SHW
+airlines,מטוסים ומנועים,BA;GE;EMBJ
+airlines,חלקים ותחזוקה,HEI;TDG;AIR;SARO
+airlines,השכרת מטוסים,AER;FTAI
+transport,רכבות ומשאיות (יצרנים),WAB;PCAR;CMI;ALSN
+transport,השכרת ציוד,GATX;R;URI
+farm,ציוד חקלאי,DE;AGCO;CNH;TTC
+farm,דשנים,CF;NTR;MOS
+farm,זרעים והגנת צומח,CTVA;FMC
+farm,מסחר ועיבוד,ADM;BG;INGR
+retail,תוכנה לשרשרת אספקה,MANH;SPSC
+retail,מחסנים,PLD
+retail,משלוחים,UPS;FDX;XPO
+retail,ספקי מוצרים,PG;KO;PEP;CL
+big_tech,פרסום,TTD;OMC;APP
+big_tech,שבבים ושרתים,NVDA;AVGO;ANET;DELL
+big_tech,תשתית אינטרנט,AKAM;NET;EQIX;DLR
+telecom,אנטנות,AMT;CCI;SBAC
+telecom,ציוד רשת,CIEN;NOK;ERIC;CSCO;CALX;VIAV
+telecom,סיבים והתקנה,GLW;DY;MTZ
+quantum,ציוד בדיקה וקירור,KEYS;FORM;MKSI
+quantum,מחשוב ותוכנה,NVDA;IBM;GOOGL;MSFT
+cannabis,נדל"ן וציוד גידול,IIPR;SMG
