@@ -1,4 +1,4 @@
-# מדריך: עמודים, פקודות, טבלאות ומסמכים (מצב ב-15 בדצמבר 2026)
+# מדריך: עמודים, פקודות, טבלאות ומסמכים (מצב ב-23 בדצמבר 2026)
 
 כל הנתונים נשמרים ב-`data/`, שלא נשמר ב-git. הבית הקבוע שלהם הוא R2:
 `python -m scanner pull` מוריד אותם, ו-`push` מעלה.
@@ -7,9 +7,11 @@
 | עמוד | מה יש בו | נבנה ב- |
 |---|---|---|
 | `macro_he.html` | מאקרו (עמוד 3, נבנה מחדש 17 בדצמבר): השבוע הקרוב, לוח חודשי (החודש + הבא, שעון ישראל, ימים מיוחדים, דוחות 20 הגדולות; לחיצה = פרטים ותרחישים לפי ענף), רגישות לפי ענף, השבוע האחרון, מצב הכלכלה | `macro-board` (בתוך `daily`) |
-| `news_he.html` | סקטורים חמים ולמה: נושאים, מסמכים רשמיים, חוזים, מניות עם חדשות חריגות | `news-themes build` (בתוך `daily`) |
+| `news_he.html` | חדשות (עמוד 4): החדשות החשובות וכוח ההשפעה, מה המניות עשו בפועל, כרטיסי דמויות, מניות וספקים, ורקע (סקטורים חמים, נושאים, חוזים) | `news-feed` (בתוך `daily`) |
+| `value_he.html` | שווי (עמוד 1): כל המניות, סינון ולחיצה לניתוח מלא | `value-page` (בתוך `daily`) |
+| `control_he.html` | בקרה ויומן תחזיות | `journal` (בתוך `daily`) |
 
-עמוד שווי עוד אין: הלוגיקה נבנתה (גרסה 5.1), והעמוד עצמו בשלב 7 (אתר). מבנה 5 העמודים: `docs/system_map_he.md`.
+עוד לא נבנו: עמוד 2 (טכני) ועמוד 5 (ראשי). המבנה: `docs/system_map_he.md`.
 
 ## פקודות (`python -m scanner <פקודה>`)
 **ריצות ראשיות:**
@@ -45,6 +47,8 @@
 | `news-themes build\|study` | סקטורים חמים, נושאים, ציון, העמוד, ומחקר |
 | `news-claude test\|on\|off\|daily` | קריאה של Claude (**בתשלום**; כרגע כבויה) |
 
+`econ [nasdaq|nasdaq-history|ff|yahoo|fred|fomc|map|compare|build|all]` = לוח ההודעות הכלכליות בלי EODHD (עמוד 3): Nasdaq (צפי, מ-2019), Forex Factory (צפי לשבוע), Yahoo (תאריכים), FRED (תאריכים רשמיים, `econ_schedule.py`, טבלה `econ_fred_dates`, מיפוי `config/econ_fred_map.csv`), הפד (`fomc`, קובץ `config/fomc_dates.csv`; `fed` = לוח הפד: נאומים, עדויות, פרוטוקול, טבלה `econ_fed_calendar`, `econ_others.py`, כולל מכרזי אג"ח מ-Nasdaq), ותאריכים משוערים לפי הדפוס של כל הודעה. טבלאות `econ_nasdaq`, `econ_ff`, `econ_yahoo`, המשולבת `econ_events` (עמודות `source`, `date_hit`); מיפוי שמות `config/econ_name_map.csv`; בקרה `data/raw/checks/econ_consensus_vs_eodhd.json`. רץ ב-`daily`.
+
 **בדיקה על העבר ומחקרים** (בקרה בלבד):
 `backtest <prices|map|sec|sec-missing|fundamentals|splits|panel|run|calibrate|eodhd-ciks|manual-ciks|selection-tables>`,
 `threshold-check`, `overpriced-study`, `equity-income`.
@@ -67,7 +71,7 @@
 `extract-debt`, `captive`, `oil`, `interim`, `kpi`, `contingent`, `claude-daily [dry]`, `news-claude`.
 אחרי כל ריצה בתשלום: `snapshot`, ואז commit ל-`snapshots/`.
 
-**בדיקות קוד:** `python -m pytest -q` (141 בדיקות).
+**בדיקות קוד:** `python -m pytest -q` (166 בדיקות).
 
 ## טבלאות עיקריות (`data/clean/`)
 | נושא | טבלאות |
@@ -88,19 +92,13 @@
 |---|---|
 | `open_items_he.md` | **הסיכום היחיד: איפה אנחנו, מה הוחלט ומה פתוח** |
 | `system_map_he.md` | **החזון והמבנה:** 5 עמודים, מסננים בשכבות, ההחלטות, השלבים |
-| `valuation_method.md` | "התורה": שיטת השווי המלאה (הרשמית, גרסה 5.1) |
+| `valuation_method.md` | "התורה": שיטת השווי המלאה (הרשמית, גרסה 5.2) |
 | `rules_valuation_he.md` | חוקי השווי בעמוד אחד |
 | `rules_macro_he.md` | חוקי המאקרו בעמוד אחד |
 | `rules_news_he.md` | חוקי החדשות בעמוד אחד |
 | `main_page_ideas_he.md` | רעיונות לעמוד הראשי: מה מחקרים מראים, תוך כמה זמן מגיעים לשווי |
 | `macro_study_he.md` | תוצאות מחקר המאקרו |
-| `stage4_plan_he.md` | רעיונות לעמוד הטכני |
+| `technical_research_he.md` | עמוד 2 (טכני): מחקר, ממצאים והצעה |
+| `data_schedule_he.md` | כל נתון: מאיפה ומתי |
 | `control_checklist.md` | כל ההחלטות לבדוק בשלב הבקרה |
-| `research_notes.md` | חומר המחקר שעליו נבנתה התורה |
-| `archive/` | היסטוריה: גרסאות מלאות של CLAUDE.md, הצעת גרסה 4.0, המעבר צעד-צעד על השווי (14 בדצמבר), תוכנית הבנייה (14 בדצמבר), לוגיקת עמוד השווי (15 בדצמבר), המפה הישנה (7 בדצמבר, כולל הגרסה הוויזואלית), הסיכום הקודם |
-
-`docs/technical_research_he.md` = עמוד 2 (טכני): מחקר, ממצאים והצעות ראשוניות לפי טווחי זמן (16 בדצמבר 2026).
-
-`econ [nasdaq|nasdaq-history|ff|yahoo|fred|fomc|map|compare|build|all]` = לוח ההודעות הכלכליות בלי EODHD (עמוד 3): Nasdaq (צפי, מ-2019), Forex Factory (צפי לשבוע), Yahoo (תאריכים), FRED (תאריכים רשמיים, `econ_schedule.py`, טבלה `econ_fred_dates`, מיפוי `config/econ_fred_map.csv`), הפד (`fomc`, קובץ `config/fomc_dates.csv`; `fed` = לוח הפד: נאומים, עדויות, פרוטוקול, טבלה `econ_fed_calendar`, `econ_others.py`, כולל מכרזי אג"ח מ-Nasdaq), ותאריכים משוערים לפי הדפוס של כל הודעה. טבלאות `econ_nasdaq`, `econ_ff`, `econ_yahoo`, המשולבת `econ_events` (עמודות `source`, `date_hit`); מיפוי שמות `config/econ_name_map.csv`; בקרה `data/raw/checks/econ_consensus_vs_eodhd.json`. רץ ב-`daily`.
-
-- `docs/news_sources_he.md`: עמוד 4, סקר מקורות חדשות והצעה לסיווג ולסדר בנייה (17 בדצמבר 2026).
+| `archive/` | היסטוריה, לא לעבודה שוטפת: גרסאות מלאות קודמות של כל המסמכים (האחרונות מ-23 בדצמבר), חומר המחקר של התורה, סקר מקורות החדשות, הטיוטה הטכנית הראשונה |
