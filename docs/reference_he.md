@@ -71,7 +71,7 @@
 `extract-debt`, `captive`, `oil`, `interim`, `kpi`, `contingent`, `claude-daily [dry]`, `news-claude`.
 אחרי כל ריצה בתשלום: `snapshot`, ואז commit ל-`snapshots/`.
 
-**בדיקות קוד:** `python -m pytest -q` (173 בדיקות).
+**בדיקות קוד:** `python -m pytest -q` (174 בדיקות).
 
 ## טבלאות עיקריות (`data/clean/`)
 | נושא | טבלאות |
@@ -92,7 +92,7 @@
 |---|---|
 | `open_items_he.md` | **הסיכום היחיד: איפה אנחנו, מה הוחלט ומה פתוח** |
 | `system_map_he.md` | **החזון והמבנה:** 5 עמודים, מסננים בשכבות, ההחלטות, השלבים |
-| `valuation_method.md` | "התורה": שיטת השווי המלאה (הרשמית, גרסה 5.3) |
+| `valuation_method.md` | "התורה": שיטת השווי המלאה (הרשמית, גרסה 5.4) |
 | `rules_valuation_he.md` | חוקי השווי בעמוד אחד |
 | `rules_macro_he.md` | חוקי המאקרו בעמוד אחד |
 | `rules_news_he.md` | חוקי החדשות בעמוד אחד |

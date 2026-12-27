@@ -555,6 +555,19 @@ def warnings(s: pd.DataFrame) -> pd.Series:
     return f.apply(lambda r: ",".join(k for k, v in r.items() if v), axis=1)
 
 
+HIGH_FCF_YIELD = 0.15    # free cash flow / market cap
+DOUBTED_UPSIDE = 2.0     # value above 3x the price
+
+
+def cash_doubted(s, upside, fam) -> pd.Series:
+    """v5.4 (user 2026-12-27, Weibo): value above 3x the price that rests on a
+    free cash flow above 15% of the market cap = check by hand. The general
+    limit (4x) let Weibo in when its value FELL from 4.2x to 3.9x. Cash flow
+    models only: a bank's or a BDC's free cash flow means nothing."""
+    y = safe_div(col(s, "fcf"), col(s, "market_cap"))
+    return ((fam == "dcf") & (y > HIGH_FCF_YIELD) & (upside > DOUBTED_UPSIDE)).fillna(False)
+
+
 REVIEW_REASONS = [
     # (reason, test on the snapshot) — the first that apply are listed
     ("report_overdue", lambda s: col(s, "report_overdue").fillna(False).astype(bool)),
@@ -567,7 +580,7 @@ REVIEW_REASONS = [
     # positive but under 10% of the price: priced for growth the models do not see
     ("far_below_price", lambda s: (s["fair_value_base"] > 0) & (s["fair_value_base"] <= 0.1 * s["market_cap"])),
     # free cash flow > 15% of market cap: the DCF extends it, the market doubts it lasts
-    ("very_high_fcf_yield", lambda s: safe_div(s["fcf"], s["market_cap"]) > 0.15),
+    ("very_high_fcf_yield", lambda s: safe_div(s["fcf"], s["market_cap"]) > HIGH_FCF_YIELD),
     ("losses_or_negative_fcf", lambda s: (s["ttm_net_income"] <= 0) | (s["fcf"] <= 0)),
     ("depressed_earnings", lambda s: (safe_div(s["ttm_net_income"], s["ttm_revenue"]) <
                                       0.5 * col(s, "net_margin_10y"))
@@ -691,7 +704,7 @@ def combine(s: pd.DataFrame) -> pd.DataFrame:
     out["range_width"] = safe_div(hi - lo, out["fair_value_base"].abs())
     # Results this extreme are far more often data problems than real
     # opportunities: keep them, but out of rankings until checked.
-    out["needs_review"] = (out["upside"] > 3) | (out["upside"] < -0.9)
+    out["needs_review"] = (out["upside"] > 3) | (out["upside"] < -0.9) | cash_doubted(s, out["upside"], fam)
     bio_model = np.where(col(s, "bio_base").notna(), "biotech_pipeline", "not_valued_pre_revenue")
     no_dcf = (fam == "dcf") & s["dcf_base"].isna() & ~ep & ~pre_revenue & ~debt_blocks
     reason = col(s, "dcf_no_value_reason").fillna("").replace("", "no_dcf")

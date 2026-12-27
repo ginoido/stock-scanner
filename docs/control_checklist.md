@@ -1032,3 +1032,8 @@ this list in the same session whenever such a choice is made.
     - Growth is in the local currency while the discount rate is in USD: value too
       high where local inflation is above US inflation (not fixed).
     - The backtest and the probabilities have no premiums.
+59. **Doubted cash flow (v5.4, 2026-12-27, `valuation.cash_doubted`)** — judgment calls:
+    value > 3x price AND free cash flow > 15% of market cap, cash flow model only.
+    The limits are from judgment, not fitted; seen on the past before choosing: all
+    > 15% yields would drop 32 of 108 cheap (dcf ones 54.4 / 51.7). Effect on the
+    past by filtering the saved results (backtest not rerun): 56.4 / 58.0 vs 56.3 / 57.3.

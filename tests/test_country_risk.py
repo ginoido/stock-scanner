@@ -78,3 +78,12 @@ def test_foreign_regulated_utilities_are_recognised():
     from scanner import sector_models as SM
     s = pd.DataFrame({"cik": [1157557, 1], "sub_industry": ["utility", "utility"], "total_assets": [100.0, 100.0]})
     assert SM.refine_sub_industry(s).tolist() == ["utility", "utility_merchant"]
+
+
+def test_doubted_cash_flow_needs_review():
+    """v5.4, Weibo: 3.9x the price on a 37% free cash flow yield."""
+    from scanner import valuation as V
+    s = pd.DataFrame({"fcf": [37.0, 37.0, 5.0, 37.0, None], "market_cap": [100.0] * 5})
+    fam = pd.Series(["dcf", "dcf", "dcf", "sector", "dcf"])
+    up = pd.Series([2.9, 1.0, 2.9, 2.9, 2.9])
+    assert V.cash_doubted(s, up, fam).tolist() == [True, False, False, False, False]

@@ -29,14 +29,14 @@ on a click; the final design of all pages is done together at the end.
 | control | BUILT, not closed: first results 2027-12-16; extended with pages 2 / 5 |
 
 ## !!! Valuation method ("the Torah") — read before touching valuation code !!!
-`docs/valuation_method.md` (v5.3, 2026-12-27) is the system's valuation
+`docs/valuation_method.md` (v5.4, 2026-12-27) is the system's valuation
 method: Buffett / Munger principles, 10 steps with exact formulas and
 decision rules, sector models, data, gaps, build order, controls. **The
 system's valuation must follow its rules.** Any change to the method:
 update the document, get the user's approval, then change the code.
 Source weights (user): Buffett's / Munger's own writings decide; other
 material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
-2026-12-13: capitalized software in capex, consensus growth from the TTM to next year; v4.5 2026-12-14: bad scenario keeps base maintenance, no double count; v5.0 2026-12-15: NEUTRAL value (margin of safety only in the cheap call), long growth up to min(rf, 4%) in all models, non-cyclical margin above normal -> halfway, blend DCF / EPV / peers by company type (`valuation.blend`, `BLEND_WEIGHTS`), listed investees at quoted market value after tax (`listed_investments.py`), value >= 2x price -> certainty -10, per-share values + Hebrew reasons / risks (`decision.explain`); v5.1 2026-12-15: declining business (life stage 5) cheap only with grade A at <= 65% of value, `DECLINE_CHEAP`; v5.2 2026-12-16 (user: "valuing on an outdated report is an error"): no call when the next report is overdue, `freshness.py`; the scope-change / spin-off guard approved as a rule the same day; v5.3 2026-12-27: country risk by place of operations (`country_risk.py`, Damodaran), foreign regulated utilities by hand list (`config/sector_overrides.csv`), concession investments in capex and finance income out of the EBIT fallback (`extra_facts.py`)).
+2026-12-13: capitalized software in capex, consensus growth from the TTM to next year; v4.5 2026-12-14: bad scenario keeps base maintenance, no double count; v5.0 2026-12-15: NEUTRAL value (margin of safety only in the cheap call), long growth up to min(rf, 4%) in all models, non-cyclical margin above normal -> halfway, blend DCF / EPV / peers by company type (`valuation.blend`, `BLEND_WEIGHTS`), listed investees at quoted market value after tax (`listed_investments.py`), value >= 2x price -> certainty -10, per-share values + Hebrew reasons / risks (`decision.explain`); v5.1 2026-12-15: declining business (life stage 5) cheap only with grade A at <= 65% of value, `DECLINE_CHEAP`; v5.2 2026-12-16 (user: "valuing on an outdated report is an error"): no call when the next report is overdue, `freshness.py`; the scope-change / spin-off guard approved as a rule the same day; v5.3 2026-12-27: country risk by place of operations (`country_risk.py`, Damodaran), foreign regulated utilities by hand list (`config/sector_overrides.csv`), concession investments in capex and finance income out of the EBIT fallback (`extra_facts.py`); v5.4 same day: value > 3x price resting on free cash flow > 15% of market cap = too_hard until checked (`valuation.cash_doubted`)).
 
 ## Dates to remind the user of (details: `docs/open_items_he.md`)
 In every new conversation check the dates and remind the user.
@@ -101,7 +101,7 @@ In every new conversation check the dates and remind the user.
    the paid Claude results from `snapshots/claude/` first, so do NOT re-run `extract-debt`, `captive`,
    `oil`, `interim`, `kpi`, `contingent` — they cost money). If it stops in Yahoo: `yahoo` (resumes),
    then `fundamentals` and `analyze`.
-4. `python -m pytest -q` (173 pass).
+4. `python -m pytest -q` (174 pass).
 5. After any data change: `python -m scanner push`. After any paid Claude run: `python -m scanner
    snapshot`, commit and push `snapshots/`.
 - Long jobs run detached (`setsid nohup ... &`): background commands are killed after 2 hours.
@@ -193,7 +193,7 @@ python -m pytest -q
 ## Stages and status
 1. **Data collection — done.** SEC companyfacts + XBRL instances, Yahoo, FRED, FINRA, Damodaran, FDIC, trials,
    insider / 13F, FX, EODHD (prices incl. delisted, news).
-2. **Valuation v5.3 — done** (page 1, `data/site/value_he.html`). Code: `fundamentals.py`, `metrics.py`,
+2. **Valuation v5.4 — done** (page 1, `data/site/value_he.html`). Code: `fundamentals.py`, `metrics.py`,
    `owner.py`, `valuation.py`, `analysis.py`, `quality.py`, `selection.py`, `sector_models.py`, `decision.py`,
    `checks.py`, `value_page.py`. Not built: the deep read by Claude (principle 5: the latest report of each
    company, cheap first, then every new one; paid, January).
@@ -238,8 +238,7 @@ python -m pytest -q
 - 11 stale foreign filers -> checked daily; again 2027-01-15. New on 2026-12-23: 7 with a report missing at ours, 4 late (list in
   `docs/open_items_he.md`), no "cheap" call meanwhile.
 - v5.3 leftovers: multi-country weights in `config/country_exposure.csv` are approximate -> SEC segment data; growth in local currency vs a
-  USD rate (value too high where inflation is high) -> convert growth, user's OK; WB became "cheap" only because its value fell under the
-  4x-price review threshold -> review rule change, user's OK; finance income in the EBIT fallback was a draw against EODHD (38 / 38).
+  USD rate (value too high where inflation is high) -> convert growth, user's OK; finance income in the EBIT fallback was a draw against EODHD (38 / 38).
 - CIG operating cash flow 2.3B BRL vs 3.9B at EODHD (not an input of its model) -> check the definition.
 - WTM revenue 40% above EODHD (not an input of its model) -> check the definition. HPK capex 6M vs 395M at EODHD -> check.
 - 5 foreign interim 6-Ks (GIB, IPX, ICLR, MFG, BMA) wait for a paid Claude run; they leave the 30-day window from 2027-01-15
