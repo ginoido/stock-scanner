@@ -69,6 +69,18 @@ def cmd_custom_da(args):
     collect()
 
 
+def cmd_extra_facts(args):
+    """Concession investments and finance income (v5.3), 2026-12-27."""
+    from .extra_facts import collect
+    collect()
+
+
+def cmd_country_risk(args):
+    """Damodaran's country risk premiums (v5.3)."""
+    from .country_risk import collect
+    collect()
+
+
 def cmd_sec_instances(args):
     from .sources.xbrl_instance import collect_missing_instances
     collect_missing_instances()
@@ -120,6 +132,7 @@ def cmd_macro(args):
     macro.collect_fred()
     macro.collect_eia()
     macro.collect_damodaran()
+    cmd_country_risk(args)
     from .fx import collect_yahoo_fx
     collect_yahoo_fx()
 
@@ -513,12 +526,12 @@ def cmd_status(args):
         print(f"{path.stem:45s} {len(df):>12,d} rows  {size:8.1f} MB")
 
 
-STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-da", "prices", "macro", "fdic", "short-interest",
+STEPS = ["restore", "universe", "sec", "sec-instances", "lease-rpages", "custom-da", "extra-facts", "prices", "macro", "fdic", "short-interest",
          "insider", "13f", "trials", "yahoo", "eodhd-interim", "yahoo-statements", "yahoo-interim", "fundamentals", "listed-investments", "analyze",
          "check-eodhd", "check-yahoo", "freshness", "journal"]
 COMMANDS = {
     "value-page": cmd_value_page, "journal": cmd_journal, "econ": cmd_econ, "events": cmd_events, "sec-themes": cmd_sec_themes, "news-speakers": cmd_news_speakers, "statements": cmd_statements, "news-feed": cmd_news_feed, "statement-impact": cmd_statement_impact, "freshness": cmd_freshness, "analogs": cmd_analogs, "yahoo-statements": cmd_yahoo_statements, "yahoo-interim": cmd_yahoo_interim, "check-yahoo": cmd_check_yahoo,
-    "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da,
+    "universe": cmd_universe, "sec": cmd_sec, "sec-instances": cmd_sec_instances, "custom-da": cmd_custom_da, "extra-facts": cmd_extra_facts, "country-risk": cmd_country_risk,
     "prices": cmd_prices, "lease-rpages": cmd_lease_rpages,
     "benchmarks": cmd_benchmarks, "yahoo": cmd_yahoo,
     "insider": cmd_insider, "13f": cmd_13f, "short-interest": cmd_short_interest,

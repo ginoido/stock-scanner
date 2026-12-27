@@ -618,6 +618,8 @@ def analyze(as_of: pd.Timestamp | None = None, save: bool = True) -> pd.DataFram
              ", ".join(snap.loc[snap["new_entity"], "ticker"]) or "none")
     log.info("Scope change (analysts' year < %.0f%% of last year): %d companies (%s)", SCOPE_CHANGE * 100,
              int(snap["scope_change"].sum()), ", ".join(snap.loc[snap["scope_change"], "ticker"].head(20)))
+    from . import country_risk   # method v5.3
+    snap = country_risk.add(snap)
     snap = V.cost_of_capital(snap, rf, erp)
     dcf = V.dcf(snap, rf, full, as_of)
     fin_value = captive.finance_arm_value(snap, rf)

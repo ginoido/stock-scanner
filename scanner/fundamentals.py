@@ -30,7 +30,7 @@ KEYS = ["cik", "item"]
 # IFRS lease payments from SEC's rendered cash-flow page (rpages)
 EXTRA_FACT_TABLES = ["sec_facts_interim", "sec_facts_instances", "sec_facts_rpages",
                      "sec_facts_predecessors", "sec_facts_eodhd", "sec_facts_custom_da",
-                     "sec_facts_yahoo"]
+                     "sec_facts_yahoo", "sec_facts_extra"]
 FACT_COLUMNS = ["cik", "taxonomy", "concept", "unit", "val", "start", "end", "fp", "form", "filed"]
 # A value first published more than this many days after the period's own
 # report is not treated as known on the report date (strict point-in-time).

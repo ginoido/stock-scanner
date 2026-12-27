@@ -159,7 +159,11 @@ def history(full: pd.DataFrame) -> pd.DataFrame:
     ronic = ronic.where(~((d_ic <= 0.01 * rev) & (d_n > 0)), RONIC_CAP)   # grew without capital
     a["ronic_5y"] = ronic
     # step 3: maintenance capex
-    capex_total = col(a, "ttm_capex").abs() + col(a, "ttm_capex_intangibles").abs().fillna(0)
+    # v5.3: concession networks under a company's own tag (Cemig); a company
+    # with only intangible / concession spending (Mexican airports) has a total too
+    parts = pd.concat([col(a, c).abs() for c in ("ttm_capex", "ttm_capex_intangibles", "ttm_capex_concession")], axis=1)
+    known = parts.iloc[:, 0].notna() | (parts.iloc[:, 1:].sum(axis=1) > 0)
+    capex_total = parts.sum(axis=1).where(known)
     a["capex_total"] = capex_total
     a["_ppe_sales"] = safe_div(col(a, "ppe_net"), pos_rev)
     ppe_sales_5y = _roll(a, "_ppe_sales", W5, how="mean")

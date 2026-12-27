@@ -1,2 +1,8 @@
 cik,sub_industry,reason
 1095651,reit,"Safehold: owns land under buildings (ground leases); land is not depreciated and leases are not tagged as real estate, so the rules call it a mortgage REIT (2026-12-07 hand check)"
+1157557,utility,"CIG (Cemig): electricity distribution 63% of 2023 revenue, plus transmission and gas distribution; tariffs set by ANEEL; IFRS has no US regulatory-asset tags (v5.3)"
+1041792,utility,"ELPC (Copel): distribution and transmission are most of the business; tariffs set by ANEEL (v5.3)"
+1170858,utility,"SBS (Sabesp): water and sewage concessions, regulated asset base, tariff set by ARSESP (v5.3)"
+1395213,utility,"EDN (Edenor): electricity distribution concession, tariff set by ENRE (v5.3)"
+887225,utility,"KEP (KEPCO): state-set electricity tariff (v5.3)"
+1056903,utility,"AWR (American States Water): Golden State Water, rates set by CPUC; regulatory balances 2.9% of assets, just under the 3% rule (v5.3)"

@@ -192,15 +192,26 @@ def cost_of_capital(snap: pd.DataFrame, rf: float, erp: float) -> pd.DataFrame:
     beta = (0.5 * blume + 0.5 * sector_med).fillna(sector_med).fillna(1.0).clip(0.6, 2.0)
     s["beta"] = beta
     s["size_premium"] = size_premium(s["market_cap"])
-    s["cost_of_equity"] = rf + beta * erp + s["size_premium"]
+    # v5.3 country risk (country_risk.py; 0 when the columns are absent)
+    s["country_premium_equity"] = beta * col(s, "country_premium").fillna(0)
+    s["cost_of_equity"] = rf + beta * erp + s["size_premium"] + s["country_premium_equity"]
     cov = s["interest_coverage"].fillna(100)
     spread = pd.Series(RATING_SPREADS[-1][1], index=s.index)
     for bound, sp in reversed(RATING_SPREADS):
         spread = spread.where(cov < bound, sp)
-    s["cost_of_debt_pretax"] = rf + spread
+    s["cost_of_debt_pretax"] = rf + spread + col(s, "country_default_spread").fillna(0)
     debt = s["total_debt"].fillna(0).clip(lower=0)
     weight_d = safe_div(debt, debt + s["market_cap"]).fillna(0)
     s["wacc"] = (1 - weight_d) * s["cost_of_equity"] + weight_d * s["cost_of_debt_pretax"] * (1 - 0.21)
+    # peers' multiples are paid for companies without this risk: what they are
+    # worth at the higher rate, (r without - g) / (r with - g)
+    g = min(G_TERM_CAP, rf)
+    ke0 = s["cost_of_equity"] - s["country_premium_equity"]
+    wacc0 = s["wacc"] - (1 - weight_d) * s["country_premium_equity"] \
+        - weight_d * col(s, "country_default_spread").fillna(0) * (1 - 0.21)
+    for name, r0, r1 in (("country_peer_factor_equity", ke0, s["cost_of_equity"]),
+                         ("country_peer_factor_ev", wacc0, s["wacc"])):
+        s[name] = (r0.clip(lower=g + 0.02) - g) / (r1.clip(lower=g + 0.02) - g)
     s["risk_free"] = rf
     s["equity_risk_premium"] = erp
     return s
@@ -396,7 +407,7 @@ def relative(s: pd.DataFrame) -> pd.DataFrame:
         base = cycle_normalized(s[applies], metric, base)
         ok = base > 0
         for case in implied:
-            v = stats[case] * base
+            v = stats[case] * base * col(s[applies], f"country_peer_factor_{'ev' if is_ev else 'equity'}").fillna(1.0)
             if is_ev:
                 v = v - net_debt[applies]
             implied[case].append(v.where(ok).reindex(s.index).rename(mult))

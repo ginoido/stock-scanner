@@ -27,7 +27,7 @@
 
 **איסוף לפי מקור** (רובם רצים לבד בתוך `daily`):
 `universe`, `sec`, `sec-instances`, `prices`, `benchmarks`, `yahoo`, `insider`, `13f`,
-`short-interest`, `macro`, `fdic`, `trials`, `custom-da`, `lease-rpages`, `listed-investments` (שווי השוק של השקעות סחירות, שבועי), `fundamentals`,
+`short-interest`, `macro`, `fdic`, `trials`, `custom-da`, `extra-facts` (השקעות בזיכיון והכנסות מימון, שבועי), `country-risk` (סיכון מדינה, חלק מ-`macro`), `lease-rpages`, `listed-investments` (שווי השוק של השקעות סחירות, שבועי), `fundamentals`,
 `eodhd econ|fundamentals|parse|all`, `eodhd-interim`.
 
 **מאקרו וחדשות:**
@@ -71,7 +71,7 @@
 `extract-debt`, `captive`, `oil`, `interim`, `kpi`, `contingent`, `claude-daily [dry]`, `news-claude`.
 אחרי כל ריצה בתשלום: `snapshot`, ואז commit ל-`snapshots/`.
 
-**בדיקות קוד:** `python -m pytest -q` (167 בדיקות).
+**בדיקות קוד:** `python -m pytest -q` (173 בדיקות).
 
 ## טבלאות עיקריות (`data/clean/`)
 | נושא | טבלאות |
@@ -92,7 +92,7 @@
 |---|---|
 | `open_items_he.md` | **הסיכום היחיד: איפה אנחנו, מה הוחלט ומה פתוח** |
 | `system_map_he.md` | **החזון והמבנה:** 5 עמודים, מסננים בשכבות, ההחלטות, השלבים |
-| `valuation_method.md` | "התורה": שיטת השווי המלאה (הרשמית, גרסה 5.2) |
+| `valuation_method.md` | "התורה": שיטת השווי המלאה (הרשמית, גרסה 5.3) |
 | `rules_valuation_he.md` | חוקי השווי בעמוד אחד |
 | `rules_macro_he.md` | חוקי המאקרו בעמוד אחד |
 | `rules_news_he.md` | חוקי החדשות בעמוד אחד |

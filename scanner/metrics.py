@@ -81,10 +81,22 @@ def total_debt(df):
     return debt.where(has_any)
 
 
+FINANCE_INCOME_MAX = 0.05   # of revenue; above it the income is the business itself
+
+
+def _side_finance_income(df):
+    """Income on spare cash. Above 5% of revenue it is the business (insurers,
+    asset managers, PagSeguro) or holds exchange gains (LG Display): left in."""
+    fi = col(df, "ttm_finance_income").abs().fillna(0)
+    return fi.where(fi <= FINANCE_INCOME_MAX * col(df, "ttm_revenue"), 0.0)
+
+
 def ebit_of(df):
     """Operating income; where not reported (many pharma companies),
-    pre-tax income plus interest expense."""
-    fallback = col(df, "ttm_pretax_income") + col(df, "ttm_interest_expense").abs().fillna(0)
+    pre-tax income plus interest expense, less the income on cash and
+    investments (v5.3: the cash is added to the value separately)."""
+    fallback = col(df, "ttm_pretax_income") + col(df, "ttm_interest_expense").abs().fillna(0) \
+        - _side_finance_income(df)
     return col(df, "ttm_operating_income").fillna(fallback)
 
 
@@ -183,7 +195,8 @@ def accounting_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     est = lease.isna() & col(f, "lease_liabilities").gt(0)
     lease = lease.fillna(_carry(f, "ttm_new_lease_liabilities").abs().where(est))
     m["lease_payments_estimated"] = est & lease.notna()
-    m["fcf"] = ocf - capex - _carry(f, "ttm_capex_intangibles").abs().fillna(0) - lease.fillna(0)
+    m["fcf"] = ocf - capex - _carry(f, "ttm_capex_intangibles").abs().fillna(0) \
+        - _carry(f, "ttm_capex_concession").abs().fillna(0) - lease.fillna(0)
     # Leases inside a debt line (no lease line on the balance sheet: Telus,
     # Vodafone) while their payments are already off free cash flow: take
     # the lease liabilities out of debt, or the leases count twice

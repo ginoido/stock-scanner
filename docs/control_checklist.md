@@ -1016,3 +1016,19 @@ this list in the same session whenever such a choice is made.
       = data error, not measured. Live check by the power journaled in advance:
       `data/raw/checks/news_live.json`; needs months. Rows journaled before
       2026-12-23 have no power.
+58. **Country risk, foreign regulated utilities, concession capex, finance income (v5.3, 2026-12-27)** —
+    judgment calls:
+    - Premium = beta x Damodaran country premium (July 2026 table), only emerging
+      markets (MSCI sense); developed ones 0 although his table gives 0.3-2.4%.
+    - Country by statement currency, else business address; weights of multi-country
+      companies in `config/country_exposure.csv` are approximate, from general
+      knowledge, NOT read from filings -> replace with segment data. The list of
+      US-addressed companies with emerging operations (YUMC, LAUR, SCCO) is not complete.
+    - Peer values x (r0 - g) / (r1 - g).
+    - Regulated list by hand; allowed-return ceiling + country premium, floor not.
+    - EBIT fallback less finance income up to 5% of revenue, pure interest tags only.
+      Against EODHD operating income it was a draw (38 closer / 38 further, first
+      version, mixed tags included): the reason for it is the logic (cash is added separately), not proof.
+    - Growth is in the local currency while the discount rate is in USD: value too
+      high where local inflation is above US inflation (not fixed).
+    - The backtest and the probabilities have no premiums.

@@ -66,6 +66,13 @@ interest_expense:
   kind: flow
   unit: money
   concepts: [us-gaap:InterestExpense, us-gaap:InterestExpenseNonoperating, ifrs-full:FinanceCosts, us-gaap:InterestExpenseDebt, us-gaap:InterestAndDebtExpense, us-gaap:InterestPaidNet]
+# income on cash and investments, not from the business: taken off when
+# operating income is not reported and is rebuilt from pre-tax income (v5.3)
+finance_income:
+  kind: flow
+  unit: money
+  concepts: [ifrs-full:FinanceIncome, ifrs-full:AdjustmentsForFinanceIncome, us-gaap:InvestmentIncomeInterest]
+  # mixed tags (interest AND other income) are left out on purpose
 pretax_income:
   kind: flow
   unit: money
@@ -170,6 +177,11 @@ capex_intangibles:
   pick: largest
   concepts: [ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities, ifrs-full:PurchaseOfIntangibleAssets,
              us-gaap:PaymentsToDevelopSoftware, us-gaap:PaymentsForSoftware, us-gaap:PaymentsToAcquireSoftware]
+# spending on concession networks under a company's own tag (extra_facts.py)
+capex_concession:
+  kind: flow
+  unit: money
+  concepts: [custom:ConcessionInvestments]
 depreciation_amortization:
   kind: flow
   unit: money

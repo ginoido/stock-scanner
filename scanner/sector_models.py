@@ -43,6 +43,7 @@ UTILITY_PPE_MIN = 0.50        # ... utility plant (PublicUtilitiesPPE tag) > 50%
                               # (Southern tags its regulatory assets by dimension only)
 ALLOWED_ROE = (0.08, 0.11)    # decision B: own 5-y ROE on equity ex goodwill, clipped
 RATE_BASE_GROWTH = (0.0, 0.08)
+CONCESSION_PLANT_MAX = 0.20   # PP&E under 20% of assets: the network is a concession asset
 UTILITY_GOOD_ROE = 0.07       # earned ROE below this = "other" (cannot earn its allowance)
 REIT_REAL_ESTATE_MIN = 0.20   # real estate / assets above this = equity REIT
 REIT_MAINT_SHARE = 1 / 3      # maintenance capex = 1/3 of D&A (no uniform tag)
@@ -232,6 +233,11 @@ def utility(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     y = _yearly(full, as_of, 6)
     y = y.assign(reg_eq=col(y, "equity") - col(y, "goodwill").fillna(0),
                  plant=pd.concat([col(y, "ppe_net"), col(y, "utility_ppe_net")], axis=1).max(axis=1))
+    # v5.3: concession networks are contract / intangible assets, not PP&E
+    # (Cemig, Sabesp): there the rate base grows like the total assets
+    last_ = y.sort_values("period_end").groupby("cik").tail(1)
+    thin = set(last_.loc[last_["plant"].fillna(0) < CONCESSION_PLANT_MAX * col(last_, "total_assets"), "cik"])
+    y["plant"] = y["plant"].where(~y["cik"].isin(thin), col(y, "total_assets"))
     y["roe_reg"] = safe_div(col(y, "ttm_net_income"), y["reg_eq"].where(y["reg_eq"] > 0))
     g = y.sort_values(["cik", "period_end"]).groupby("cik")
     roe5 = g["roe_reg"].median()
@@ -240,7 +246,11 @@ def utility(s: pd.DataFrame, full: pd.DataFrame, as_of: pd.Timestamp, rf: float,
     ppe_g = (safe_div(last["plant"], first["plant"].where(first["plant"] > 0)) ** (1 / span) - 1).where(span >= 3)
     loss5 = (y["ttm_net_income"] < 0).groupby(y["cik"]).sum()
     earned = _by_cik(s, roe5)
-    allowed = earned.clip(*ALLOWED_ROE)
+    # v5.3: a regulator in a riskier country may allow a return that pays for
+    # it: the ceiling rises, only for a company that really earned it. The
+    # floor stays (Edenor: 3 losses in 5 years, earned 7%)
+    extra = col(s, "country_premium_equity").fillna(0)
+    allowed = earned.clip(ALLOWED_ROE[0], ALLOWED_ROE[1] + extra)
     g1 = _by_cik(s, ppe_g).clip(*RATE_BASE_GROWTH).fillna(0.0)
     g_long = min(G_TERM_CAP, rf)
     b0 = (_common_equity(s) - col(s, "goodwill").fillna(0))
