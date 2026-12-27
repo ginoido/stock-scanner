@@ -42,8 +42,8 @@ material counts less. APPROVED by the user (v3.0 2026-12-02 ... v4.4
 In every new conversation check the dates and remind the user.
 | What | When |
 |---|---|
-| Cancel **EODHD Fundamentals** (~$60; keep the ~$20 EOD plan). After it: remove step `macro-econ` from `daily` (the calendar already runs on Nasdaq / Forex Factory / Yahoo / FRED) | by 2027-01-02; remind from 2026-12-28 until the user confirms |
 | Claude Console key `stocks-scanner` expires -> a new key before any paid run | 2026-12-30 |
+| After the paid EODHD period ends (~2027-01-02): check in the first `daily` that prices and NEWS still arrive on the ~$20 plan | first `daily` of January |
 | January Claude budget (~$7.5-11), each item on the user's OK, not from cloud sessions | first conversation in January |
 | Monthly full run `all`; FRED release dates of 2027 | January |
 | 11 stale foreign filers (WSE, AZUL, EMBJ, HUBG, TJGC, CSHR, IVA, NFGC, SLGL, LKFT, ELPC) | 2027-01-15 |
@@ -144,7 +144,7 @@ is NEUTRAL since v5.0 (best estimate); strictness only in the cheap call.
   | Service | Status | Cost |
   |---|---|---|
   | EODHD EOD All World | bought 2026-12-02, keep (prices incl. delisted, news) | ~$20/month |
-  | EODHD Fundamentals | bought 2026-12-02, everything downloaded; **cancel by 2027-01-02** | ~$60 once |
+  | EODHD Fundamentals | CANCELLED by the user 2026-12-27; history kept in `eodhd_*` tables and `data/raw/eodhd`, no new data | $0 |
   | Claude API (Haiku 5.5, Batch) | cap $10/month, alert at $5; ~$2 left for December | small |
   | Cloudflare R2 | free plan | $0 expected |
 - Claude extraction rule: test on ~50 filings and check accuracy before a
