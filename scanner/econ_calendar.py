@@ -98,6 +98,12 @@ def nasdaq_day(day: pd.Timestamp, session: requests.Session | None = None) -> li
 def nasdaq(start: str | pd.Timestamp, end: str | pd.Timestamp, merge: bool = True) -> pd.DataFrame:
     days = pd.date_range(pd.Timestamp(start).normalize(), pd.Timestamp(end).normalize())
     sess = requests.Session()
+    # one request first: when the site does not answer, waiting for every day
+    # cost 23 minutes and the step still looked fine (2026-12-28)
+    try:
+        sess.get(NASDAQ_URL.format(d=days[-1].strftime("%Y-%m-%d")), headers=HEADERS, timeout=30).json()
+    except Exception as e:  # noqa: BLE001
+        raise RuntimeError(f"Nasdaq calendar does not answer: {e}") from e
     with ThreadPoolExecutor(4) as pool:
         res = list(pool.map(lambda d: nasdaq_day(d, sess), days))
     new = pd.DataFrame([r for rows in res for r in rows])
@@ -395,10 +401,15 @@ def build() -> pd.DataFrame:
 
 def run(action: str | None = "all") -> None:
     today = pd.Timestamp.today().normalize()
+    failure = None
     if action in ("nasdaq-history",):
         nasdaq("2019-01-01", today + pd.Timedelta(days=14))
     if action in ("nasdaq", "all"):
-        nasdaq(today - pd.Timedelta(days=40), today + pd.Timedelta(days=14))
+        try:
+            nasdaq(today - pd.Timedelta(days=40), today + pd.Timedelta(days=14))
+        except RuntimeError as e:     # the other sources still run; reported at the end
+            log.error("%s", e)
+            failure = e
     if action in ("ff", "all"):
         try:
             ff()
@@ -421,3 +432,5 @@ def run(action: str | None = "all") -> None:
         econ_schedule.run("fomc")
     if action in ("build", "all"):
         build()
+    if failure is not None:
+        raise failure

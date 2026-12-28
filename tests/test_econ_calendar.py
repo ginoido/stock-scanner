@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from scanner import econ_calendar as E
 
@@ -27,3 +28,24 @@ def test_match_rows_factor_and_pair():
                        "previous": [191.0], "estimate": [192.0]})
     m2 = E.match_rows(n2, e2)
     assert len(m2) == 1 and m2["factor"].iloc[0] == 1e-3
+
+
+def test_nasdaq_down_fails_fast_but_other_sources_run(monkeypatch):
+    calls, ran = [], []
+
+    class Session:
+        def get(self, *a, **k):
+            calls.append(1)
+            raise E.requests.exceptions.ReadTimeout("no answer")
+
+    monkeypatch.setattr(E.requests, "Session", Session)
+    from scanner import econ_others, econ_schedule
+    monkeypatch.setattr(E, "ff", lambda: ran.append("ff"))
+    monkeypatch.setattr(E, "yahoo", lambda *a: ran.append("yahoo"))
+    monkeypatch.setattr(econ_schedule, "run", lambda a: ran.append("fred"))
+    monkeypatch.setattr(econ_others, "run", lambda: ran.append("fed"))
+    monkeypatch.setattr(E, "build", lambda: ran.append("build"))
+    with pytest.raises(RuntimeError, match="does not answer"):
+        E.run("all")
+    assert len(calls) == 1
+    assert ran == ["ff", "yahoo", "fred", "fed", "build"]

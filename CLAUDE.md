@@ -101,7 +101,7 @@ In every new conversation check the dates and remind the user.
    the paid Claude results from `snapshots/claude/` first, so do NOT re-run `extract-debt`, `captive`,
    `oil`, `interim`, `kpi`, `contingent` — they cost money). If it stops in Yahoo: `yahoo` (resumes),
    then `fundamentals` and `analyze`.
-4. `python -m pytest -q` (174 pass).
+4. `python -m pytest -q` (175 pass).
 5. After any data change: `python -m scanner push`. After any paid Claude run: `python -m scanner
    snapshot`, commit and push `snapshots/`.
 - Long jobs run detached (`setsid nohup ... &`): background commands are killed after 2 hours.
@@ -239,6 +239,10 @@ python -m pytest -q
   `docs/open_items_he.md`), no "cheap" call meanwhile.
 - v5.3 leftovers: multi-country weights in `config/country_exposure.csv` are approximate -> SEC segment data; growth in local currency vs a
   USD rate (value too high where inflation is high) -> convert growth, user's OK; finance income in the EBIT fallback was a draw against EODHD (38 / 38).
+- **Nasdaq calendar does not answer this server since 2026-12-17** (last rows fetched; found 2026-12-28): the macro page has no
+  actual results from 2026-12-23 on (PCE, GDP ...), and since EODHD Fundamentals was cancelled no other source gives them ->
+  recheck every `daily` (now fails fast and is listed as failed); if it stays so, take the actuals from FRED
+  (`config/econ_fred_map.csv` links 63 series), on the user's OK. Consensus still comes from Forex Factory.
 - CIG operating cash flow 2.3B BRL vs 3.9B at EODHD (not an input of its model) -> check the definition.
 - WTM revenue 40% above EODHD (not an input of its model) -> check the definition. HPK capex 6M vs 395M at EODHD -> check.
 - 5 foreign interim 6-Ks (GIB, IPX, ICLR, MFG, BMA) wait for a paid Claude run; they leave the 30-day window from 2027-01-15
