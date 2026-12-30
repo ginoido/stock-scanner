@@ -1,0 +1,78 @@
+series,fred_id,n,share,use
+ADP Employment Change,ADPMNUSNERSA,12,1.0,True
+Average Hourly Earnings (mom),CES0500000003,12,1.0,True
+Average Hourly Earnings (yoy),CES0500000003,12,1.0,True
+Average Weekly Hours,AWHAETP,12,1.0,True
+Balance of Trade,BOPGSTB,12,1.0,True
+Building Permits,PERMIT,12,1.0,True
+Business Inventories (mom),BUSINV,12,1.0,True
+CPI,CPIAUCNS,12,1.0,True
+Capacity Utilization,TCU,12,1.0,True
+Chicago Fed National Activity Index,CFNAI,12,1.0,True
+Construction Spending (mom),TTLCONS,12,1.0,True
+Consumer Credit Change,TOTALSL,12,0.917,True
+Continuing Jobless Claims,CCSA,12,1.0,True
+Core Inflation Rate (mom),CPILFESL,12,1.0,True
+Core Inflation Rate (yoy),CPILFENS,12,1.0,True
+Core PCE Price Index (mom),PCEPILFE,12,1.0,True
+Core PCE Price Index (yoy),PCEPILFE,12,1.0,True
+Core PCE Prices (qoq),JCXFE,12,1.0,True
+Core PPI (mom),PPIFES,12,1.0,True
+Core PPI (yoy),PPICOR,12,1.0,True
+Corporate Profits (qoq),CPATAX,12,1.0,True
+Dallas Fed Manufacturing Index,BACTSAMFRBDAL,12,1.0,True
+Durable Goods Orders (mom),DGORDER,12,1.0,True
+Durable Goods Orders Ex Transp (mom),ADXTNO,12,1.0,True
+Durable Goods Orders ex Defense (mom),ADXDNO,12,1.0,True
+Exports,BOPTEXP,12,1.0,True
+Factory Orders (mom),AMTMNO,12,1.0,True
+GDP Growth Rate (qoq),A191RL1Q225SBEA,12,1.0,True
+GDP Price Index (qoq),A191RI1Q225SBEA,12,0.917,True
+GDP Sales (qoq),A190RL1Q225SBEA,12,1.0,True
+Goods Trade Balance,AITGCBS,12,1.0,True
+Goods Trade Balance Adv,AITGCBS,12,1.0,True
+Government Payrolls,USGOVT,12,1.0,True
+House Price Index,HPIPONM226S,12,0.75,False
+House Price Index (mom),HPIPONM226S,12,0.833,False
+House Price Index (yoy),HPIPONM226S,12,0.833,False
+Housing Starts,HOUST,12,1.0,True
+Housing Starts (mom),HOUST,12,1.0,True
+Imports,BOPTIMP,12,1.0,True
+Industrial Production (mom),INDPRO,12,1.0,True
+Industrial Production (yoy),INDPRO,12,1.0,True
+Inflation Rate (mom),CPIAUCSL,12,1.0,True
+Inflation Rate (yoy),CPIAUCNS,12,1.0,True
+Initial Jobless Claims,ICSA,12,1.0,True
+JOLTs Job Openings,JTSJOL,12,1.0,True
+JOLTs Job Quits,JTSQUL,12,0.917,True
+Jobless Claims 4-Week Average,IC4WSA,12,1.0,True
+Manufacturing Payrolls,MANEMP,12,1.0,True
+Manufacturing Production (mom),IPMANSICS,12,1.0,True
+Manufacturing Production (yoy),IPMANSICS,12,1.0,True
+Monthly Budget Statement,MTSDS133FMS,12,1.0,True
+NY Empire State Manufacturing Index,GACDISA066MSFRBNY,12,1.0,True
+New Home Sales,HSN1F,12,0.75,False
+New Home Sales (mom),HSN1F,7,1.0,True
+Non Defense Goods Orders Ex Air,NEWORDER,12,1.0,True
+Non Farm Payrolls,PAYEMS,12,1.0,True
+Nonfarm Payrolls Private,USPRIV,12,1.0,True
+Nonfarm Productivity (qoq),PRS85006092,12,1.0,True
+PCE Price Index (mom),PCEPI,12,1.0,True
+PCE Price Index (yoy),PCEPI,12,1.0,True
+PCE Prices (qoq),PCECTPI,12,1.0,True
+Participation Rate,CIVPART,12,1.0,True
+Personal Income (mom),PI,12,1.0,True
+Personal Spending (mom),PCE,12,1.0,True
+Philadelphia Fed Manufacturing Index,GACDFSA066MSFRBPHI,12,1.0,True
+Producer Price Index (mom),PPIFIS,12,1.0,True
+Producer Price Index (yoy),PPIFID,12,1.0,True
+Real Consumer Spending (qoq),DPCERL1Q225SBEA,12,1.0,True
+Retail Sales (mom),RSAFS,12,1.0,True
+Retail Sales (yoy),RSAFS,12,1.0,True
+Retail Sales Ex Autos (mom),RSFSXMV,12,1.0,True
+Retail Sales Ex Gas/Autos (mom),MARTSSM44W72USS,12,1.0,True
+S&P/Case-Shiller Home Price (mom),SPCS20RNSA,12,1.0,True
+S&P/Case-Shiller Home Price (yoy),SPCS20RNSA,12,1.0,True
+Unemployment Rate,UNRATE,12,1.0,True
+Unit Labour Costs (qoq),PRS85006112,12,1.0,True
+Wholesale Inventories (mom),WHLSLRIMSA,0,,False

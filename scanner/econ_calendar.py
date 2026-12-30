@@ -18,7 +18,7 @@ equals EODHD's. `build` writes `econ_events` in the EODHD schema: EODHD rows
 while they exist, Nasdaq / Forex Factory rows for anything newer, so the
 study, board and page keep working after the cancel.
 
-`python -m scanner econ [nasdaq|ff|yahoo|fred|fed|fomc|map|compare|build|all]`
+`python -m scanner econ [nasdaq|ff|yahoo|fred|fed|fomc|map|compare|fred-check|build|all]`
 (`fed` = the Fed's calendar of speeches / minutes: `econ_others.py`)
 (`fred` / `fomc` / the projected dates: `econ_schedule.py`)
 """
@@ -355,6 +355,11 @@ def nasdaq_series() -> pd.DataFrame:
     return n[["date", "series", "actual", "consensus", "previous", "consensus_src"]]
 
 
+def _mask_key(ex: Exception) -> str:
+    from .econ_schedule import _mask
+    return _mask(str(ex))
+
+
 def build() -> pd.DataFrame:
     """`econ_events` (EODHD schema, US): EODHD rows with an actual win;
     otherwise the Nasdaq row (+ Forex Factory consensus) for that series and day."""
@@ -390,6 +395,11 @@ def build() -> pd.DataFrame:
             log.info("econ_events: + %d dates (%s)", len(add), add.source.value_counts().to_dict())
     except Exception as ex:  # noqa: BLE001
         log.warning("release dates (FRED / projected) skipped: %s", ex)
+    try:       # results from FRED where no calendar gave them (user 2026-12-30)
+        from . import econ_actuals
+        e = econ_actuals.fill(e)
+    except Exception as ex:  # noqa: BLE001
+        log.error("results from FRED skipped: %s", _mask_key(ex))
     for c in e.columns:
         if e[c].dtype == object and c != "date":
             e[c] = e[c].astype("string")
@@ -430,7 +440,10 @@ def run(action: str | None = "all") -> None:
     if action in ("fomc",):
         from . import econ_schedule
         econ_schedule.run("fomc")
-    if action in ("build", "all"):
+    if action in ("fred-check",):
+        from . import econ_actuals
+        econ_actuals.check()
+    if action in ("build", "actuals", "all"):
         build()
     if failure is not None:
         raise failure

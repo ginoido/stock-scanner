@@ -1037,3 +1037,15 @@ this list in the same session whenever such a choice is made.
     The limits are from judgment, not fitted; seen on the past before choosing: all
     > 15% yields would drop 32 of 108 cheap (dcf ones 54.4 / 51.7). Effect on the
     past by filtering the saved results (backtest not rerun): 56.4 / 58.0 vs 56.3 / 57.3.
+60. **Macro results from FRED (2026-12-30, `econ_actuals.py`)** — judgment calls:
+    - A series is used when >= 90% of its last 12 releases equal the stored EODHD / Nasdaq
+      result at the published precision. First run (all releases since 2025, no exclusion)
+      failed retail sales, housing, permits; the "last 12" window and leaving out days with
+      two periods at once were chosen AFTER seeing that: the misses were the shutdown
+      backlog and stored numbers in another unit. Rejected: New Home Sales level, FHFA
+      index (3), wholesale inventories.
+    - Unchanged GDP revisions are proven by a new vintage of nominal GDP.
+    - Independent check on 2026-12-23: Yahoo equal in 5 of 5 (GDP, final sales, consumer
+      spending, deflator, new home sales change).
+    - Stored rows "New Home Sales" of Nasdaq hold the % change (14.2), not the level: old error, not fixed.
+    - Rerun `econ fred-check` yearly, or when a series is added.

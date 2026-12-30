@@ -101,7 +101,7 @@ In every new conversation check the dates and remind the user.
    the paid Claude results from `snapshots/claude/` first, so do NOT re-run `extract-debt`, `captive`,
    `oil`, `interim`, `kpi`, `contingent` — they cost money). If it stops in Yahoo: `yahoo` (resumes),
    then `fundamentals` and `analyze`.
-4. `python -m pytest -q` (175 pass).
+4. `python -m pytest -q` (180 pass).
 5. After any data change: `python -m scanner push`. After any paid Claude run: `python -m scanner
    snapshot`, commit and push `snapshots/`.
 - Long jobs run detached (`setsid nohup ... &`): background commands are killed after 2 hours.
@@ -218,7 +218,7 @@ python -m pytest -q
    3 / 6 months / year, from numbers only (no images), range + tendency, everything tested on the past.
 5. **Macro + news (pages 3, 4) — built. INFORMATION ONLY, weight zero: no edge found on the past.**
    - **Macro** (`macro_study.py` -> `macro_board.py` -> `macro_page.py`; calendar `econ_calendar.py`,
-     `econ_schedule.py`, `econ_others.py`; table `econ_events`): surprises are priced on the day, no drift.
+     `econ_schedule.py`, `econ_others.py`, results `econ_actuals.py`; table `econ_events`): surprises are priced on the day, no drift.
      Consensus exists only in the week before a release -> stage 8 needs a Sunday / Monday refresh.
    - **News** (`news_feed.py` collect / classify, `news_impact.py` power, outcomes, cards, suppliers,
      `news_page.py`; older parts `news.py`, `news_themes.py`, `news_contracts.py`, `news_gdelt.py`). Rules decided
@@ -239,10 +239,12 @@ python -m pytest -q
   `docs/open_items_he.md`), no "cheap" call meanwhile.
 - v5.3 leftovers: multi-country weights in `config/country_exposure.csv` are approximate -> SEC segment data; growth in local currency vs a
   USD rate (value too high where inflation is high) -> convert growth, user's OK; finance income in the EBIT fallback was a draw against EODHD (38 / 38).
-- **Nasdaq calendar does not answer this server since 2026-12-17** (last rows fetched; found 2026-12-28): the macro page has no
-  actual results from 2026-12-23 on (PCE, GDP ...), and since EODHD Fundamentals was cancelled no other source gives them ->
-  recheck every `daily` (now fails fast and is listed as failed); if it stays so, take the actuals from FRED
-  (`config/econ_fred_map.csv` links 63 series), on the user's OK. Consensus still comes from Forex Factory.
+- **Nasdaq calendar does not answer this server since 2026-12-17** (rechecked 2026-12-30). Actual results now come from FRED as
+  published on the day (`econ_actuals.py`, user's OK 2026-12-30; 72 of 77 series match the past, `config/econ_fred_check.csv`;
+  results kept in `econ_fred_actuals`). Still without a result: private numbers not on FRED (ISM, Chicago PMI, Richmond Fed,
+  Leading Index) and the FHFA house price index, New Home Sales level, inventories, natural gas, Fed decision -> the Yahoo
+  calendar we already collect (`econ_yahoo`) has many of them; on the user's OK. ISM comes out 2027-01-05. Consensus: only
+  Forex Factory's current week, plus what was collected before 2026-12-17.
 - CIG operating cash flow 2.3B BRL vs 3.9B at EODHD (not an input of its model) -> check the definition.
 - WTM revenue 40% above EODHD (not an input of its model) -> check the definition. HPK capex 6M vs 395M at EODHD -> check.
 - 5 foreign interim 6-Ks (GIB, IPX, ICLR, MFG, BMA) wait for a paid Claude run; they leave the 30-day window from 2027-01-15

@@ -47,7 +47,7 @@
 | `news-themes build\|study` | סקטורים חמים, נושאים, ציון, העמוד, ומחקר |
 | `news-claude test\|on\|off\|daily` | קריאה של Claude (**בתשלום**; כרגע כבויה) |
 
-`econ [nasdaq|nasdaq-history|ff|yahoo|fred|fomc|map|compare|build|all]` = לוח ההודעות הכלכליות בלי EODHD (עמוד 3): Nasdaq (צפי, מ-2019), Forex Factory (צפי לשבוע), Yahoo (תאריכים), FRED (תאריכים רשמיים, `econ_schedule.py`, טבלה `econ_fred_dates`, מיפוי `config/econ_fred_map.csv`), הפד (`fomc`, קובץ `config/fomc_dates.csv`; `fed` = לוח הפד: נאומים, עדויות, פרוטוקול, טבלה `econ_fed_calendar`, `econ_others.py`, כולל מכרזי אג"ח מ-Nasdaq), ותאריכים משוערים לפי הדפוס של כל הודעה. טבלאות `econ_nasdaq`, `econ_ff`, `econ_yahoo`, המשולבת `econ_events` (עמודות `source`, `date_hit`); מיפוי שמות `config/econ_name_map.csv`; בקרה `data/raw/checks/econ_consensus_vs_eodhd.json`. רץ ב-`daily`.
+`econ [nasdaq|nasdaq-history|ff|yahoo|fred|fomc|map|compare|fred-check|build|all]` = לוח ההודעות הכלכליות בלי EODHD (עמוד 3): Nasdaq (צפי, מ-2019), Forex Factory (צפי לשבוע), Yahoo (תאריכים), FRED (תאריכים רשמיים, `econ_schedule.py`, טבלה `econ_fred_dates`, מיפוי `config/econ_fred_map.csv`), הפד (`fomc`, קובץ `config/fomc_dates.csv`; `fed` = לוח הפד: נאומים, עדויות, פרוטוקול, טבלה `econ_fed_calendar`, `econ_others.py`, כולל מכרזי אג"ח מ-Nasdaq), ותאריכים משוערים לפי הדפוס של כל הודעה. טבלאות `econ_nasdaq`, `econ_ff`, `econ_yahoo`, המשולבת `econ_events` (עמודות `source`, `date_hit`); מיפוי שמות `config/econ_name_map.csv`; בקרה `data/raw/checks/econ_consensus_vs_eodhd.json`. רץ ב-`daily`.
 
 **בדיקה על העבר ומחקרים** (בקרה בלבד):
 `backtest <prices|map|sec|sec-missing|fundamentals|splits|panel|run|calibrate|eodhd-ciks|manual-ciks|selection-tables>`,
@@ -82,7 +82,7 @@
 | השקעות סחירות | `listed_investments` |
 | תוצאות Claude | `debt_extracted`, `captive_*`, `oil_reserves`, `interim_checks`, `kpi_latest`, `contingent_*` |
 | בדיקה על העבר | `bt_*` (ריצות ישנות `bt_valuations_v*` / `_prev` בארכיון של R2), `fundamentals_pit_bt`, `industry_mortality`, `growth_base_rates` |
-| מאקרו | `eodhd_econ_events`, `econ_events`, `econ_fred_dates`, `macro_event_*`, `macro_regime_study`, `macro_effects`, `macro_board`, `macro_scores` |
+| מאקרו | `eodhd_econ_events`, `econ_events`, `econ_fred_dates`, `econ_fred_actuals` (תוצאות מ-FRED), `econ_fred_check`, `macro_event_*`, `macro_regime_study`, `macro_effects`, `macro_board`, `macro_scores` |
 | חדשות | `news_fedreg`, `news_gov_contracts`, `news_contracts_matched`, `news_contract_news`, `news_sector_heat`, `news_themes`, `news_scores`, `news_official_recent`, `news_study_*` |
 
 כתבות: `data/clean/news/eodhd/YYYY-MM.parquet`. כותרות GDELT: `data/clean/news/gdelt/`.
