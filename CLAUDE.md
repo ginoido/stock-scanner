@@ -259,6 +259,9 @@ python -m pytest -q
   TSLA / AXON far below price -> look at them in the deep read.
 - FRED data in the macro study is revised (small look-ahead). FRED monthly data lag by their release.
 - Insider buys: SEC's quarterly bulk set (up to ~3 months late). DoD awards ~90 days late.
+- Page 4 as seen 2026-12-30: the same story several times (InspireMD x3 of the 10 "high"), one small company's FDA approval tagged
+  "whole market", commentary counted as an official act, 289 "medium" items in a week -> group same stories, sector / company only
+  when a ticker is in the title, shorter medium list; waits for the user's remarks on page 4.
 - News classification by words makes mistakes -> Claude, stage 8. `config/supply_chains.csv` is hand-made -> check yearly.
 - Claude cost tracking is an estimate (x2).
 - Host `nexus-finance-prod.media.yahoo.com` not allowed -> no action unless a Yahoo table comes back empty.
