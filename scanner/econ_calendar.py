@@ -18,7 +18,7 @@ equals EODHD's. `build` writes `econ_events` in the EODHD schema: EODHD rows
 while they exist, Nasdaq / Forex Factory rows for anything newer, so the
 study, board and page keep working after the cancel.
 
-`python -m scanner econ [nasdaq|ff|yahoo|fred|fed|fomc|map|compare|fred-check|build|all]`
+`python -m scanner econ [nasdaq|ff|yahoo|fred|fed|fomc|map|compare|fred-check|yahoo-check|build|all]`
 (`fed` = the Fed's calendar of speeches / minutes: `econ_others.py`)
 (`fred` / `fomc` / the projected dates: `econ_schedule.py`)
 """
@@ -159,8 +159,17 @@ def yahoo(start: str | pd.Timestamp, end: str | pd.Timestamp) -> pd.DataFrame:
                 time.sleep(3 * (attempt + 1))
         if e is None:
             continue
-        if len(e) >= 100:
-            log.warning("Yahoo calendar %s: 100 rows (the cap), some events may be missing", d.date())
+        if len(e) >= 100:                       # a page holds 100 rows: read the following ones
+            pages = [e]
+            try:
+                while len(pages[-1]) >= 100 and len(pages) < 5:
+                    pages.append(cal.get_economic_events_calendar(
+                        start=d.strftime("%Y-%m-%d"), end=(d + pd.Timedelta(days=1)).strftime("%Y-%m-%d"),
+                        limit=100, offset=100 * len(pages), force=True))
+            except Exception as ex:  # noqa: BLE001
+                log.warning("Yahoo calendar %s: only %d rows, some events may be missing: %s", d.date(),
+                            100 * len(pages), ex)
+            e = pd.concat([p for p in pages if len(p)])
         e = e.reset_index()
         if "Region" in e:                       # an empty day has no columns
             out.append(e[e["Region"].eq("US")])
@@ -173,8 +182,11 @@ def yahoo(start: str | pd.Timestamp, end: str | pd.Timestamp) -> pd.DataFrame:
     y = y[["date", "name", "period", "actual", "previous"]].drop_duplicates(["date", "name"])
     if store.has_table("econ_yahoo"):
         old = store.load_table("econ_yahoo")
-        old = old[(old.date < y.date.min()) | (old.date > y.date.max() + pd.Timedelta(days=1))]
+        # Yahoo deletes past days after ~2 weeks: a result once seen stays
+        old = old[(old.date < y.date.min()) | (old.date > y.date.max() + pd.Timedelta(days=1)) | old.actual.notna()]
         y = pd.concat([old, y], ignore_index=True)
+        y = y.assign(_a=y.actual.notna()).sort_values("_a", kind="stable").drop(columns="_a") \
+             .drop_duplicates(["date", "name"], keep="last")
     store.save_table(y.sort_values("date").reset_index(drop=True), "econ_yahoo")
     log.info("Yahoo calendar: %d US rows", len(y))
     return y
@@ -426,7 +438,7 @@ def run(action: str | None = "all") -> None:
         except Exception as e:  # noqa: BLE001
             log.warning("Forex Factory failed: %s", e)
     if action in ("yahoo", "all"):
-        yahoo(today - pd.Timedelta(days=7), today + pd.Timedelta(days=45))
+        yahoo(today - pd.Timedelta(days=14), today + pd.Timedelta(days=45))
     if action in ("map",):
         learn_map()
     if action in ("compare",):
@@ -443,6 +455,9 @@ def run(action: str | None = "all") -> None:
     if action in ("fred-check",):
         from . import econ_actuals
         econ_actuals.check()
+    if action in ("yahoo-check", "all"):
+        from . import econ_actuals
+        econ_actuals.yahoo_check()
     if action in ("build", "actuals", "all"):
         build()
     if failure is not None:

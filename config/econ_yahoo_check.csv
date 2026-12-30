@@ -1,0 +1,41 @@
+name,series,n,same,use
+ISM Manufacturing PMI,ISM Manufacturing PMI,1,1,True
+ISM Manuf New Orders Idx,ISM Manufacturing New Orders,1,1,True
+ISM Mfg Prices Paid,ISM Manufacturing Prices,1,1,True
+ISM Manuf Employment Idx,ISM Manufacturing Employment,1,1,True
+ISM N-Mfg PMI,ISM Services PMI,1,1,True
+ISM N-Mfg New Orders Idx,ISM Services New Orders,1,1,True
+ISM N-Mfg Price Paid Idx,ISM Services Prices,1,1,True
+ISM N-Mfg Bus Act,ISM Services Business Activity,1,1,True
+ISM N-Mfg Employment Idx,ISM Services Employment,1,1,True
+Chicago PMI,Chicago PMI,1,1,True
+U Mich Sentiment Prelim,Michigan Consumer Sentiment,1,1,True
+U Mich Sentiment Final,Michigan Consumer Sentiment,2,2,True
+U Mich Expectations Prelim,Michigan Consumer Expectations,1,1,True
+U Mich Expectations Final,Michigan Consumer Expectations,2,2,True
+U Mich Conditions Prelim,Michigan Current Conditions,1,1,True
+U Mich Conditions Final,Michigan Current Conditions,2,2,True
+U Mich 1Yr Inf Prelim,Michigan Inflation Expectations,1,1,True
+U Mich 1Yr Inf Final,Michigan Inflation Expectations,2,2,True
+U Mich 5-Yr Inf Prelim,Michigan 5 Year Inflation Expectations,1,1,True
+U Mich 5-Yr Inf Final,Michigan 5 Year Inflation Expectations,2,2,True
+Consumer Confidence,CB Consumer Confidence,2,2,True
+NFIB Business Optimism Idx,NFIB Business Optimism Index,1,1,True
+NAHB Housing Market Indx,NAHB Housing Market Index,3,3,True
+Existing Home Sales,Existing Home Sales,1,1,True
+Exist. Home Sales % Chg,Existing Home Sales (mom),1,1,True
+Pending Sales Change MM,Pending Home Sales (mom),3,3,True
+Import Prices MM,Import Prices (mom),3,3,True
+Export Prices MM,Export Prices (mom),3,3,True
+Factory Ex-Transp MM,Factory Orders ex Transportation,1,1,True
+Leading Index Chg MM,Leading Index (mom),1,1,True
+Rich Fed Comp. Index,Richmond Fed Manufacturing Index,1,1,True
+Rich Fed Mfg Shipments,Richmond Fed Manufacturing Shipments Index,2,2,True
+KC Fed Composite Index,Kansas Fed Composite Index,2,2,True
+KC Fed Manufacturing,Kansas Fed Manufacturing Index,2,2,True
+Texas Serv Sect Outlook,Dallas Fed Services Index,1,1,True
+Dallas Fed Services Revenues,Dallas Fed Services Revenues Index,1,1,True
+Monthly Home Price Index,House Price Index,1,1,True
+Monthly Home Price MM,House Price Index (mom),0,0,False
+Monthly Home Price YY,House Price Index (yoy),0,0,False
+Challenger Layoffs,Challenger Job Cuts,1,1,True

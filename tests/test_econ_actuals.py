@@ -64,3 +64,29 @@ def test_unchanged_revision_needs_the_companion():
     assert np.isnan(A.value_on(gdp, T("2026-12-23"), "level"))
     assert A.value_on(gdp, T("2026-12-23"), "level", nominal) == 4.3
     assert np.isnan(A.value_on(gdp, T("2026-12-22"), "level", nominal))
+
+
+def test_yahoo_needs_a_fitting_previous():
+    h = pd.DataFrame({"day": pd.to_datetime(["2026-10-01", "2026-11-02", "2026-12-01"]), "actual": [54.0, 55.5, 55.4]})
+    assert A._consistent(55.4, h, T("2027-01-05"))
+    assert not A._consistent(12.0, h, T("2027-01-05"))       # another measure or unit
+    assert not A._consistent(np.nan, h, T("2027-01-05"))
+
+
+def test_yahoo_fills_only_what_is_missing(monkeypatch, tmp_path):
+    chk = tmp_path / "y.csv"
+    pd.DataFrame({"name": ["A", "B"], "use": [True, False]}).to_csv(chk, index=False)
+    monkeypatch.setattr(A, "YAHOO_CHECK", chk)
+    days = pd.to_datetime(["2026-10-01", "2026-11-02", "2026-12-01", "2027-01-05"])
+    monkeypatch.setattr(A, "yahoo_rows", lambda: pd.DataFrame({
+        "name": ["A", "A", "B"], "series": ["X", "X", "Y"], "day": [days[2], days[3], days[3]],
+        "actual": [99.0, 56.0, 7.0], "previous": [55.5, 55.4, 1.0]}))
+    e = pd.DataFrame({"type": ["X"] * 4 + ["Y"], "comparison": None, "source": "n",
+                      "date": [*(days + pd.Timedelta(hours=15)), days[3]], "actual": [54.0, 55.5, 55.4, np.nan, np.nan]})
+    assert A._fill_yahoo(e, T("2027-01-06")) == {("X", days[3]): 56.0}
+    assert e.actual[:4].tolist() == [54.0, 55.5, 55.4, 56.0] and np.isnan(e.actual[4])
+
+
+def test_fed_decision_is_the_target_of_the_next_day():
+    v = _v([("2026-12-09", 4.0, "2026-12-09", "2200-01-01"), ("2026-12-10", 4.25, "2026-12-10", "2200-01-01")])
+    assert A.value_on(v, T("2026-12-09"), "next_day") == 4.25

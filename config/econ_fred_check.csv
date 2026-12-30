@@ -26,6 +26,7 @@ Durable Goods Orders Ex Transp (mom),ADXTNO,12,1.0,True
 Durable Goods Orders ex Defense (mom),ADXDNO,12,1.0,True
 Exports,BOPTEXP,12,1.0,True
 Factory Orders (mom),AMTMNO,12,1.0,True
+Fed Interest Rate Decision,DFEDTARU,12,1.0,True
 GDP Growth Rate (qoq),A191RL1Q225SBEA,12,1.0,True
 GDP Price Index (qoq),A191RI1Q225SBEA,12,0.917,True
 GDP Sales (qoq),A190RL1Q225SBEA,12,1.0,True

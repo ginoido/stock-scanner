@@ -1,0 +1,41 @@
+name,series
+ISM Manufacturing PMI,ISM Manufacturing PMI
+ISM Manuf New Orders Idx,ISM Manufacturing New Orders
+ISM Mfg Prices Paid,ISM Manufacturing Prices
+ISM Manuf Employment Idx,ISM Manufacturing Employment
+ISM N-Mfg PMI,ISM Services PMI
+ISM N-Mfg New Orders Idx,ISM Services New Orders
+ISM N-Mfg Price Paid Idx,ISM Services Prices
+ISM N-Mfg Bus Act,ISM Services Business Activity
+ISM N-Mfg Employment Idx,ISM Services Employment
+Chicago PMI,Chicago PMI
+U Mich Sentiment Prelim,Michigan Consumer Sentiment
+U Mich Sentiment Final,Michigan Consumer Sentiment
+U Mich Expectations Prelim,Michigan Consumer Expectations
+U Mich Expectations Final,Michigan Consumer Expectations
+U Mich Conditions Prelim,Michigan Current Conditions
+U Mich Conditions Final,Michigan Current Conditions
+U Mich 1Yr Inf Prelim,Michigan Inflation Expectations
+U Mich 1Yr Inf Final,Michigan Inflation Expectations
+U Mich 5-Yr Inf Prelim,Michigan 5 Year Inflation Expectations
+U Mich 5-Yr Inf Final,Michigan 5 Year Inflation Expectations
+Consumer Confidence,CB Consumer Confidence
+NFIB Business Optimism Idx,NFIB Business Optimism Index
+NAHB Housing Market Indx,NAHB Housing Market Index
+Existing Home Sales,Existing Home Sales
+Exist. Home Sales % Chg,Existing Home Sales (mom)
+Pending Sales Change MM,Pending Home Sales (mom)
+Import Prices MM,Import Prices (mom)
+Export Prices MM,Export Prices (mom)
+Factory Ex-Transp MM,Factory Orders ex Transportation
+Leading Index Chg MM,Leading Index (mom)
+Rich Fed Comp. Index,Richmond Fed Manufacturing Index
+Rich Fed Mfg Shipments,Richmond Fed Manufacturing Shipments Index
+KC Fed Composite Index,Kansas Fed Composite Index
+KC Fed Manufacturing,Kansas Fed Manufacturing Index
+Texas Serv Sect Outlook,Dallas Fed Services Index
+Dallas Fed Services Revenues,Dallas Fed Services Revenues Index
+Monthly Home Price Index,House Price Index
+Monthly Home Price MM,House Price Index (mom)
+Monthly Home Price YY,House Price Index (yoy)
+Challenger Layoffs,Challenger Job Cuts

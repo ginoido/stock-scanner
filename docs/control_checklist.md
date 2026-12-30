@@ -1049,3 +1049,11 @@ this list in the same session whenever such a choice is made.
       spending, deflator, new home sales change).
     - Stored rows "New Home Sales" of Nasdaq hold the % change (14.2), not the level: old error, not fixed.
     - Rerun `econ fred-check` yearly, or when a series is added.
+61. **Macro results from Yahoo (2026-12-30)** — judgment calls:
+    - Yahoo keeps ~2 weeks, so most names were verified by ONE number (its `previous` = our last
+      result), 1-3 in all; no mismatch in ~55 comparisons. Agreement keeps accumulating in
+      `econ_yahoo_check`: look again after three months.
+    - "Richmond Fed Manufacturing Index" = Yahoo's composite index (same previous, 3.0).
+    - Guard per result: `previous` within the usual change of our last result; a large
+      revision leaves the result empty.
+    - Fed decision = FRED DFEDTARU of the next day, so it appears a day later.
