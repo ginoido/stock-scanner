@@ -5,6 +5,7 @@ Average Hourly Earnings (yoy),CES0500000003,12,1.0,True
 Average Weekly Hours,AWHAETP,12,1.0,True
 Balance of Trade,BOPGSTB,12,1.0,True
 Building Permits,PERMIT,12,1.0,True
+Building Permits (mom),PERMIT,12,1.0,True
 Business Inventories (mom),BUSINV,12,1.0,True
 CPI,CPIAUCNS,12,1.0,True
 Capacity Utilization,TCU,12,1.0,True
@@ -52,8 +53,8 @@ Manufacturing Production (mom),IPMANSICS,12,1.0,True
 Manufacturing Production (yoy),IPMANSICS,12,1.0,True
 Monthly Budget Statement,MTSDS133FMS,12,1.0,True
 NY Empire State Manufacturing Index,GACDISA066MSFRBNY,12,1.0,True
-New Home Sales,HSN1F,12,0.75,False
-New Home Sales (mom),HSN1F,7,1.0,True
+New Home Sales,HSN1F,12,1.0,True
+New Home Sales (mom),HSN1F,12,1.0,True
 Non Defense Goods Orders Ex Air,NEWORDER,12,1.0,True
 Non Farm Payrolls,PAYEMS,12,1.0,True
 Nonfarm Payrolls Private,USPRIV,12,1.0,True

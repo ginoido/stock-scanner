@@ -194,9 +194,22 @@ def yahoo(start: str | pd.Timestamp, end: str | pd.Timestamp) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- name map
 
+# Until 2025-09 EODHD kept the level (millions) and the % change of these two
+# releases under ONE name, sometimes a % result next to a level consensus
+# (found 2026-12-30). Nasdaq keeps them apart since 2019, consensus included:
+# those EODHD rows are dropped and Nasdaq's two rows are used.
+MIXED = ("New Home Sales", "Building Permits")
+MIXED_MAP = pd.DataFrame([{"name": t, "pct": p, "series": t + (" (mom)" if p else ""), "factor": 1.0 if p else 1e-6}
+                          for t in MIXED for p in (False, True)])
+
+
+def _drop_mixed(e: pd.DataFrame) -> pd.DataFrame:
+    return e[~(e.type.isin(MIXED) & e.comparison.isna() & e.unit.isna() & e.scale.isna())]
+
+
 def _eodhd_us() -> pd.DataFrame:
     e = store.load_table("eodhd_econ_events")
-    e = e[e.country.eq("US")].copy()
+    e = _drop_mixed(e[e.country.eq("US")]).copy()
     e["type"] = e.type.str.replace("ISM Non-Manufacturing", "ISM Services", regex=False)
     e["series"] = e.type + np.where(e.comparison.notna(), " (" + e.comparison.fillna("") + ")", "")
     e["date"] = pd.to_datetime(e.date)
@@ -328,6 +341,7 @@ def nasdaq_series() -> pd.DataFrame:
     if not MAP_PATH.exists() or not store.has_table("econ_nasdaq"):
         return pd.DataFrame()
     mp = _exact_names(pd.read_csv(MAP_PATH))
+    mp = pd.concat([mp[~mp.name.isin(MIXED) & ~mp.series.isin(MIXED_MAP.series)], MIXED_MAP], ignore_index=True)
     n = store.load_table("econ_nasdaq").sort_values("fetched")
     # the latest view of every release (actual / consensus filled in later)
     n = n.drop_duplicates(["date", "name", "pct", "previous"], keep="last")
@@ -338,7 +352,7 @@ def nasdaq_series() -> pd.DataFrame:
     n["consensus_src"] = np.where(n.consensus.notna(), "nasdaq", None)
     # only the series of the macro study
     if store.has_table("macro_event_summary"):
-        n = n[n.series.isin(store.load_table("macro_event_summary").series)]
+        n = n[n.series.isin({*store.load_table("macro_event_summary").series, *MIXED_MAP.series})]
     # shared names (CPI mom / yoy): keep the candidate whose last known actual
     # (EODHD, or an earlier build of econ_events) equals this row's previous
     multi = n.groupby("rid").series.transform("nunique") > 1
@@ -372,11 +386,37 @@ def _mask_key(ex: Exception) -> str:
     return _mask(str(ex))
 
 
+def _results(e: pd.DataFrame) -> pd.DataFrame:
+    """Results from FRED / Yahoo where no calendar gave them (user 2026-12-30)."""
+    try:
+        from . import econ_actuals
+        return econ_actuals.fill(e)
+    except Exception as ex:  # noqa: BLE001
+        log.error("results from FRED / Yahoo skipped: %s", _mask_key(ex))
+        return e
+
+
+def _fresh_previous(e: pd.DataFrame) -> pd.DataFrame:
+    """A coming release listed before the last result came out still shows the
+    result before it as `previous`: move it to the last result. Any other
+    difference stays (the source may carry a revision)."""
+    from .econ_schedule import _series_days
+    s = _series_days(e)
+    done = s[s.actual.notna()].sort_values("day").drop_duplicates(["series", "day"], keep="last")
+    last2 = {k: g for k, g in done.groupby("series").tail(2).groupby("series") if len(g) == 2}
+    e = e.copy()
+    for r in s[s.actual.isna() & s.previous.notna() & s.series.isin(last2)].itertuples():
+        before, last = last2[r.series].actual
+        if r.day > last2[r.series].day.iloc[-1] and _close(r.previous, before):
+            e.at[r.Index, "previous"] = last
+    return e
+
+
 def build() -> pd.DataFrame:
     """`econ_events` (EODHD schema, US): EODHD rows with an actual win;
     otherwise the Nasdaq row (+ Forex Factory consensus) for that series and day."""
     e = store.load_table("eodhd_econ_events")
-    e = e[e.country.eq("US")].copy()
+    e = _drop_mixed(e[e.country.eq("US")]).copy()
     e["date"] = pd.to_datetime(e.date)
     e["source"] = "eodhd"
     n = nasdaq_series()
@@ -398,6 +438,7 @@ def build() -> pd.DataFrame:
                             "date": n.date, "actual": n.actual, "previous": n.previous,
                             "estimate": n.consensus, "source": "nasdaq+" + n.consensus_src.fillna("none")})
         e = pd.concat([e, add], ignore_index=True)
+    e = _results(e)           # first: the dates added below take "previous" from the last result
     # official (FRED) / FOMC / projected dates for the rest of the month and the next one
     try:
         from . import econ_schedule
@@ -407,11 +448,8 @@ def build() -> pd.DataFrame:
             log.info("econ_events: + %d dates (%s)", len(add), add.source.value_counts().to_dict())
     except Exception as ex:  # noqa: BLE001
         log.warning("release dates (FRED / projected) skipped: %s", ex)
-    try:       # results from FRED where no calendar gave them (user 2026-12-30)
-        from . import econ_actuals
-        e = econ_actuals.fill(e)
-    except Exception as ex:  # noqa: BLE001
-        log.error("results from FRED skipped: %s", _mask_key(ex))
+    e = _results(e)           # projected rows whose day has come
+    e = _fresh_previous(e.reset_index(drop=True))
     for c in e.columns:
         if e[c].dtype == object and c != "date":
             e[c] = e[c].astype("string")

@@ -130,6 +130,8 @@ NAME_HE = {
     "House Price Index (mom)": "מחירי הדירות (FHFA), חודשי",
     "House Price Index (yoy)": "מחירי הדירות (FHFA), שנתי",
     "Housing Starts (mom)": "התחלות בנייה, שינוי חודשי",
+    "Building Permits (mom)": "היתרי בנייה, שינוי חודשי",
+    "New Home Sales (mom)": "מכירות בתים חדשים, שינוי חודשי",
     "IBD/TIPP Economic Optimism": "אופטימיות כלכלית (IBD/TIPP)",
     "Import Prices (mom)": "מחירי יבוא, חודשי",
     "Import Prices (yoy)": "מחירי יבוא, שנתי",

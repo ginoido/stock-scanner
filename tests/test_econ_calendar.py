@@ -49,3 +49,20 @@ def test_nasdaq_down_fails_fast_but_other_sources_run(monkeypatch):
         E.run("all")
     assert len(calls) == 1
     assert ran == ["ff", "yahoo", "fred", "fed", "build"]
+
+
+def test_level_and_percent_of_one_name_are_kept_apart():
+    e = pd.DataFrame({"type": ["New Home Sales"] * 3 + ["CPI"], "comparison": [None, None, "mom", None],
+                      "unit": [None, None, "%", None], "scale": [None, "M", None, None], "actual": [-13.7, 0.68, -0.6, 330.0]})
+    assert E._drop_mixed(e).actual.tolist() == [0.68, -0.6, 330.0]
+    m = E.MIXED_MAP.set_index(["name", "pct"])
+    assert m.at[("New Home Sales", False), "series"] == "New Home Sales"
+    assert m.at[("New Home Sales", False), "factor"] == 1e-6
+    assert m.at[("New Home Sales", True), "series"] == "New Home Sales (mom)"
+
+
+def test_previous_moves_to_the_last_result_only_when_it_was_the_one_before():
+    e = pd.DataFrame({"type": "X", "comparison": None,
+                      "date": pd.to_datetime(["2026-11-05 15:00", "2026-12-05 15:00", "2027-01-05 15:00", "2027-02-05 15:00"]),
+                      "actual": [55.7, 56.4, np.nan, np.nan], "previous": [55.0, 55.7, 55.7, 56.9]})
+    assert E._fresh_previous(e).previous.tolist() == [55.0, 55.7, 56.4, 56.9]

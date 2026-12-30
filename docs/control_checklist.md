@@ -1042,12 +1042,11 @@ this list in the same session whenever such a choice is made.
       result at the published precision. First run (all releases since 2025, no exclusion)
       failed retail sales, housing, permits; the "last 12" window and leaving out days with
       two periods at once were chosen AFTER seeing that: the misses were the shutdown
-      backlog and stored numbers in another unit. Rejected: New Home Sales level, FHFA
+      backlog and stored numbers in another unit. Rejected: FHFA
       index (3), wholesale inventories.
     - Unchanged GDP revisions are proven by a new vintage of nominal GDP.
     - Independent check on 2026-12-23: Yahoo equal in 5 of 5 (GDP, final sales, consumer
       spending, deflator, new home sales change).
-    - Stored rows "New Home Sales" of Nasdaq hold the % change (14.2), not the level: old error, not fixed.
     - Rerun `econ fred-check` yearly, or when a series is added.
 61. **Macro results from Yahoo (2026-12-30)** — judgment calls:
     - Yahoo keeps ~2 weeks, so most names were verified by ONE number (its `previous` = our last
@@ -1057,3 +1056,8 @@ this list in the same session whenever such a choice is made.
     - Guard per result: `previous` within the usual change of our last result; a large
       revision leaves the result empty.
     - Fed decision = FRED DFEDTARU of the next day, so it appears a day later.
+62. **New Home Sales / Building Permits split (2026-12-30, `econ_calendar.MIXED`)** — EODHD kept level and %
+    under one name until 2025-09, even a % result next to a level consensus. Those rows (177) are
+    dropped and Nasdaq's separate rows used (2 days without a Nasdaq %: lost). FRED then agrees 12 of 12.
+    All other results unchanged. `previous` of a coming release is moved to the last result only when
+    it equals the result before it (`_fresh_previous`).

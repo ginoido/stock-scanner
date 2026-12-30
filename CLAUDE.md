@@ -101,7 +101,7 @@ In every new conversation check the dates and remind the user.
    the paid Claude results from `snapshots/claude/` first, so do NOT re-run `extract-debt`, `captive`,
    `oil`, `interim`, `kpi`, `contingent` — they cost money). If it stops in Yahoo: `yahoo` (resumes),
    then `fundamentals` and `analyze`.
-4. `python -m pytest -q` (183 pass).
+4. `python -m pytest -q` (185 pass).
 5. After any data change: `python -m scanner push`. After any paid Claude run: `python -m scanner
    snapshot`, commit and push `snapshots/`.
 - Long jobs run detached (`setsid nohup ... &`): background commands are killed after 2 hours.
@@ -240,14 +240,11 @@ python -m pytest -q
 - v5.3 leftovers: multi-country weights in `config/country_exposure.csv` are approximate -> SEC segment data; growth in local currency vs a
   USD rate (value too high where inflation is high) -> convert growth, user's OK; finance income in the EBIT fallback was a draw against EODHD (38 / 38).
 - **Nasdaq calendar does not answer this server since 2026-12-17.** Actual results now come from FRED as published on the day,
-  then from Yahoo's calendar for what FRED lacks (`econ_actuals.py`, both on the user's OK 2026-12-30; FRED 73 of 78 series, Yahoo
+  then from Yahoo's calendar for what FRED lacks (`econ_actuals.py`, both on the user's OK 2026-12-30; FRED 75 of 79 series, Yahoo
   38 of 40 names agree with ours; `config/econ_fred_check.csv`, `econ_yahoo_check.csv`; results kept in `econ_fred_actuals`).
   Yahoo deletes past days after ~2 weeks -> run `daily` at least every 2 weeks or those results are lost.
-  Still without a result: weekly oil / gas stocks (-> free EIA key), S&P Global PMI, vehicle sales, advance inventories, New Home
-  Sales level. Consensus: only Forex Factory's current week, plus what was collected before 2026-12-17.
-- **"New Home Sales" and "Building Permits" mix level and % change** in the stored history (EODHD itself, and the learned Nasdaq
-  link in `config/econ_name_map.csv`; found 2026-12-30): wrong "previous" (14.2) on page 3, low importance -> split the % rows
-  into "(mom)", then rerun `macro-study`.
+  Still without a result: weekly oil / gas stocks (-> free EIA key), S&P Global PMI, vehicle sales, advance inventories.
+  Consensus: only Forex Factory's current week, plus what was collected before 2026-12-17.
 - CIG operating cash flow 2.3B BRL vs 3.9B at EODHD (not an input of its model) -> check the definition.
 - WTM revenue 40% above EODHD (not an input of its model) -> check the definition. HPK capex 6M vs 395M at EODHD -> check.
 - 5 foreign interim 6-Ks (GIB, IPX, ICLR, MFG, BMA) wait for a paid Claude run; they leave the 30-day window from 2027-01-15
