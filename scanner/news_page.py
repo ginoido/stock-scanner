@@ -334,26 +334,69 @@ def _chain_table(m: pd.DataFrame) -> str:
             f"{rows}</table>")
 
 
-def _stories(c: pd.DataFrame) -> pd.DataFrame:
-    """One line per story: a later title on the same subject that shares half its words with an
-    earlier one within 3 days is the same story from another site (kept in `more`)."""
-    stop = {"the", "for", "and", "with", "from", "says", "after", "news", "that", "this", "into", "will", "its"}
+STOP = {"the", "for", "and", "with", "from", "says", "say", "said", "after", "news", "that", "this", "into", "will", "its",
+        "has", "his", "are", "new", "how", "why", "what", "not", "over", "stock", "stocks", "shares"}
+# words that say nothing about WHICH story it is (cut to 5 letters)
+TITLE_SHOWN = 160
+MEDIUM_SHOWN = 20            # medium stories at first sight
+GENERIC = {"trump", "fda", "appro", "gets", "wins", "recei", "annou", "plans", "elon", "musk", "secur", "clear", "us"}
+SAME_STORY, SAME_STORY_IDF = 0.5, 0.45
 
-    def words(t):
-        t = re.sub(r"\s+[-|]\s+[^-|]{2,60}$", "", str(t))          # the site name at the end
-        return {w for w in re.findall(r"[a-z0-9]{3,}", t.lower()) if w not in stop}
+
+def _story_words(t) -> set:
+    """First words of a title without the site name, cut to 5 letters (approves = approval, Somali = Somalia)."""
+    t = re.sub(r"\s+[-|]\s+[^-|]{2,60}$", "", str(t))
+    return {w[:5] for w in [w for w in re.findall(r"[a-z0-9]{3,}", t.lower()) if w not in STOP][:16]}
+
+
+def _stories(c: pd.DataFrame) -> pd.DataFrame:
+    """One line per story. Two titles within 3 days are the same story when they share half their words, or at
+    least 3 words that carry most of the weight (rare words weigh more) of the shorter one. A title is compared with
+    the words common to the story's titles so far; stories that end up with the same common words are joined.
+    The line shown is the one with most points (an official source first); the rest are in `more`."""
     c = c.sort_values("time")
-    heads, more = [], {}
+    words = {r.id: _story_words(r.title) for r in c.itertuples()}
+    df = pd.Series([w for s in words.values() for w in s], dtype=object).value_counts()
+    idf = (np.log((len(words) + 1) / df) * ~df.index.isin(GENERIC)).to_dict()
+
+    def same(a: set, b: set) -> float:
+        """0 = not the same story, else how close."""
+        both = a & b
+        if min(len(a), len(b)) < 4 and a != b:
+            return 0.0
+        small = min(sum(idf[w] for w in a), sum(idf[w] for w in b))
+        share = sum(idf[w] for w in both) / small if small > 0 else 0.0
+        ok = len(both) >= SAME_STORY * len(a | b) or (len(both - GENERIC) >= 3 and share >= SAME_STORY_IDF)
+        return max(share, 1e-6) if ok else 0.0
+
+    def core(rows: list) -> set:
+        n = pd.Series([w for r in rows for w in words[r.id]], dtype=object).value_counts()
+        k = set(n[n >= 0.4 * len(rows)].index)
+        return k if len(k) >= 4 else words[rows[0].id]
+
+    span = pd.Timedelta(days=3)
+    st: list[list] = []                          # [common words, rows]
     for r in c.itertuples():
-        w = words(r.title)
-        for h in heads:
-            if r.time - h[2] <= pd.Timedelta(days=3) and h[3] == r.importance and min(len(w), len(h[1])) >= 4 \
-                    and len(w & h[1]) >= 0.5 * len(w | h[1]):
-                more[h[0]].append((r.title, r.link))
-                break
+        near = [(same(words[r.id], h[0]), i) for i, h in enumerate(st) if r.time - h[1][0].time <= span]
+        best = max(near, default=(0.0, -1))
+        if best[0] > 0:
+            h = st[best[1]]
+            h[1].append(r)
+            h[0] = core(h[1])
         else:
-            heads.append((r.id, w, r.time, r.importance))
-            more[r.id] = []
+            st.append([words[r.id], [r]])
+    joined: list[list] = []
+    for h in sorted(st, key=lambda h: -len(h[1])):
+        to = next((g for g in joined if abs(g[1][0].time - h[1][0].time) <= span and same(g[0], h[0]) > 0), None)
+        if to is None:
+            joined.append(h)
+        else:
+            to[1].extend(h[1])
+    more = {}
+    for _w, rows in joined:
+        top = max(rows, key=lambda r: (r.importance == "high", getattr(r, "points", 0),
+                                         getattr(r, "source", "") not in ("gnews", "youtube"), -r.time.value))
+        more[top.id] = [(r.title, r.link) for r in rows if r.id != top.id]
     c = c[c["id"].isin(more)]
     return c.assign(more=c["id"].map(more)).sort_values("time", ascending=False)
 
@@ -364,6 +407,8 @@ def _feed_item(r, v, names, nf, out: dict, cache: dict) -> str:
     nich = [k for k in str(r.niches or "").split(";") if k]
     sec_txt = (", ".join(names.get(("sector", k), k) for k in keys) or ", ".join(names.get(("niche", k), k) for k in nich)
                or nf.BREADTH_HE.get(r.breadth, ""))
+    if r.breadth == "company":
+        sec_txt = "חברה" + (f' ({str(r.companies).replace(";", ", ")})' if r.companies else "")
     who = nf.WHO_HE.get(r.who, r.who) + (f" ({esc(r.speaker)})" if r.speaker else "")
     comp = [k for k in str(r.companies or "").split(";") if k]
     if keys and tuple(keys) in cache:
@@ -391,11 +436,15 @@ def _feed_item(r, v, names, nf, out: dict, cache: dict) -> str:
             f'<li><a class="ttl" href="{esc(k)}" target="_blank" rel="noopener">{esc(t)}</a></li>' for t, k in more[:8]) + "</ul>"
     else:
         rep = more = ""
+    short, full = str(r.title), ""
+    if len(short) > TITLE_SHOWN:                 # a whole post: its start at first sight, the rest on a click
+        full = f'<p class="ttl">{esc(short)}</p>'
+        short = short[:TITLE_SHOWN].rsplit(" ", 1)[0] + "…"
     measurable = bool(keys or nich or comp or r.breadth == "market")
     return (f'<details class="nf"><summary><i class="dot {r.importance}"></i>'
             f'<span class="when">{_il(r.time) if r.time_known is not False else "נאסף " + _il(r.time)[:5]}</span>'
             f'<span><span class="meta">{who} · {esc(sec_txt)}{strong}{moved}{rep}</span><br>'
-            f'<span class="ttl">{esc(r.title)}</span></span></summary><div class="body">'
+            f'<span class="ttl">{esc(short)}</span></span></summary><div class="body">{full}'
             f'<p>מקור: <a href="{esc(r.link)}" target="_blank" rel="noopener">{esc(nf.SOURCE_HE.get(r.source, r.source))}</a> · '
             f'סוג: {nf.KIND_HE[r.kind]} · רוחב: {nf.BREADTH_HE[r.breadth]} · '
             f'{"פעם ראשונה ב-20 יום" if r.new else "חזרה על נושא"}</p>'
@@ -459,6 +508,14 @@ def _day_summary(o: pd.DataFrame, names: dict) -> str:
             f"<table class='rows'><tr><th>על מה</th><th>אמירות</th><th>תנועה</th><th>לעומת יום רגיל</th></tr>{rows}</table></details>")
 
 
+def _split_medium(med: pd.DataFrame, n: int = MEDIUM_SHOWN) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Medium stories at first sight: only those that touch the market, a sector or a stock we follow;
+    the strongest n (points, then how many sites wrote about it, then the newest). The rest open on a click."""
+    linked = (med["breadth"].isin(["market", "sector"]) | med["companies"].fillna("").ne(""))
+    k = med[linked].assign(_n=med["more"].str.len()).sort_values(["points", "_n", "time"], ascending=False).head(n).index
+    return med[med.index.isin(k)], med[~med.index.isin(k)]
+
+
 def _feed(asof: pd.Timestamp) -> str:
     from . import news_feed as nf
     if not store.has_table("news_feed_classified"):
@@ -475,17 +532,18 @@ def _feed(asof: pd.Timestamp) -> str:
     low = c[c["importance"] == "low"]
     n_high = int((top["importance"] == "high").sum())       # stories, not articles
     parts = [f'<p class="lead">{n_high} בחשיבות גבוהה ו-{len(top) - n_high} בבינונית, '
-             f'ב-{nf.PAGE_DAYS} הימים האחרונים. לחיצה פותחת את המקור, מה המניות עשו, והמניות הזולות וההוגנות בסקטור ואצל הספקים שלו.</p>',
+             f'ב-{nf.PAGE_DAYS} הימים האחרונים. מהבינוניות מוצגות עד {MEDIUM_SHOWN} שנוגעות לשוק, לסקטור או למניה במעקב, והשאר בלחיצה. לחיצה פותחת את המקור, מה המניות עשו, והמניות הזולות וההוגנות בסקטור ואצל הספקים שלו.</p>',
              _day_summary(o, names), _cards(allc, asof, names),
              '<div class="legend"><span><i style="background:var(--dn)"></i>חשיבות גבוהה</span>'
              '<span><i style="background:var(--warn)"></i>בינונית</span></div>']
     hi, med = top[top["importance"] == "high"], top[top["importance"] == "medium"]
+    first, rest = _split_medium(med)
     parts += [_feed_item(r, v, names, nf, out, cache) for r in hi.itertuples()]
-    parts += [_feed_item(r, v, names, nf, out, cache) for r in med.head(100).itertuples()]
-    if len(med) > 100:
-        parts.append(f'<details><summary>עוד חדשות בחשיבות בינונית ({len(med) - 100})</summary>'
-                     + "".join(_feed_item(r, v, names, nf, out, cache) for r in med.iloc[100:].itertuples()) + "</details>")
-    parts.append(f'<details><summary>חדשות בחשיבות נמוכה ({len(low)})</summary>'
+    parts += [_feed_item(r, v, names, nf, out, cache) for r in first.itertuples()]
+    if len(rest):
+        parts.append(f'<details><summary>עוד חדשות בחשיבות בינונית ({len(rest)})</summary>'
+                     + "".join(_feed_item(r, v, names, nf, out, cache) for r in rest.itertuples()) + "</details>")
+    parts.append(f'<details><summary>חדשות בחשיבות נמוכה ({len(low)}{", מוצגות 300 האחרונות" if len(low) > 300 else ""})</summary>'
                  + "".join(_feed_item(r, v, names, nf, out, cache) for r in low.head(300).itertuples()) + "</details>")
     return "".join(parts)
 

@@ -1061,3 +1061,6 @@ this list in the same session whenever such a choice is made.
     dropped and Nasdaq's separate rows used (2 days without a Nasdaq %: lost). FRED then agrees 12 of 12.
     All other results unchanged. `previous` of a coming release is moved to the last result only when
     it equals the result before it (`_fresh_previous`).
+63. **Page 4 cleanup (2027-01-01)** — `news_feed.COMMENTARY / TICKER / PRODUCT_OK`, `news_page._stories` (threshold 0.45
+    chosen by reading the merged lists of one week, 300 items), `_split_medium` (20). On the same 5,193 items: 6 high -> low,
+    6 high -> medium, 68 medium -> low, none up. Journal rows logged before keep the old classes: split the live check at this date.

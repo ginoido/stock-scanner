@@ -24,7 +24,7 @@ on a click; the final design of all pages is done together at the end.
 | 1 value | CLOSED 2026-12-16 (paid January items left) |
 | 2 technical | waits for the user's definition (`docs/technical_research_he.md`) |
 | 3 macro | CLOSED 2026-12-17 |
-| 4 news | BUILT 2026-12-23, waits for the user's look |
+| 4 news | BUILT 2026-12-23, fixed 2027-01-01, waits for the user's OK to close |
 | 5 main | not built (`docs/main_page_ideas_he.md`) |
 | control | BUILT, not closed: first results 2027-12-16; extended with pages 2 / 5 |
 
@@ -101,7 +101,7 @@ In every new conversation check the dates and remind the user.
    the paid Claude results from `snapshots/claude/` first, so do NOT re-run `extract-debt`, `captive`,
    `oil`, `interim`, `kpi`, `contingent` — they cost money). If it stops in Yahoo: `yahoo` (resumes),
    then `fundamentals` and `analyze`.
-4. `python -m pytest -q` (185 pass).
+4. `python -m pytest -q` (188 pass).
 5. After any data change: `python -m scanner push`. After any paid Claude run: `python -m scanner
    snapshot`, commit and push `snapshots/`.
 - Long jobs run detached (`setsid nohup ... &`): background commands are killed after 2 hours.
@@ -259,9 +259,9 @@ python -m pytest -q
   TSLA / AXON far below price -> look at them in the deep read.
 - FRED data in the macro study is revised (small look-ahead). FRED monthly data lag by their release.
 - Insider buys: SEC's quarterly bulk set (up to ~3 months late). DoD awards ~90 days late.
-- Page 4 as seen 2026-12-30: the same story several times (InspireMD x3 of the 10 "high"), one small company's FDA approval tagged
-  "whole market", commentary counted as an official act, 289 "medium" items in a week -> group same stories, sector / company only
-  when a ticker is in the title, shorter medium list; waits for the user's remarks on page 4.
+- Page 4 fixed 2027-01-01 (user's OK): one line per story, commentary = press opinion, ticker / one FDA approval = company, 20 medium
+  stories at first sight. Left: a story told in very different words still shows 2-3 times (chip export bill), a few off-topic titles
+  -> Claude, stage 8. Items journaled before that day keep the old classification.
 - News classification by words makes mistakes -> Claude, stage 8. `config/supply_chains.csv` is hand-made -> check yearly.
 - Claude cost tracking is an estimate (x2).
 - Host `nexus-finance-prod.media.yahoo.com` not allowed -> no action unless a Yahoo table comes back empty.

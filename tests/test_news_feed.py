@@ -54,3 +54,41 @@ def test_site_name_is_not_the_subject():
     assert nf._headline(r) == "Neuralink implant awaits approval"
     r = pd.Series(_row(source="youtube", title="Trump on Iran [Bloomberg Television]"))
     assert nf._headline(r) == "Trump on Iran"
+
+
+def test_page4_commentary_ticker_and_product_approval(monkeypatch):
+    monkeypatch.setattr(nf.store, "save_table", lambda *a, **k: None)
+    monkeypatch.setattr(nf.store, "load_table", lambda *a, **k: pd.DataFrame({"ticker": ["AAPL", "EOLS"]}))
+    monkeypatch.setattr(ni, "Weights", lambda: ni_weights(pd.DataFrame(columns=COLS)))
+    g = dict(source="gnews", who_hint="official")
+    c = nf.classify(pd.DataFrame([
+        _row(id="q", title="Will Trump put new tariffs on Mexico? None announced yet", **g),
+        _row(id="t", title="Evolus (NASDAQ:EOLS) jumped on the Nasdaq Composite: FDA approved its filler", **g),
+        _row(id="p", title="FDA approves new carotid stent, stocks rise", **g),
+        _row(id="m", title="Trump imposes 100% tariff on coal imports, stocks fall", **g),
+        _row(id="o", source="wh_statements", who_hint="official", title="What President Trump signed today: tariffs on steel"),
+    ])).set_index("id")
+    assert (c.loc["q", "who"], c.loc["q", "kind"], c.loc["q", "importance"]) == ("press", "opinion", "low")
+    assert c.loc["t", "breadth"] == "company" and c.loc["t", "companies"] == "EOLS"
+    assert c.loc["p", "breadth"] == "company" and c.loc["p", "importance"] == "medium"
+    assert c.loc["m", "importance"] == "high"                 # a real act stays high
+    assert c.loc["o", "who"] == "official"                    # an official page is never commentary
+
+
+def test_same_story_one_line_but_two_approvals_stay_two():
+    from scanner import news_page as np_
+    t = ["FDA approves InspireMD CGuard stent for carotid artery stenting - A", "InspireMD wins FDA approval for its CGuard carotid stent system - B",
+         "Morcellator Container System Gets FDA Approval - C", "Trump plans executive order to ban remittances to Somalia - D",
+         "Trump seeks to ban remittances from US to Somalia - E"]
+    c = pd.DataFrame({"id": list("abcde"), "title": t, "link": "", "source": "gnews", "importance": "medium", "points": 7,
+                      "time": pd.date_range("2026-12-29", periods=5, freq="h")})
+    assert sorted(len(m) + 1 for m in np_._stories(c).more) == [1, 2, 2]
+
+
+def test_medium_list_keeps_only_what_touches_a_stock():
+    from scanner import news_page as np_
+    m = pd.DataFrame({"breadth": ["other", "sector", "company", "company"], "companies": ["", "", "AAPL", ""], "sectors": "",
+                      "points": 7, "more": [[]] * 4, "time": pd.Timestamp("2026-12-29")})
+    a, b = np_._split_medium(m)
+    assert list(a.index) == [1, 2] and list(b.index) == [0, 3]
+    assert len(np_._split_medium(m, 1)[0]) == 1

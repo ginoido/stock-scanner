@@ -121,6 +121,16 @@ OFFICIAL = re.compile(r"\bTrump\b|\bVance\b|\bBessent\b|\bLutnick\b|\bHegseth\b|
                       r"White House|\bPentagon\b|Department of (?:War|Defense|Energy|Commerce|the Treasury|Justice)|"
                       r"\bTreasury\b|Commerce Department|Energy Department|\bFDA\b|\bFTC\b|\bSEC\b|\bUSTR\b|"
                       r"\bCongress\b|\bSenate\b|\bthe administration\b")
+# commentary on news is not the act itself (user's OK 2027-01-01): questions, explainers, lists, recaps
+COMMENTARY = re.compile(r"(?i)^(?:why|what|how|should|could|would|will|can|is|are|does|do|did|who|when|where|read:|opinion|"
+                        r"analysis|top \d+|the \d+|\d+ (?:things|ways|reasons|stocks))\b|\?|what (?:to know|(?:it|this|that) means|"
+                        r"happens|we know)|\bexplain(?:ed|er)\b|here['’]s (?:what|why|how)|\btakeaways?\b|\brecap\b|"
+                        r"\bround-?up\b|year in review|need to know|outlets compared|\bapprovals? (?:of|in) 20\d\d\b|"
+                        r"\bapproved .{0,40}\bin 20\d\d\b")
+# a ticker in the title: the item is about that company
+TICKER = re.compile(r"\b(?:NASDAQ|Nasdaq|NYSE(?: ?American| ?Arca)?|NYSEAMERICAN|AMEX|CBOE)\s*:\s*([A-Z][A-Z.\-]{0,5})\b")
+# one product approved: the business of one company, not of the market or the sector
+PRODUCT_OK = re.compile(r"(?i)^(?=.*\bFDA\b)(?=.*\bapprov)(?!.*\b(?:congress|senat\w*|republicans?|democrats?|policy|final rule)\b)")
 NOISE = re.compile(r"(?i)endorsement|\bendorse\b|is running to represent|running for (?:Congress|Governor|Senate)")
 LONG_TEXT = 300           # a text longer than this needs 2 sector matches
 POINTS_WHO = {"official": 3, "company": 2, "person": 2, "trade": 1, "press": 1, "social": 0}
@@ -345,19 +355,28 @@ def classify(feed: pd.DataFrame | None = None) -> pd.DataFrame:
         hits = [s.sector for s in sec.itertuples() if len(s.rx.findall(t)) >= need]
         who = _who(r)
         kind = _kind(title)
+        if (r.source in ("gnews", "youtube") or who in ("trade", "press")) and COMMENTARY.search(title):
+            kind = "opinion"
+            who = "press" if who == "official" else who      # a writer about the government, not the government
         niches = [x.theme for x in nic.itertuples() if len(x.rx.findall(t)) >= need]
         noise = bool(NOISE.search(t))  # political endorsements mention many sectors in passing
         if noise:
             hits, niches = [], []
+        tickers = TICKER.findall(title)
+        product = bool(PRODUCT_OK.search(title))
         tagged = [x.strip()[:-3].replace(".", "-") for x in str(getattr(r, "symbols", "") or "").split(",")
                   if x.strip().endswith(".US")]
-        companies = sorted(set(tagged if len(tagged) <= si.MAX_SYMBOLS else []) | set(si._named(title)))
+        companies = sorted(set(tagged if len(tagged) <= si.MAX_SYMBOLS else []) | set(si._named(re.sub(r"Henry Ford|Tom Ford", "", title)))
+                           | {x.replace(".", "-") for x in tickers})
         companies = [] if noise else [x for x in companies if x in universe]
         keys = ni.speaker_keys(r.source, title, r.source == "fedreg" and _is_rule(title))
-        market = not noise and bool(MARKET.search(title))
+        one_company = not noise and (0 < len(set(tickers)) <= 2 or product)
+        market = not noise and not one_company and bool(MARKET.search(title))
         power, basis, cases, subject = weights.score(keys, who, hits[:3], niches, market, bool(companies))
         if noise:
             breadth = "other"
+        elif one_company:
+            breadth = "company"
         elif hits or (subject in niches and power >= ni.SOME):
             breadth = "sector"
         elif market:
@@ -370,7 +389,8 @@ def classify(feed: pd.DataFrame | None = None) -> pd.DataFrame:
                     "speaker_keys": ";".join(keys), "kind": kind, "breadth": breadth, "sectors": ";".join(hits[:3]),
                     "niches": ";".join(niches[:3]), "companies": ";".join(companies), "impact": power,
                     "impact_basis": basis, "impact_n": cases, "impact_subject": subject,
-                    "impact_points": ni.adjust(power, basis, cases)})
+                    "impact_points": ni.adjust(power, basis, cases),
+                    "capped": product and not power >= ni.SOME})
     if "time_known" not in f:
         f = f.assign(time_known=True)
     c = f[["id", "source", "title", "link", "time", "time_known"] + (["symbols"] if "symbols" in f else [])].merge(
@@ -387,7 +407,8 @@ def classify(feed: pd.DataFrame | None = None) -> pd.DataFrame:
                    + c["new"].astype(int) + c["impact_points"])
     c["importance"] = np.select([c["points"] >= HIGH, c["points"] >= MEDIUM], ["high", "medium"], "low")
     # a company item matters only for its own stock: never above medium
-    c.loc[(c["who"] == "company") & (c["importance"] == "high"), "importance"] = "medium"
+    # (the same for one approved product, unless such approvals moved stocks in the past)
+    c.loc[((c["who"] == "company") | c["capped"]) & (c["importance"] == "high"), "importance"] = "medium"
     store.save_table(c, "news_feed_classified")
     return c
 
