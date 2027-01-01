@@ -260,7 +260,7 @@ python -m pytest -q
 - FRED data in the macro study is revised (small look-ahead). FRED monthly data lag by their release.
 - Insider buys: SEC's quarterly bulk set (up to ~3 months late). DoD awards ~90 days late.
 - Page 4 fixed 2027-01-01 (user's OK): one line per story, commentary = press opinion, ticker / one FDA approval = company, 20 medium
-  stories at first sight. Left: a story told in very different words still shows 2-3 times (chip export bill), a few off-topic titles
+  stories at first sight. Left: a story told in very different words still shows several times (chip export bill 6 lines, copper tariff 4), a few off-topic titles
   -> Claude, stage 8. Items journaled before that day keep the old classification.
 - News classification by words makes mistakes -> Claude, stage 8. `config/supply_chains.csv` is hand-made -> check yearly.
 - Claude cost tracking is an estimate (x2).
